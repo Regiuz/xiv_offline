@@ -52,7 +52,7 @@ In cities, companions wait at the district's main aetheryte plaza. Districts wit
 
 Every companion called when you receive quest EXP earns the same amount, even while waiting outside. Dismissed and reserve companions earn nothing. For enemy kills, living companions must be following you in the same territory within 30 units. Healers and guards qualify even when the fight ends before their first action. Exploration and hunting log bonuses stay with the player.
 
-Companions use the first clan and a preset appearance for each race. Sapphire calculates stats from clan, job, effective level and equipped items. Full job rotations, incoming damage to companions and encounter-specific mechanics remain unimplemented. Duty eligibility and completion depend on Sapphire content.
+Companions use the first clan and a preset appearance for each race. Sapphire calculates stats from clan, job, effective level and equipped items. Monsters engaged with you can target companions, hit them with area attacks and knock them out. Damage and healing generate enmity through Sapphire's player combat system. Full job rotations and encounter-specific mechanics remain incomplete. Duty eligibility and completion depend on Sapphire content.
 
 ### Companion equipment
 
@@ -72,13 +72,15 @@ Select a companion and open **Tactics**. New companions start with editable gamb
 
 | Role | Default gambits in priority order |
 |---|---|
-| Tank | Guard the leader when ready, then auto-attack the party target. Guard absorbs part of one hit within five seconds and has a ten-second cooldown. |
+| Tank | Guard the leader below 60% HP when ready, otherwise attack the party target with enmity combos and auto-attacks. |
 | Damage | Auto-attack an enemy below 25% HP first. Otherwise guard the leader below 35% HP when ready, then auto-attack the party target. |
-| Healer | Heal the leader below 70% HP, including between fights, otherwise attack. |
+| Healer | Heal the party member with the lowest HP percentage below 70%, including between fights. Otherwise attack during combat. |
 
 The first matching usable gambit wins. **Outside of combat** allows that row to run between fights as well as during combat. Unchecked rows and the role's fallback behavior only run during combat. Companions share your combat state while following. Attacks require a living enemy already engaged with you. Heals and guards work without an enemy target. Companions waiting in town or outside a private area do not act.
 
-**Auto-attack party target** follows the party leader's currently selected, engaged enemy. Switching targets preserves the attack timer. Selecting a neutral enemy, losing your target or leaving combat stops automatic attacks. Companions use the equipped item's attack delay, with a 2.5-second fallback. The original **Attack** action still uses a fixed 2.5-second interval.
+**Auto-attack party target** follows the party leader's currently selected, engaged enemy. Switching targets preserves the attack timer. Selecting a neutral enemy, losing your target or leaving combat stops automatic attacks. Auto-attacks use the equipped weapon's delay. Gladiators, Paladins, Marauders, Warriors and Dark Knights in the tank role weave in their level-appropriate enmity combos. **Guard leader** still absorbs part of one hit within five seconds and has a ten-second cooldown.
+
+**Party HP** checks the lowest HP percentage among living allies in healing range and line of sight, including the healer. **Heal lowest HP** targets that ally. If at least two allies are below 70% and the lowest is within the area, the healer can cast Medica, Succor or Helios when their job, effective level and MP allow it. **Heal leader** remains available for a dedicated leader heal. Ordinary healing cannot revive a fallen companion.
 
 **Follow spacing** controls how tightly a companion follows you. **Target range** sets the preferred distance from the edge of the enemy's hitbox. Close aims for 1.8 yalms. Mid and Max aim for 2.6 and 3.5 yalms for melee jobs or 14 and 26.5 yalms for ranged jobs. Companions move closer when terrain, line of sight or action range requires it.
 

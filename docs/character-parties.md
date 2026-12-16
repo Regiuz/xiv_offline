@@ -24,7 +24,7 @@ Companions can accompany their owner in both the open world and party content. S
 - Read the local character list on startup and after closing the client. During play, Refresh characters signals the running session to query its database and replace the character list. A newly opened launcher can reconnect to that session. When offline, a refresh starts only the database.
 - Save the lineup and companion settings under the local world's identity and the owner's Sapphire content ID. Scope reads and writes to characters belonging to the current account. Names and character slots can change or be reused.
 - On world entry, load only the active character's saved party. Start with an empty party if there is no saved setup. Clear active companions on logout while retaining their saved configuration.
-- Apply saved edits for the logged-in character on the next roster check, every half second. Load other characters' edits when they enter the world. Each slot stores its role, follow spacing, target range and three ordered gambits with individual outside-of-combat flags. Older lineups receive role defaults where no gambits were configured. Exact XIVPARTY4 tank and damage presets upgrade to Auto-attack party target. Custom gambits keep their saved actions and flags. Saving writes XIVPARTY5 and retains the original XP paths.
+- Apply saved edits for the logged-in character on the next roster check, every half second. Load other characters' edits when they enter the world. Each slot stores its role, follow spacing, target range and three ordered gambits with individual outside-of-combat flags. Older lineups receive role defaults where no gambits were configured. Exact XIVPARTY4 and XIVPARTY5 presets upgrade to the new defaults. Custom gambits keep their saved actions and flags. Saving writes XIVPARTY6 and retains the original XP paths.
 
 ## In-session changes
 
@@ -33,6 +33,8 @@ The launcher can add, edit and reserve companions while playing. Sapphire keeps 
 The launcher sets the default lineup on login. During play, `!vparty list` lists the roster. `!vparty call` and `!vparty dismiss` operate on all companions by default, or on one launcher slot or full name. Calling all includes eligible reserves. Dismissal removes the party entry and visible actor, clears participation credit, and preserves earned XP. Changes survive territory transitions and reset to the saved lineup on the next login.
 
 ## Acceptance checks
+
+The server smoke test runs a level 20 Gladiator and Conjurer against a hostile NPC in Central Shroud. It checks enmity transfer through Fast Blade and Savage Blade, incoming auto-attacks and Vulcan Burst, Cure enmity, Medica on multiple party members, dismissal during a pending hit, slot reuse, knockout, level sync and logout cleanup. In the client, check the enemy target, cast bars and party HP while pulling a monster with the same lineup.
 
 The server smoke test uses the New Gridania (`f1t1`) and Central Shroud (`f1f1`) meshes to find walkable points separated by an obstacle. Seven agents traverse each route in the party's Detour crowd. The test checks their positions against the mesh, verifies they regroup with clear lines to the destination and checks that agent handles are released. In Central Shroud they also approach a target with a four-yalm radius past another monster. All seven must reach melee range without overlapping either hitbox or moving either territory agent. The test also checks a transition through an unmapped area.
 

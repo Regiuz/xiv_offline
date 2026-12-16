@@ -914,7 +914,8 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             if(app.draft.rules!=OfflineRoster::roleRules(app.draft)||
                app.draft.rules[0].action!=OfflineRoster::AutoAttackPartyTarget)return 12;
             app.combo("role")->SetSelection(OfflineRoster::Healer);
-            if(!app.el("outside0")->HasAttribute("checked")||app.draft.rules[0].action!=OfflineRoster::Heal)return 36;
+            if(!app.el("outside0")->HasAttribute("checked")||app.draft.rules[0].action!=OfflineRoster::HealParty||
+               app.draft.rules[0].condition!=OfflineRoster::PartyLow)return 36;
             app.el("outside0")->Click();
             if(app.draft.rules[0].outsideCombat)return 37;
             app.el("defaults")->Click();

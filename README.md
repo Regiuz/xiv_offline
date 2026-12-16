@@ -123,14 +123,15 @@ The Sapphire fork keeps XIV Offline code in [src/xiv_offline](server/Sapphire/sr
 
 Keep feature logic in this directory. Sapphire's existing components call it when processing player events, chat, combat, rewards and service startup. Shared engine fixes remain in their original components.
 
-The [XIV Offline repository](https://github.com/Regiuz/xiv_offline) pins [Sapphire](https://github.com/Regiuz/Sapphire) at `server/Sapphire`, RmlUi 6.1 at `deps/RmlUi`, and FreeType 2.13.3 at `deps/freetype`. Clone recursively to fetch all three and their nested submodules.
+The [XIV Offline repository](https://github.com/Regiuz/xiv_offline) pins [Sapphire](https://github.com/Regiuz/Sapphire) at `server/Sapphire`, RmlUi 6.1 at `deps/RmlUi`, and FreeType 2.13.3 at `deps/freetype`. On Windows, install Git, CMake 3.22 or newer, Ninja, MSVC x64 and the Windows SDK. Then build from PowerShell.
 
 ```powershell
 git clone --recurse-submodules https://github.com/Regiuz/xiv_offline.git
 Set-Location xiv_offline
+.\build.cmd
 ```
 
-For an existing checkout, run `git submodule update --init --recursive` from the project root after pulling. This also initializes a clone made without `--recurse-submodules`.
+On a plain clone, `build.cmd` initializes missing top-level submodules and their dependencies. It leaves existing checkouts in place. After pulling an update, run `git submodule update --init --recursive` to match the new pins.
 
 To update a dependency, check out the desired published revision in its submodule, then stage that path in the parent repository and commit the new pin. For Sapphire development, switch to a branch in `server/Sapphire` before making changes. Push the server commit first, then run `git add server/Sapphire` from the project root and commit the new revision alongside any launcher changes.
 
@@ -138,13 +139,16 @@ For changes under `server/Sapphire`, follow Sapphire's [contribution guide](serv
 
 Use `build.cmd` from the project directory with the game and launcher closed. The build uses CMake, Ninja, MSVC x64, Windows SDK, RmlUi 6.1 and FreeType 2.13.3. This launcher was tested with [Sapphire revision 049e342](https://github.com/Regiuz/Sapphire/commit/049e3422a450925e6c9567bda4d7d2178a049407) and its submodules. The launcher uses the native RmlUi Win32/OpenGL backend and Windows PowerShell 5.1 for process management.
 
-This workspace has the MariaDB 11.4.14 Windows x64 runtime under `runtime/mariadb`. To replace it, supply the matching portable program files, libraries, headers, share directory and license files. Never copy a different installation's data directory or keys. No database service registration is needed.
+The first build downloads the [portable MariaDB 11.4.14 Windows x64 ZIP](https://archive.mariadb.org/mariadb-11.4.14/winx64-packages/mariadb-11.4.14-winx64.zip) (about 93 MiB), verifies its SHA-256 checksum and installs the runtime under `runtime/mariadb`. Later builds reuse it offline. The launcher creates the private database under `local/database` on first use. See [Portable MariaDB](docs/portable-mariadb.md) for offline setup and recovery.
 
 - `XIV_OFFLINE.exe --preview` renders UI snapshots into `build`, tests startup progress, rule inputs, presets, dropdowns and the party editor with temporary settings and a temporary lineup, then exits. The Gear tab test uses the equipment catalogue created on the first world startup.
 - `XIV_OFFLINE.exe --play` invokes the same Play action as the button.
-- `powershell.exe -NoProfile -File launcher/session.ps1 -Smoke` runs the same service startup and readiness checks as Play, tests reward rates, party behavior and idle sleep, then shuts down without starting the game. It uses the configured local database for startup, temporary test rates and synthetic party data under build.
+- `powershell.exe -NoProfile -File launcher/session.ps1 -Refresh` tests database setup and character refresh without starting the game. It requires the configured 3.3 client.
+- `powershell.exe -NoProfile -File launcher/session.ps1 -Smoke` runs the same service startup and readiness checks as Play, tests reward rates, party behavior and idle sleep, then shuts down without starting the game. It uses the configured local database for startup, temporary test rates and synthetic party data under build. Its movement tests require the `f1t1` and `f1f1` [navigation meshes](#navigation).
 
 ## Navigation
+
+Navigation meshes are generated separately from the local game client. On a fresh checkout, build the exporter with `cmake --build build/server --target nav_export` after running `build.cmd`.
 
 Companions use the same Detour crowd positions as battle NPCs. Sapphire checks the original collision triangles for the closest floor within 1.25 game units of the route. On slopes where that search misses, companions check for a continuation of the previous floor within walking distance. They limit vertical movement across small gaps in the collision data. Companions wait in the party when a zone has no mesh and reappear on entering a mapped area.
 

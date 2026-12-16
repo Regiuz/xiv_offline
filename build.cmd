@@ -9,10 +9,13 @@ if not defined VSCMD_VER (
   exit /b 1
 )
 if exist "%LOCALAPPDATA%\Programs\CLion 2\bin\ninja\win\x64\ninja.exe" set "PATH=%LOCALAPPDATA%\Programs\CLion 2\plugins\cmake\bin\cmake\win\x64\bin;%LOCALAPPDATA%\Programs\CLion 2\bin\ninja\win\x64;%PATH%"
-if not exist runtime\mariadb\lib\libmariadb.lib (
-  echo Extract the MariaDB x64 portable distribution into runtime\mariadb first.
-  exit /b 1
+rem Initialize missing dependencies on a plain clone without changing existing checkouts.
+for %%D in (deps/RmlUi deps/freetype server/Sapphire) do (
+  if not exist "%%D/CMakeLists.txt" (
+    git submodule update --init --recursive -- "%%D" || exit /b 1
+  )
 )
+cmake -P cmake/InstallMariaDB.cmake || exit /b 1
 set "JOBS=6"
 cmake -S . -B build/ui -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release || exit /b 1
 cmake --build build/ui -j %JOBS% || exit /b 1

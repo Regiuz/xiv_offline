@@ -5,7 +5,3 @@
 /runtime/
 /XIV_OFFLINE.exe
 /XIV_OFFLINE.pdb
-
-# Launcher dependencies cloned separately
-/deps/freetype/
-/deps/RmlUi/

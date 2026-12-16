@@ -1,0 +1,23 @@
+cmake_minimum_required(VERSION 3.22)
+project(XIV_OFFLINE LANGUAGES C CXX RC)
+set(CMAKE_CXX_STANDARD 20)
+set(BUILD_SHARED_LIBS OFF)
+foreach(lib ZLIB BZIP2 PNG HARFBUZZ BROTLI)
+  set(FT_DISABLE_${lib} ON CACHE BOOL "")
+endforeach()
+add_subdirectory(deps/freetype EXCLUDE_FROM_ALL)
+add_library(Freetype::Freetype ALIAS freetype)
+set(CMAKE_DISABLE_FIND_PACKAGE_Freetype TRUE)
+add_subdirectory(deps/RmlUi EXCLUDE_FROM_ALL)
+set(backends deps/RmlUi/Backends)
+add_executable(XIV_OFFLINE WIN32 main.cpp launcher/launcher.rc
+  ${backends}/RmlUi_Backend_Win32_GL2.cpp
+  ${backends}/RmlUi_Platform_Win32.cpp
+  ${backends}/RmlUi_Renderer_GL2.cpp)
+set_source_files_properties(launcher/launcher.rc PROPERTIES
+  OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/launcher/mooglenyan.ico")
+target_include_directories(XIV_OFFLINE PRIVATE ${backends} launcher)
+target_compile_definitions(XIV_OFFLINE PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
+target_compile_options(XIV_OFFLINE PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
+target_link_libraries(XIV_OFFLINE PRIVATE RmlUi::Core opengl32 shell32 ole32 windowscodecs)
+set_target_properties(XIV_OFFLINE PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}")

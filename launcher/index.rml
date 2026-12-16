@@ -1,0 +1,100 @@
+<rml>
+<head>
+<title>XIV Offline</title>
+<link type="text/rcss" href="style.rcss"/>
+</head>
+<body>
+<div id="brand"><span>XIV</span> &nbsp; / &nbsp; O F F L I N E</div>
+<div id="edition">HEAVENSWARD &nbsp; &nbsp; / &nbsp; &nbsp; PATCH 3.3</div>
+<div id="landing">
+<div class="label">LOCAL WORLD</div>
+<div id="title">XIVOffline</div>
+<button id="play" class="primary">P L A Y</button>
+<div id="playhint">Choose your character in the game</div>
+<div id="startup">
+<div class="label">STARTING SAPPHIRE</div>
+<div id="stage"></div><div id="percent"></div>
+<div id="track"><div id="fill"></div></div>
+</div>
+</div>
+<div id="rulespage" class="panel">
+<div class="heading">World rules</div>
+<div id="whenrules">Changes save automatically and apply on your next launch.</div>
+<div id="presets">
+<span class="label">EXP PRESETS</span><button id="classic">Era default &nbsp; 1×</button><button id="relaxed">Relaxed &nbsp; 2×</button><button id="fast">Fast &nbsp; 5×</button><button id="resetrules">Reset all rules</button>
+</div>
+<div class="rates" id="sources"><div class="category">Experience</div><div id="sourcerows"></div></div>
+<div class="rates" id="professions"><div class="category">Gathering / Crafting</div><div id="jobrows"></div>
+<div class="hint">Saved but inactive. Sapphire does not yet award EXP for gathering, fishing or crafting.</div></div>
+<div class="rates" id="rewards"><div class="category">Gil &amp; loot</div><div id="rewardrows"></div>
+<div class="hint">Each kill awards a flat amount of gil and rolls the loot table separately.</div></div>
+<div id="companionrates"><div id="partyrows"></div><button id="matchkills">Match player</button>
+<div class="hint">Called companions always share your quest EXP.</div></div>
+<div id="ratehint" class="hint"></div>
+</div>
+<div id="options" class="panel">
+<div class="heading">Game options</div>
+<div class="copy">Choose the client folder containing the game directory.</div>
+<button id="client"></button>
+<div class="row">Graphics<select id="dx"></select></div>
+<div class="row">Language<select id="language"></select></div>
+<div class="row">Skip opening<select id="opening"></select></div>
+<div class="copy">Settings save automatically for the next launch.</div>
+</div>
+<div id="systempage" class="panel">
+<div class="heading">System</div>
+<div class="label">LOCAL SERVICES</div>
+<div class="copy">Play loads all local services before opening the game. The world sleeps until you enter with a character.</div>
+<div class="row">World server<button id="console">Open console</button></div>
+<div class="row">Logs and save data<button id="logs">Open folder</button></div>
+<div class="copy">The console follows the local world log. Closing it leaves your session running.</div>
+<div id="commands">In-game chat &nbsp; / &nbsp; !vparty list &nbsp; &nbsp; !vparty call 2 &nbsp; &nbsp; !vparty dismiss</div>
+</div>
+<div id="roster" class="panel">
+<div class="heading">Adventuring party</div><button id="refresh">Refresh characters</button>
+<div id="empty">Create a character in the game, then select Refresh characters. You can leave the game running.</div>
+<div id="editor">
+<select id="owner"></select>
+<div id="members">
+<div class="label" id="count"></div>
+<button id="slot0"></button><button id="slot1"></button><button id="slot2"></button>
+<button id="slot3"></button><button id="slot4"></button><button id="slot5"></button><button id="slot6"></button>
+</div>
+<div class="hint">In chat &nbsp; / &nbsp; !vparty list &nbsp; &nbsp; !vparty call &nbsp; &nbsp; !vparty dismiss</div>
+<div id="creator">
+<div id="tabs"><button id="profile">Profile</button><button id="tactics">Tactics</button><button id="levels">Job levels</button><button id="gear">Gear</button></div>
+<div id="gearpane">
+<div id="gearidentity"></div><div id="gearnotice" class="hint"></div>
+<div id="gearcontent">
+<div id="wornheading" class="gearlabel">Equipped</div><div id="wornlist" class="pieces"></div>
+<div id="bagheading" class="gearlabel"></div><button id="bagfilter"></button>
+<div id="baglist" class="pieces"></div>
+<div id="itemcard"><div id="itemname"></div><div id="itemstats"></div><div id="itemhint"></div></div>
+<button id="wear" class="primary">Equip</button><button id="freepiece">Auto slot</button><button id="freejob">Auto all</button>
+</div>
+</div>
+<div id="profilepane">
+<div class="label" id="caption"></div>
+<div class="field">Name<input id="companion" type="text" maxlength="20"/></div>
+<div class="field">Race<select id="race"></select></div>
+<div class="field">Job<select id="job"></select></div>
+<div id="progress"></div>
+</div>
+<div id="tacticspane">
+<div id="traits"><div>Role<select id="role"></select></div><div>Follow spacing<select id="spacing"></select></div><div>Target range<select id="targetrange"></select></div></div>
+<div id="rolebar"><button id="defaults">Role defaults</button><span id="rolehint"></span></div>
+<div id="rulelabels"><span>Condition</span><span>Action</span><span id="outsideheading">Outside of<br/>combat</span></div>
+<div class="rule">1<select id="when0"></select><select id="then0"></select><input id="outside0" type="checkbox"/><span id="tick0"></span></div>
+<div class="rule">2<select id="when1"></select><select id="then1"></select><input id="outside1" type="checkbox"/><span id="tick1"></span></div>
+<div class="rule">3<select id="when2"></select><select id="then2"></select><input id="outside2" type="checkbox"/><span id="tick2"></span></div>
+<div class="hint">First usable gambit wins. Checked rows can also run between fights.</div>
+</div>
+<div id="levelspane"><div class="label">EXPERIENCE BY JOB</div><div id="joblist"></div></div>
+<div id="actions"><button id="commit" class="primary"></button><button id="reserve"></button></div>
+</div>
+</div>
+</div>
+<div id="nav"><button id="home">Home</button><button id="rules">Rules</button><button id="party">Party</button><button id="settings">Options</button><button id="system">System</button></div>
+<div id="signal"></div><div id="status">Ready to play</div><div id="version">SAPPHIRE &nbsp; / &nbsp; LOCAL</div>
+</body>
+</rml>

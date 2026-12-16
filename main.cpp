@@ -1,0 +1,1079 @@
+#include <windows.h>
+#include <shlobj.h>
+#include <shellapi.h>
+#include <RmlUi/Core.h>
+#include <RmlUi/Core/Elements/ElementFormControlInput.h>
+#include <RmlUi/Core/Elements/ElementFormControlSelect.h>
+#include "server/Sapphire/src/xiv_offline/OfflineRoster.h"
+#include "RmlUi_Backend.h"
+#include "launcher/artwork.h"
+#include "launcher/resource.h"
+#include "launcher/gear.h"
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <memory>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <algorithm>
+#include <array>
+namespace fs=std::filesystem;
+namespace OfflineRoster=Sapphire::Common::OfflineRoster;
+using namespace std;
+
+static void saveFile(fs::path path,const string& data) {
+    auto tmp=path;tmp+=L".new";
+    ofstream out(tmp);out<<data;out.close();
+    // Sapphire may briefly hold the previous roster open while reading it.
+    for(int attempt=0;out&&attempt<5;++attempt){
+        if(MoveFileExW(tmp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH))return;
+        if(GetLastError()!=ERROR_SHARING_VIOLATION)break;
+        Sleep(5);
+    }
+    throw runtime_error("Unable to save settings. Check the local folder.");
+}
+static istringstream snapshot(const fs::path& path) {
+    // Allow atomic replacement of character, unlock and progress snapshots on Windows.
+    HANDLE file=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
+                            nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if(file==INVALID_HANDLE_VALUE)return istringstream{};
+    string data;
+    char buffer[4096];DWORD count;
+    while(ReadFile(file,buffer,sizeof(buffer),&count,nullptr)&&count)data.append(buffer,count);
+    CloseHandle(file);
+    erase(data,'\r');
+    return istringstream(move(data));
+}
+static string pickFolder() {
+    IFileOpenDialog* dlg=nullptr;
+    if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg))))return {};
+    dlg->SetOptions(FOS_PICKFOLDERS|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST);
+    dlg->SetTitle(L"Select the client folder containing game");
+    IShellItem* item=nullptr;
+    string result;
+    if(SUCCEEDED(dlg->Show(GetActiveWindow())) && SUCCEEDED(dlg->GetResult(&item))){
+        PWSTR path=nullptr;
+        if(SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH,&path))){
+            auto s=fs::path(path).u8string();result.assign(s.begin(),s.end());
+            CoTaskMemFree(path);
+        }
+        item->Release();
+    }
+    dlg->Release();
+    return result;
+}
+struct Rate {
+    string key,title,group;
+    int initial=100,limit=2000,step=25;
+    bool multiplier() const {return step==25;}
+    string format(int value) const {
+        if(!multiplier())return to_string(value);
+        auto result=to_string(value/100);
+        if(value%100){
+            result+="."+to_string(value%100+100).substr(1);
+            if(result.back()=='0')result.pop_back();
+        }
+        return result;
+    }
+    // Keep percentages exact, including decimal commas on localized keyboards.
+    int parse(string text) const {
+        replace(text.begin(),text.end(),',','.');
+        auto point=text.find('.');
+        if(text.empty()||text.size()>8||text==".")return -1;
+        if(point!=string::npos){
+            if(!multiplier()||text.size()-point>3)return -1;
+            text.resize(point+3,'0');
+            text.erase(point,1);
+        }else if(multiplier())text+="00";
+        int value=0;
+        for(char c:text){
+            if(c<'0'||c>'9')return -1;
+            value=value*10+c-'0';
+            if(value>limit)return -1;
+        }
+        return value;
+    }
+};
+static const vector<Rate> rates{
+    {"questxp","Quests","sourcerows"},{"killxp","Monster kills","sourcerows"},
+    {"mapxp","Exploration","sourcerows"},{"logxp","Hunting log","sourcerows"},
+    {"gatherxp","Gathering EXP","jobrows"},{"craftxp","Crafting EXP","jobrows"},
+    {"questgil","Quest gil","rewardrows"},{"killgil","Gil per kill","rewardrows",0,9999,1},
+    {"lootrolls","Loot rolls per kill","rewardrows",1,10,1},{"partyxp","Companion kill EXP","partyrows"}
+};
+struct Launcher : Rml::EventListener {
+    Rml::ElementDocument* doc;
+    HANDLE worker=nullptr;
+    DWORD workerId=0;
+    bool refreshing=false;
+    ULONGLONG refreshDeadline=0;
+    fs::path characterList="local/characters.tsv";
+    int loadingPercent=-1;
+    string lastStatus;
+    map<string,string> cfg{{"client","F:\\client3.3"},{"dx","11"},{"language","1"},{"opening","true"},{"partyxp","match"}};
+    int currentPage=0;
+    const array<string,5> pages{"home","rules","party","settings","system"};
+    map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"opening",{"true","false"}}};
+    vector<pair<string,string>> characters;
+    size_t selected=0;
+    OfflineRoster::Lineup slots{};
+    OfflineRoster::Member draft;
+    size_t editing=0;
+    string rosterRoot="local/party/";
+    fs::path settingsPath="local/settings.txt";
+    vector<int> jobs;
+    bool syncing=false;
+    const map<int,string> names{{0,"Empty"},{1,"Gladiator"},{2,"Pugilist"},{3,"Marauder"},{4,"Lancer"},{5,"Archer"},{6,"Conjurer"},{7,"Thaumaturge"},{19,"Paladin"},{20,"Monk"},{21,"Warrior"},{22,"Dragoon"},{23,"Bard"},{24,"White Mage"},{25,"Black Mage"},{26,"Arcanist"},{27,"Summoner"},{28,"Scholar"},{29,"Rogue"},{30,"Ninja"},{31,"Machinist"},{32,"Dark Knight"},{33,"Astrologian"}};
+    Rml::Element* el(const string& id){return doc->GetElementById(id);}
+    Rml::ElementFormControlSelect* combo(const string& id){
+        return static_cast<Rml::ElementFormControlSelect*>(el(id));
+    }
+    void selectValue(const string& id,const string& value){
+        auto menu=combo(id);
+        if(menu->GetValue()==value)return;
+        // RmlUi also dispatches Change for programmatic updates.
+        bool previous=syncing;
+        syncing=true;
+        menu->SetValue(value);
+        syncing=previous;
+    }
+    void populateMenus(){
+        const string languages[]={"Japanese","English","German","French"};
+        for(const auto& [id,values]:choices){
+            for(const auto& value:values){
+                string title;
+                if(id=="dx")title="DirectX "+value;
+                else if(id=="language")title=languages[stoi(value)];
+                else if(id=="opening")title=value=="true"?"Yes":"No";
+                combo(id)->Add(title,value);
+            }
+        }
+        auto addOptions=[this](const string& id,const auto& titles,int first=0){
+            auto menu=combo(id);
+            for(auto title:titles)menu->Add(Rml::StringUtilities::EncodeRml(title),to_string(first++));
+        };
+        addOptions("race",OfflineRoster::races,1);
+        addOptions("role",OfflineRoster::roles);
+        addOptions("spacing",OfflineRoster::spacing);
+        addOptions("targetrange",OfflineRoster::ranges);
+        for(int i=0;i<3;i++){
+            addOptions("when"+to_string(i),OfflineRoster::conditions);
+            addOptions("then"+to_string(i),OfflineRoster::actions);
+        }
+    }
+    void label(const string& id,const string& value){el(id)->SetInnerRML(Rml::StringUtilities::EncodeRml(value));}
+    void show(const string& id,bool visible){el(id)->SetProperty("display",visible?"block":"none");}
+    void page(string id){
+        const string panels[]={"landing","rulespage","roster","options","systempage"};
+        for(int i=0;i<5;i++){
+            bool active=id==pages[i];
+            el(pages[i])->SetClass("chosen",active);
+            show(panels[i],active);
+            if(active)currentPage=i;
+        }
+        if(worker)renderStatusLine();
+    }
+    void tab(const string& id){
+        gearOpen=id=="gear";
+        el("editor")->SetClass("dressing",gearOpen);
+        show("actions",!gearOpen);
+        for(string key:{"profile","tactics","levels","gear"}){
+            el(key)->SetClass("chosen",id==key);
+            show(key+"pane",id==key);
+        }
+        if(gearOpen)loadGear(true);
+    }
+    void showConsole(){
+        wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
+        wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
+        wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -File launcher\\console.ps1";
+        STARTUPINFOW si{sizeof(si)};PROCESS_INFORMATION pi{};
+        if(!CreateProcessW(shell.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NEW_CONSOLE,nullptr,nullptr,&si,&pi))
+            throw runtime_error("Unable to open the server console.");
+        CloseHandle(pi.hThread);CloseHandle(pi.hProcess);
+    }
+    Rml::ElementFormControlInput* rateInput(const string& key){
+        return static_cast<Rml::ElementFormControlInput*>(el("value-"+key));
+    }
+    void initRates(const map<string,string>& stored){
+        auto load=[&](const string& key,int fallback,int limit){
+            auto it=stored.find(key);
+            if(it==stored.end()||it->second.empty()||it->second.size()>4||
+               it->second.find_first_not_of("0123456789")!=string::npos)return fallback;
+            int n=stoi(it->second);
+            return n<=limit?n:fallback;
+        };
+        int old=load("xp",100,2000);
+        map<string,string> groups;
+        for(const auto& r:rates){
+            int fallback=r.group=="sourcerows"?old:r.key=="partyxp"?-1:r.initial;
+            int value=load(r.key,fallback,r.limit);
+            cfg[r.key]=value<0?"match":to_string(value);
+            groups[r.group]+="<div class='rate'>"+Rml::StringUtilities::EncodeRml(r.title)+
+                "<div class='stepper'><button id='less-"+r.key+"'>−</button>"+
+                "<input type='text' id='value-"+r.key+"'/><button id='more-"+r.key+"'>+</button>"+
+                (r.multiplier()?"<span>×</span>":"")+"</div></div>";
+        }
+        for(auto& [id,html]:groups)el(id)->SetInnerRML(html);
+        for(const auto& r:rates){
+            for(string prefix:{"less-","more-"})el(prefix+r.key)->AddEventListener(Rml::EventId::Click,this);
+            for(auto event:{Rml::EventId::Keydown,Rml::EventId::Blur})
+                rateInput(r.key)->AddEventListener(event,this);
+        }
+    }
+    int rateValue(const Rate& r) const {
+        auto& value=cfg.at(r.key);
+        return stoi(value=="match"?cfg.at("killxp"):value);
+    }
+    void rateHint(const string& error={}){
+        el("ratehint")->SetClass("error",!error.empty());
+        label("ratehint",error.empty()?"Type a value or use − and +. Multipliers accept 0 to 20× in hundredths. Zero disables that reward.":error);
+    }
+    void renderRates(){
+        bool uniform=true,matched=cfg["partyxp"]=="match";
+        for(const auto& r:rates){
+            int n=rateValue(r);
+            auto input=rateInput(r.key);
+            input->SetValue(r.format(n));
+            input->SetDisabled(worker!=nullptr);
+            auto disable=[&](const string& prefix,bool off){
+                el(prefix+r.key)->SetClass("inactive",worker||off);
+            };
+            disable("less-",n==0);
+            disable("more-",n==r.limit);
+            if(r.group=="sourcerows"&&cfg[r.key]!=cfg["killxp"])uniform=false;
+        }
+        el("matchkills")->SetClass("chosen",matched);
+        label("matchkills",matched?"Matching player":"Match player");
+        el("classic")->SetClass("chosen",uniform&&matched&&cfg["killxp"]=="100");
+        el("relaxed")->SetClass("chosen",uniform&&matched&&cfg["killxp"]=="200");
+        el("fast")->SetClass("chosen",uniform&&matched&&cfg["killxp"]=="500");
+        rateHint();
+    }
+    void rateEvent(Rml::Event& e,const string& id){
+        if(worker||syncing)return;
+        auto key=id.substr(id.find('-')+1);
+        const auto it=find_if(rates.begin(),rates.end(),[&](const Rate& r){return r.key==key;});
+        if(it==rates.end())return;
+        const auto& r=*it;
+        auto input=rateInput(key);
+        int old=rateValue(r),value=old;
+        int direction=id.starts_with("less-")?-1:id.starts_with("more-")?1:0;
+        if(e.GetId()==Rml::EventId::Keydown){
+            auto k=e.GetParameter<int>("key_identifier",0);
+            if(k==Rml::Input::KI_ESCAPE||k==Rml::Input::KI_RETURN||k==Rml::Input::KI_NUMPADENTER){
+                if(k==Rml::Input::KI_ESCAPE)input->SetValue(r.format(old));
+                input->Blur();
+                e.StopPropagation();
+                return;
+            }
+            if(k!=Rml::Input::KI_UP&&k!=Rml::Input::KI_DOWN)return;
+            direction=k==Rml::Input::KI_UP?1:-1;
+            e.StopPropagation();
+        }
+        if(e.GetId()!=Rml::EventId::Click)value=r.parse(input->GetValue());
+        if(value<0){
+            input->SetValue(r.format(old));
+            rateHint(r.title+" must be "+(r.multiplier()?"between 0 and 20 with up to two decimals.":"a whole number from 0 to "+to_string(r.limit)+".")+" Previous value restored.");
+            return;
+        }
+        value=clamp(value+direction*r.step,0,r.limit);
+        if(old!=value){
+            cfg[key]=to_string(value);
+            save();
+        }else input->SetValue(r.format(old));
+    }
+    void renderSettings(){
+        label("client",cfg["client"]);
+        for(const auto& [id,values]:choices)selectValue(id,cfg.at(id));
+        renderRates();
+    }
+    void save(){
+        string text;for(auto& [key,v]:cfg)text+=key+"="+v+"\n";
+        saveFile(settingsPath,text);renderSettings();
+    }
+    string base(){return rosterRoot+characters[selected].first;}
+    Rml::ElementFormControl* nameInput(){
+        return static_cast<Rml::ElementFormControl*>(el("companion"));
+    }
+    bool available(int job){return find(jobs.begin(),jobs.end(),job)!=jobs.end();}
+    pair<int,unsigned> progress(size_t index,int job){
+        int level=1; unsigned xp=0;
+        auto file=snapshot(base()+"-"+to_string(index)+"-"+to_string(job)+".progress");
+        if(!(file>>level>>xp))return {1,0};
+        return {level,xp};
+    }
+    OfflineGear::Catalogue equipment;
+    unique_ptr<GearView> view;
+    bool gearOpen=false,allItems=true;
+    int gearSlot=0;
+    uint16_t inspecting=0;
+    string gearKey,gearInput;
+    ULONGLONG nextGearCheck=0;
+    const array<string,14> gearNames{"Weapon","Off-hand","Head","Body","Hands","Waist","Legs","Feet",
+                                     "Ears","Neck","Wrist","Ring 1","Ring 2","Crystal"};
+    string inventoryPath(){return base()+"-"+to_string(editing)+".gear";}
+    string outfitPath(){return inventoryPath()+"-"+to_string(draft.job)+".outfit";}
+    void loadGear(bool force=false){
+        if(!gearOpen||characters.empty())return;
+        auto& member=slots[editing];
+        bool ready=member.job&&member.job==draft.job&&member.race==draft.race;
+        string key=outfitPath()+"-"+to_string(draft.race);
+        if(key!=gearKey){
+            gearKey=key;gearSlot=0;inspecting=0;allItems=true;
+            el("wornlist")->SetScrollTop(0);el("baglist")->SetScrollTop(0);
+            force=true;
+        }
+        auto inventory=snapshot(inventoryPath()),choices=snapshot(outfitPath());
+        int level=progress(editing,draft.job).first;
+        string input=to_string(ready)+" "+to_string(level)+" "+inventory.str()+"|"+choices.str();
+        if(!force && view && input==gearInput)return;
+        view.reset();
+        show("gearnotice",true);show("gearcontent",false);
+        label("gearidentity",member.job?names.at(member.job):"Equipment");
+        if(!ready){
+            label("gearnotice",member.job?"Save the job or race change on the Profile tab to view this outfit.":
+                                       "Create a companion on the Profile tab to see their gear.");
+            return;
+        }
+        if(equipment.kits.empty()){
+            auto file=snapshot("local/party/equipment-33.tsv");
+            if(!equipment.load(file)){
+                label("gearnotice","Start the world once with Play to load the equipment catalogue from your client.");
+                return;
+            }
+        }
+        auto next=make_unique<GearView>(equipment);
+        if(!next->load(inventory,choices,member.job,member.race,int(editing%2),level)){
+            label("gearnotice","Could not read the inventory or outfit. The saved files have been left untouched.");
+            return;
+        }
+        if(next->level<level)label("gearidentity",names.at(member.job)+"   Sync "+to_string(next->level));
+        else label("gearidentity",names.at(member.job)+"   Lv. "+to_string(level));
+        if(member.active&&available(member.job))label("rank"+to_string(editing),"Lv. "+to_string(level));
+        if(inspecting>next->items.size()||next->worn(inspecting))inspecting=0;
+        gearInput=input;
+        view=move(next);
+        show("gearnotice",false);show("gearcontent",true);
+        renderGear();
+    }
+    void renderGear(){
+        if(!view)return;
+        const auto& g=*view;
+        size_t spare=0,shown=0;
+        string worn,bag;
+        auto row=[&](string id,int slot,uint16_t n,bool chosen,bool fixed,bool fits){
+            string title=n?g.piece(n).name:slot==1?"Two-handed weapon":"No job crystal";
+            string level=n?"i"+to_string(g.piece(n).itemLevel):"";
+            if(n && slot==0 && g.piece(n).level>g.level)level="i"+to_string(g.level);
+            string kind=id.starts_with("bag-")&&(slot==11||slot==12)?"Ring":gearNames[slot];
+            return "<button id='"+id+"' class='"+(chosen?"chosen ":"")+(fixed?"fixed ":"")+(fits?"":"unfit")+"'>"
+                "<span class='piecekind'>"+kind+(fixed?" *":"")+"</span><span class='piecetitle'>"+
+                Rml::StringUtilities::EncodeRml(title)+"</span><span class='piecelevel'>"+level+"</span></button>";
+        };
+        for(int i=0;i<14;++i){
+            auto n=g.equipped[i];
+            worn+=row("worn-"+to_string(i),i,n,gearSlot==i,g.pins[i]!=0,n!=0);
+        }
+        for(uint16_t i=uint16_t(g.items.size());i>0;--i){
+            if(g.worn(i))continue;
+            ++spare;
+            int slot=g.piece(i).slot;
+            if(slot==11 && gearSlot==12)slot=12;
+            if(!allItems&&slot!=gearSlot)continue;
+            ++shown;
+            bag+=row("bag-"+to_string(i),slot,i,inspecting==i,false,g.fits(i,slot));
+        }
+        if(!shown)bag=string("<div class='bagempty'>")+(spare?"No spare items for this slot. Choose All items to browse the bag.":
+            "No spare gear yet. Replaced items will appear here as this companion levels up.")+"</div>";
+        auto list=[&](string id,const string& html){
+            auto list=el(id);
+            auto scroll=list->GetScrollTop();
+            list->SetInnerRML(html);
+            for(int i=0;i<list->GetNumChildren();++i){
+                auto child=list->GetChild(i);
+                if(!child->GetId().empty())child->AddEventListener(Rml::EventId::Click,this);
+            }
+            list->SetScrollTop(scroll);
+        };
+        list("wornlist",worn);list("baglist",bag);
+        label("wornheading",g.pins!=g.saved?"Equipment   /   Pending":"Equipment");
+        label("bagheading","Inventory   /   "+to_string(shown));
+        label("bagfilter",allItems?"Filter by slot":"All items");
+        uint16_t n=inspecting?inspecting:g.equipped[gearSlot];
+        bool allowed=n&&g.fits(n,gearSlot)&&(gearSlot!=1||g.equipped[1]);
+        bool fixed=n&&n==g.pins[gearSlot];
+        label("itemname",n?"#"+to_string(n)+"    "+g.piece(n).name+"    /    i"+to_string(g.piece(n).itemLevel):gearNames[gearSlot]);
+        label("itemstats",n?(gearSlot==0&&g.piece(n).level>g.level?"Weapon stats scale to your companion’s level.":
+              g.piece(n).stats.empty()?"No additional attributes":g.piece(n).stats):"This slot is unavailable for the current loadout.");
+        string hint;
+        if(!allowed&&n)hint=g.piece(n).level>g.level?"Requires level "+to_string(g.piece(n).level)+".":"Unavailable for this job or weapon.";
+        else if(inspecting)hint="Equip in "+gearNames[gearSlot]+" and keep this item for this job.";
+        else if(g.pins[gearSlot]&&!fixed)hint="The saved item will return when eligible.";
+        else if(fixed)hint="Kept for this job. Auto slot resumes upgrades.";
+        else if(n)hint="Automatic upgrades. Keep item locks this slot.";
+        label("itemhint",hint);
+        label("wear",inspecting?"Equip":fixed?"Kept":"Keep item");
+        el("wear")->SetClass("inactive",!allowed||fixed);
+        el("freepiece")->SetClass("inactive",!g.pins[gearSlot]);
+        el("freejob")->SetClass("inactive",g.pins==OfflineGear::Outfit{});
+    }
+    void gearEvent(const string& id){
+        if(!view||characters.empty())return;
+        if(id.starts_with("worn-")){
+            gearSlot=stoi(id.substr(5));inspecting=0;allItems=false;
+            el("baglist")->SetScrollTop(0);
+        }else if(id=="bagfilter"){
+            allItems=!allItems;inspecting=0;el("baglist")->SetScrollTop(0);
+        }else if(id.starts_with("bag-")){
+            inspecting=uint16_t(stoi(id.substr(4)));
+            int slot=view->piece(inspecting).slot;
+            if(slot!=11||gearSlot!=12)gearSlot=slot;
+        }else{
+            if(el(id)->IsClassSet("inactive"))return;
+            auto before=gearInput;
+            loadGear();
+            if(!view||before!=gearInput){
+                label("status","Gear has changed. Check the updated items before equipping.");return;
+            }
+            auto next=*view;
+            if(id=="freejob")next.pins={};
+            else if(!next.choose(gearSlot,id=="freepiece"?0:inspecting?inspecting:view->equipped[gearSlot]))return;
+            saveFile(outfitPath(),next.preferences());
+            inspecting=0;
+            loadGear(true);
+            label("status",slots[editing].name+" • Outfit saved. Applies outside combat when called.");
+            return;
+        }
+        renderGear();
+    }
+    void renderDraft(){
+        if(gearOpen)loadGear(true);
+        selectValue("race",to_string(draft.race));
+        selectValue("job",to_string(draft.job));
+        auto [level,xp]=progress(editing,draft.job);
+        label("progress",available(draft.job)?"Level "+to_string(level)+"    /    "+to_string(xp)+" XP":
+            "Locked for this character. Choose another job.");
+        renderTactics();
+        string list;
+        for(auto job:jobs){
+            auto [lv,earned]=progress(editing,job);
+            list+="<div class='jobrow'><span>"+names.at(job)+"</span><span class='joblevel'>Lv. "+
+                to_string(lv)+"</span>"+to_string(earned)+" XP</div>";
+        }
+        el("joblist")->SetInnerRML(list);
+    }
+    void changeRoleOrJob(const string& id,int choice){
+        using namespace OfflineRoster;
+        const bool preset=draft.rules==roleRules(draft);
+        const bool autoRange=draft.targetRange==defaultRange(draft);
+        if(id=="job")draft.job=choice;
+        else draft.role=choice;
+        if(preset)draft.rules=roleRules(draft);
+        if(autoRange)draft.targetRange=defaultRange(draft);
+    }
+    void renderTactics(){
+        using namespace OfflineRoster;
+        selectValue("role",to_string(draft.role));selectValue("spacing",to_string(draft.distance));
+        selectValue("targetrange",to_string(draft.targetRange));
+        auto role=effectiveRole(draft);
+        ostringstream hint;
+        hint<<roles[role]<<(draft.rules==roleRules(draft)?" gambits":"  /  Custom gambits")
+            <<"    ·    "<<targetDistance(draft)<<"y from target";
+        label("rolehint",hint.str());
+        for(int i=0;i<3;i++){
+            auto& rule=draft.rules[i];
+            selectValue("when"+to_string(i),to_string(rule.condition));
+            selectValue("then"+to_string(i),to_string(rule.action));
+            combo("then"+to_string(i))->SetDisabled(!rule.condition);
+            auto box=static_cast<Rml::ElementFormControlInput*>(el("outside"+to_string(i)));
+            box->SetDisabled(!rule.condition);
+            syncing=true;
+            if(rule.outsideCombat)box->SetAttribute("checked","");
+            else box->RemoveAttribute("checked");
+            syncing=false;
+            show("tick"+to_string(i),rule.outsideCombat);
+        }
+    }
+    void renderParty(bool keepDraft=false){
+        int count=1;
+        for(size_t i=0;i<slots.size();i++){
+            const auto& m=slots[i];
+            auto row=el("slot"+to_string(i));
+            row->SetClass("chosen",i==editing);
+            row->SetClass("vacant",!m.job);
+            string content="<span class='number'>0"+to_string(i+1)+"</span>";
+            if(m.job){
+                bool unlocked=available(m.job);
+                if(m.active && unlocked)++count;
+                string rank=!m.active?"Reserve":!unlocked?"Locked":"Lv. "+to_string(progress(i,m.job).first);
+                content+="<span class='identity'>"+Rml::StringUtilities::EncodeRml(m.name)+"</span>"
+                         "<span class='class'>"+names.at(m.job)+"</span><span class='rank' id='rank"+to_string(i)+"'>"+rank+"</span>";
+            }else content+="+    Add companion";
+            row->SetInnerRML(content);
+        }
+        label("count","PARTY MEMBERS    /    "+to_string(count)+" OF 8");
+        bool create=!slots[editing].job;
+        if(!keepDraft){
+            draft=slots[editing];
+            if(create){
+                draft={jobs.front(),int(editing%OfflineRoster::races.size())+1,true,OfflineRoster::suggestions[editing]};
+                OfflineRoster::applyDefaults(draft);
+            }
+            nameInput()->SetValue(draft.name);
+        }
+        label("caption",string(create?"NEW COMPANION":"EDIT COMPANION")+"    /    0"+to_string(editing+1));
+        label("commit",create?"Create companion":"Save changes");
+        label("reserve",create?"Reset":draft.active?"To reserve":"Rejoin party");
+        renderDraft();
+    }
+    void saveMember(bool toggle){
+        auto candidate=draft;
+        candidate.name=nameInput()->GetValue();
+        if(toggle){
+            if(!slots[editing].job){renderParty();return;}
+            candidate.active=!candidate.active;
+        }
+        if(!OfflineRoster::validName(candidate.name)){
+            label("status","Use 2-20 letters with single spaces, apostrophes or hyphens between letters.");return;
+        }
+        auto key=OfflineRoster::key(candidate.name);
+        bool duplicate=key==OfflineRoster::key(characters[selected].second);
+        for(size_t i=0;i<slots.size();++i)
+            if(i!=editing && key==OfflineRoster::key(slots[i].name))duplicate=true;
+        if(duplicate){label("status","That name is already in this party. Choose another name.");return;}
+        if(candidate.active && !available(candidate.job)){label("status","Choose an available job first.");return;}
+        auto updated=slots;
+        updated[editing]=candidate;
+        saveFile(base()+".party",OfflineRoster::write(updated));
+        slots=updated;
+        label("status",candidate.name+(candidate.active?" saved to the party.":" saved in reserve."));
+        renderParty();
+    }
+    void refreshOwners(const string& previous={}){
+        selected=0;
+        syncing=true;
+        auto owner=combo("owner");
+        owner->RemoveAll();
+        for(size_t i=0;i<characters.size();++i){
+            if(characters[i].first==previous)selected=i;
+            owner->Add(Rml::StringUtilities::EncodeRml(characters[i].second),to_string(i));
+        }
+        if(!characters.empty())selectValue("owner",to_string(selected));
+        syncing=false;
+        loadParty(!characters.empty()&&characters[selected].first==previous);
+    }
+    void loadParty(bool preserve=false){
+        show("empty",characters.empty());show("editor",!characters.empty());
+        if(characters.empty())return;
+        jobs.assign(OfflineRoster::starters.begin(),OfflineRoster::starters.end());
+        int job;
+        auto unlocked=snapshot(base()+".jobs");
+        while(unlocked>>job)if(names.count(job)&&job&&!available(job))jobs.push_back(job);
+        auto active=snapshot(base()+".party");
+        auto oldSlots=slots;
+        slots=OfflineRoster::read(active);
+        for(auto& slot:slots)if(!names.count(slot.job))slot={};
+        auto menu=combo("job");
+        syncing=true;
+        menu->RemoveAll();
+        for(int id:jobs)menu->Add(names.at(id),to_string(id));
+        // A saved companion may have a job that the owner no longer has unlocked.
+        for(const auto& [id,title]:names)
+            if(id && !available(id) && any_of(slots.begin(),slots.end(),[id](const auto& m){return m.job==id;}))
+                menu->Add(title+" (locked)",to_string(id),-1,false);
+        syncing=false;
+        if(!preserve)editing=0;
+        renderParty(preserve && available(draft.job) && OfflineRoster::write(oldSlots)==OfflineRoster::write(slots));
+    }
+    void refresh(){
+        auto previous=characters.empty()?string{}:characters[selected].first;
+        characters.clear();
+        auto in=snapshot(characterList);string line;
+        while(getline(in,line)){
+            auto tab=line.find('\t');
+            if(tab!=string::npos && tab && line.find_first_not_of("0123456789")==tab)
+                characters.emplace_back(line.substr(0,tab),line.substr(tab+1));
+        }
+        refreshOwners(previous);
+    }
+    void renderStatusLine(){
+        if(loadingPercent<0 || refreshing)label("status",lastStatus);
+        else if(currentPage)label("status",lastStatus+"   /   "+to_string(loadingPercent)+"%");
+        else label("status","The game will open automatically when Sapphire is ready.");
+    }
+    void displayStatus(const string& message,int percent){
+        if(percent==loadingPercent && message==lastStatus)return;
+        lastStatus=message;
+        loadingPercent=percent;
+        bool loading=percent>=0 && !refreshing;
+        show("startup",loading);
+        show("play",!loading);
+        show("playhint",!loading);
+        if(loading){
+            label("stage",message);
+            label("percent",to_string(percent)+"%");
+            el("fill")->SetProperty("width",to_string(percent)+"%");
+        }
+        renderStatusLine();
+    }
+    wstring signalName(const wchar_t* name) const {
+        return L"Local\\XIVOffline."+to_wstring(workerId)+L"."+name;
+    }
+    bool takeSignal(const wchar_t* name){
+        HANDLE signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(name).c_str());
+        if(!signal)return false;
+        bool ready=WaitForSingleObject(signal,0)==WAIT_OBJECT_0;
+        CloseHandle(signal);
+        return ready;
+    }
+    void requestRefresh(){
+        if(refreshDeadline||refreshing)return;
+        HANDLE signal=OpenEventW(EVENT_MODIFY_STATE,FALSE,signalName(L"refresh").c_str());
+        if(!signal){label("status","Character refresh is available once the game opens.");return;}
+        takeSignal(L"done");takeSignal(L"error");
+        bool sent=SetEvent(signal)!=0;
+        CloseHandle(signal);
+        if(!sent){label("status","Unable to request a character refresh.");return;}
+        refreshDeadline=GetTickCount64()+10000;
+        label("refresh","Refreshing...");
+        label("status","Refreshing characters from the running world.");
+    }
+    void pollRefresh(){
+        if(!refreshDeadline)return;
+        bool done=takeSignal(L"done");
+        if(!done&&!takeSignal(L"error")&&GetTickCount64()<refreshDeadline)return;
+        refreshDeadline=0;
+        label("refresh","Refresh characters");
+        if(done)refresh();
+        label("status",done?"Characters and party progress refreshed.":"Character refresh failed. Try again or check the session log.");
+    }
+    void setSessionControls(){
+        renderRates();
+        for(const auto& [id,values]:choices)combo(id)->SetDisabled(worker!=nullptr);
+        label("play",!worker?"P L A Y":refreshing?"Refreshing":"In session");
+    }
+    void reconnect(){
+        // The PowerShell session outlives the launcher. Only reattach to its named refresh event.
+        ifstream file("local/status.txt");
+        string status;int percent;
+        if(!getline(file,status)||!(file>>workerId>>percent))return;
+        HANDLE signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(L"refresh").c_str());
+        if(!signal)return;
+        CloseHandle(signal);
+        worker=OpenProcess(SYNCHRONIZE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,workerId);
+        if(!worker)return;
+        setSessionControls();
+        displayStatus(status,percent);
+    }
+    void launch(bool refreshOnly){
+        save();
+        wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
+        wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
+        wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File launcher\\session.ps1";
+        if(refreshOnly)cmd+=L" -Refresh";
+        STARTUPINFOW si{sizeof(si)};PROCESS_INFORMATION pi{};
+        if(!CreateProcessW(shell.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi))
+            throw runtime_error("Unable to start the service manager.");
+        CloseHandle(pi.hThread);worker=pi.hProcess;workerId=pi.dwProcessId;
+        refreshing=refreshOnly;
+        setSessionControls();
+        displayStatus(refreshOnly?"Refreshing characters":"Preparing Sapphire",0);
+    }
+    void poll(){
+        if(currentPage==2&&gearOpen&&GetTickCount64()>=nextGearCheck){
+            nextGearCheck=GetTickCount64()+650;
+            loadGear();
+        }
+        if(!worker)return;
+        bool finished=WaitForSingleObject(worker,0)==WAIT_OBJECT_0;
+        ifstream file("local/status.txt");
+        string status;
+        DWORD source=0;
+        int percent=-1;
+        bool valid=getline(file,status) && (file>>source>>percent) && source==workerId;
+        if(finished){
+            DWORD result=0;GetExitCodeProcess(worker,&result);
+            CloseHandle(worker);worker=nullptr;
+            refreshing=false;
+            refreshDeadline=0;
+            label("refresh","Refresh characters");
+            setSessionControls();
+            refresh();
+            if(!valid || percent>=0)status=result?"Startup failed. See local logs.":"Offline. Ready to play.";
+            displayStatus(status,-1);
+        }else{
+            if(valid)displayStatus(status,percent);
+            pollRefresh();
+        }
+    }
+    void changeChoice(const string& id,const string& value){
+        if(syncing || value.empty())return;
+        if(choices.count(id)){
+            if(!worker&&cfg.at(id)!=value){cfg[id]=value;save();}
+            return;
+        }
+        if(characters.empty())return;
+        int choice=stoi(value);
+        if(id=="owner"){
+            if(selected!=size_t(choice)){selected=choice;loadParty();}
+        }else if(id=="job" || id=="race"){
+            if(id=="job")changeRoleOrJob(id,choice);
+            else draft.race=choice;
+            renderDraft();
+        }else{
+            if(id=="role")changeRoleOrJob(id,choice);
+            else if(id=="spacing")draft.distance=choice;
+            else if(id=="targetrange")draft.targetRange=choice;
+            else{
+                auto& rule=draft.rules.at(id.at(4)-'0');
+                if(id[0]=='w'){
+                    rule.condition=choice;
+                    if(!choice)rule.outsideCombat=false;
+                }
+                else if(rule.condition)rule.action=choice;
+            }
+            renderTactics();
+        }
+    }
+    void ProcessEvent(Rml::Event& e) override {
+        auto id=e.GetCurrentElement()->GetId();
+        try {
+            if(id.starts_with("value-")||id.starts_with("less-")||id.starts_with("more-")){rateEvent(e,id);return;}
+            if(e.GetId()==Rml::EventId::Keydown){
+                if(e.GetParameter<int>("key_identifier",0)==Rml::Input::KI_ESCAPE && combo(id)->IsSelectBoxVisible()){
+                    combo(id)->CancelSelectBox();
+                    e.StopPropagation();
+                }
+                return;
+            }
+            if(e.GetId()==Rml::EventId::Change){
+                if(id.starts_with("outside")){
+                    if(!syncing&&!characters.empty()){
+                        auto& rule=draft.rules.at(id.back()-'0');
+                        rule.outsideCombat=el(id)->HasAttribute("checked");
+                        renderTactics();
+                    }
+                }else changeChoice(id,combo(id)->GetValue());
+                return;
+            }
+            if(id=="logs"){ShellExecuteW(nullptr,L"open",L"local",nullptr,nullptr,SW_SHOW);return;}
+            if(id=="console"){showConsole();return;}
+            if(find(pages.begin(),pages.end(),id)!=pages.end()){page(id);return;}
+            if(id=="profile"||id=="tactics"||id=="levels"||id=="gear"){tab(id);return;}
+            if(id.starts_with("worn-")||id.starts_with("bag-")||id=="bagfilter"||id=="wear"||id=="freepiece"||id=="freejob"){
+                gearEvent(id);return;
+            }
+            if(id=="defaults"){
+                draft.rules=OfflineRoster::roleRules(draft);
+                renderTactics();
+                return;
+            }
+            if(id=="refresh"){
+                if(worker)requestRefresh();
+                else launch(true);
+                return;
+            }
+            if(id.starts_with("slot")||id=="commit"||id=="reserve"){
+                if(characters.empty())return;
+                if(id.starts_with("slot")){editing=id.at(4)-'0';renderParty();}
+                else saveMember(id=="reserve");
+                return;
+            }
+            if(worker){
+                if(loadingPercent<0)label("status","Close the game before changing this setting.");
+                return;
+            }
+            if(id=="play"){launch(false);return;}
+            if(id=="matchkills"){
+                cfg["partyxp"]=cfg["partyxp"]=="match"?cfg["killxp"]:"match";save();
+            }else if(id=="classic"||id=="relaxed"||id=="fast"||id=="resetrules"){
+                for(const auto& r:rates){
+                    if(r.group=="sourcerows")cfg[r.key]=id=="relaxed"?"200":id=="fast"?"500":"100";
+                    else if(id=="resetrules")cfg[r.key]=to_string(r.initial);
+                }
+                cfg["partyxp"]="match";save();
+            }else if(id=="client"){
+                auto path=pickFolder();if(!path.empty()){cfg[id]=path;save();}
+            }
+        } catch(const exception& x){label("status",x.what());}
+    }
+    void init(Rml::ElementDocument* d){
+        doc=d;fs::create_directories("local/party");
+        map<string,string> stored;
+        ifstream settings(settingsPath);string line;
+        while(getline(settings,line)){
+            auto split=line.find('=');if(split==string::npos)continue;
+            string k=line.substr(0,split),v=line.substr(split+1);
+            stored[k]=v;
+            if(k=="client" || (choices.count(k)&&find(choices[k].begin(),choices[k].end(),v)!=choices[k].end()))cfg[k]=v;
+        }
+        initRates(stored);
+        populateMenus();
+        el("defaults")->AddEventListener(Rml::EventId::Click,this);
+        for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
+        for(string id:{"home","settings","party","play","client","logs","refresh","commit","reserve","rules",
+                       "system","console","classic","relaxed","fast","matchkills","resetrules","profile","tactics","levels",
+                       "gear","bagfilter","wear","freepiece","freejob"})
+            el(id)->AddEventListener(Rml::EventId::Click,this);
+        for(size_t i=0;i<slots.size();++i)el("slot"+to_string(i))->AddEventListener(Rml::EventId::Click,this);
+        page("home");tab("profile");renderSettings();refresh();doc->Show();
+        Rml::ElementList selects;
+        doc->GetElementsByTagName(selects,"select");
+        for(auto element:selects){
+            element->AddEventListener(Rml::EventId::Change,this);
+            element->AddEventListener(Rml::EventId::Keydown,this);
+        }
+    }
+};
+static void capture(int width,int height,int index){
+    vector<unsigned char> pixels(width*height*4);
+    glReadPixels(0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
+    for(size_t i=0;i<pixels.size();i+=4)swap(pixels[i],pixels[i+2]);
+    BITMAPFILEHEADER f{0x4d42,DWORD(54+pixels.size()),0,0,54};
+    BITMAPINFOHEADER h{40,width,height,1,32,BI_RGB};
+    ofstream out("build/preview"+to_string(index)+".bmp",ios::binary);
+    out.write((char*)&f,sizeof(f));out.write((char*)&h,sizeof(h));out.write((char*)pixels.data(),pixels.size());
+}
+int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
+    wchar_t exe[32768];GetModuleFileNameW(nullptr,exe,32768);fs::current_path(fs::path(exe).parent_path());
+    bool preview=string(args).find("--preview")==0;
+    HANDLE instance=CreateMutexW(nullptr,TRUE,preview?L"Local\\XIV_Offline_Preview":L"Local\\XIV_Offline_Launcher");
+    if(!instance||GetLastError()==ERROR_ALREADY_EXISTS)return 1;
+    CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
+    if(!Backend::Initialize("XIV Offline",1080,704,false))return 2;
+    // RmlUi's Win32 backend makes the launcher GL context current on this thread.
+    HWND window=WindowFromDC(wglGetCurrentDC());
+    auto setIcon=[&](WPARAM type,int width,int height){
+        auto icon=static_cast<HICON>(LoadImageW(module,MAKEINTRESOURCEW(IDI_LAUNCHER),IMAGE_ICON,
+                                                GetSystemMetrics(width),GetSystemMetrics(height),0));
+        if(window && icon)SendMessageW(window,WM_SETICON,type,reinterpret_cast<LPARAM>(icon));
+        return icon;
+    };
+    auto largeIcon=setIcon(ICON_BIG,SM_CXICON,SM_CYICON);
+    auto smallIcon=setIcon(ICON_SMALL,SM_CXSMICON,SM_CYSMICON);
+    Rml::SetSystemInterface(Backend::GetSystemInterface());Rml::SetRenderInterface(Backend::GetRenderInterface());
+    if(!Rml::Initialise())return 3;
+    Rml::LoadFontFace("C:/Windows/Fonts/segoeui.ttf");
+    Rml::LoadFontFace("C:/Windows/Fonts/georgia.ttf");
+    auto ctx=Rml::CreateContext("main",{1080,704});
+    auto doc=ctx->LoadDocument("launcher/index.rml");
+    if(!doc)return 4;
+    Launcher app;app.init(doc);
+    if(!preview)app.reconnect();
+    auto banner=artwork::load(L"launcher/patch33.jpg");
+    auto city=artwork::load(L"launcher/ishgard.png");
+    if(!banner||!city)app.label("status","Missing launcher artwork. Check the launcher folder.");
+    if(string(args).find("--play")==0)app.el("play")->Click();
+    int frame=0;
+    while(Backend::ProcessEvents(ctx)){
+        if(preview && frame==2)app.page("settings");
+        if(preview && frame==4){
+            app.rosterRoot="build/preview-party-"+to_string(GetTickCount64())+"/";
+            fs::create_directories(app.rosterRoot);
+            app.settingsPath=app.rosterRoot+"settings.txt";
+            app.characters={{"1","Alden Frost"},{"2","Cora Vale"}};
+            app.refreshOwners();app.page("party");
+        }
+        if(preview && frame==6){
+            for(size_t i=0;i<app.slots.size();++i){
+                app.el("slot"+to_string(i))->Click();
+                app.combo("job")->SetSelection(int(i)+1);
+                if(i==6){
+                    app.combo("race")->SetSelection(5);
+                    app.nameInput()->SetValue("");
+                    app.nameInput()->Focus();
+                    ctx->ProcessTextInput("K'ara Moon");
+                    app.nameInput()->Blur();
+                }
+                app.el("commit")->Click();
+            }
+            app.el("reserve")->Click();
+            app.loadParty();
+            if(app.slots[6].active || app.slots[6].name!="K'ara Moon")return 5;
+            app.el("slot6")->Click();app.el("reserve")->Click();
+            app.combo("owner")->SetSelection(1);
+            if(app.slots[6].job)return 6;
+            app.combo("owner")->SetSelection(0);app.el("slot6")->Click();
+            for(size_t i=0;i<app.slots.size();++i)
+                if(!app.slots[i].active || app.slots[i].job!=OfflineRoster::starters[i+1])return 7;
+            if(app.slots[6].race!=6)return 8;
+            app.nameInput()->SetValue("edric valmont");
+            app.el("commit")->Click();
+            if(app.slots[6].name!="K'ara Moon")return 9;
+            app.el("slot6")->Click();
+            app.el("commit")->Click();
+        }
+        if(preview && frame==8){
+            // Exercise the same live controls and signal names without touching the actual session.
+            app.worker=GetCurrentProcess();app.workerId=GetCurrentProcessId();
+            app.setSessionControls();
+            if(!app.combo("dx")->IsDisabled() || app.nameInput()->IsDisabled() || app.combo("owner")->IsDisabled())return 30;
+            app.el("tactics")->Click();
+            if(app.draft.rules!=OfflineRoster::roleRules(app.draft)||
+               app.draft.rules[0].action!=OfflineRoster::AutoAttackPartyTarget)return 12;
+            app.combo("role")->SetSelection(OfflineRoster::Healer);
+            if(!app.el("outside0")->HasAttribute("checked")||app.draft.rules[0].action!=OfflineRoster::Heal)return 36;
+            app.el("outside0")->Click();
+            if(app.draft.rules[0].outsideCombat)return 37;
+            app.el("defaults")->Click();
+            if(!app.draft.rules[0].outsideCombat)return 38;
+            app.combo("role")->SetSelection(OfflineRoster::Tank);
+            if(app.draft.rules[0].action!=OfflineRoster::Guard||
+               app.draft.rules[1].action!=OfflineRoster::AutoAttackPartyTarget||!app.combo("then2")->IsDisabled())return 39;
+            app.combo("targetrange")->SetSelection(OfflineRoster::Max);
+            for(string id:{"role","spacing","when0","then0","when1","then1"})
+                app.combo(id)->SetSelection(id.back()=='1'?2:1);
+            app.el("outside0")->Click();
+            app.combo("when2")->SetSelection(OfflineRoster::Always);
+            app.combo("then2")->SetSelection(OfflineRoster::AutoAttackPartyTarget);
+            if(app.combo("then0")->IsDisabled())return 13;
+            app.el("commit")->Click();
+            app.combo("owner")->SetSelection(1);
+            if(app.slots[6].job || app.draft.role || app.draft.rules!=OfflineRoster::roleRules(app.draft))return 11;
+            app.combo("owner")->SetSelection(0);app.el("slot6")->Click();
+            if(app.draft.role!=1 || app.draft.distance!=1 || app.draft.rules[1].action!=2 ||
+               app.draft.targetRange!=OfflineRoster::Max || !app.draft.rules[0].outsideCombat ||
+               app.draft.rules[1].outsideCombat||app.draft.rules[2].action!=OfflineRoster::AutoAttackPartyTarget)return 10;
+            auto request=CreateEventW(nullptr,FALSE,FALSE,app.signalName(L"refresh").c_str());
+            auto done=CreateEventW(nullptr,FALSE,FALSE,app.signalName(L"done").c_str());
+            app.characterList=app.rosterRoot+"characters.tsv";
+            app.nameInput()->SetValue("Pending Edit");
+            app.el("refresh")->Click();
+            if(!app.refreshDeadline || WaitForSingleObject(request,0)!=WAIT_OBJECT_0)return 31;
+            saveFile(app.characterList,"3\tAela Vale\n1\tAlden Frost\n2\tCora Vale");
+            SetEvent(done);app.pollRefresh();
+            CloseHandle(done);CloseHandle(request);
+            if(app.refreshDeadline || app.selected!=1 || app.editing!=6 || app.nameInput()->GetValue()!="Pending Edit")return 32;
+            app.combo("owner")->SetSelection(0);
+            app.el("slot2")->Click();app.el("commit")->Click();
+            if(!app.slots[2].job || app.base()!=app.rosterRoot+"3")return 33;
+            app.el("reserve")->Click();
+            if(app.slots[2].active)return 34;
+            app.combo("owner")->SetSelection(1);app.el("slot6")->Click();
+            if(app.slots[6].name!="K'ara Moon")return 35;
+            app.worker=nullptr;app.workerId=0;app.setSessionControls();
+        }
+        if(preview && frame==10)app.tab("levels");
+        if(preview && frame==12){app.page("rules");app.label("status","Ready to play");}
+        if(preview && frame==14)app.page("system");
+        if(preview && frame==16){
+            app.page("party");app.tab("profile");
+            app.combo("job")->Click();
+        }
+        if(preview && frame==18){
+            if(!app.combo("job")->IsSelectBoxVisible())return 14;
+            app.combo("job")->GetOption(5)->Click();
+            if(app.draft.job!=6 || app.combo("job")->IsSelectBoxVisible())return 15;
+            app.tab("tactics");app.combo("when0")->Click();
+        }
+        if(preview && frame==20){
+            app.combo("when0")->GetOption(3)->Click();
+            if(app.draft.rules[0].condition!=3 || app.slots[6].rules[0].condition!=1)return 16;
+            app.page("rules");app.el("relaxed")->Click();
+            if(app.cfg["questxp"]!="200" || app.cfg["partyxp"]!="match")return 17;
+            app.el("more-killxp")->Click();
+            if(app.cfg["killxp"]!="225" || app.rateInput("partyxp")->GetValue()!="2.25")return 24;
+            app.el("less-partyxp")->Click();
+            if(app.cfg["partyxp"]!="200" || app.cfg["killxp"]!="225")return 18;
+            app.el("matchkills")->Click();
+            auto input=app.rateInput("questxp");
+            input->Focus();input->Select();ctx->ProcessTextInput("3,75");
+            ctx->ProcessKeyDown(Rml::Input::KI_RETURN,0);
+            ctx->ProcessKeyUp(Rml::Input::KI_RETURN,0);
+            if(app.cfg["questxp"]!="375" || app.cfg["partyxp"]!="match")return 25;
+            app.el("more-gatherxp")->Click();
+            app.el("less-craftxp")->Click();
+            app.el("more-lootrolls")->Click();
+            app.rateInput("killgil")->Focus();app.rateInput("killgil")->SetValue("50");app.rateInput("killgil")->Blur();
+            if(app.cfg["killgil"]!="50" || app.cfg["lootrolls"]!="2" ||
+               app.cfg["gatherxp"]!="125" || app.cfg["craftxp"]!="75")return 26;
+        }
+        if(preview && frame==22){
+            auto input=app.rateInput("killgil");
+            input->Focus();input->SetValue("1.2");input->Blur();
+            if(input->GetValue()!="50")return 27;
+            app.el("fast")->Click();
+            if(app.cfg["killgil"]!="50"||app.cfg["logxp"]!="500"||
+               app.cfg["craftxp"]!="75"||app.cfg["gatherxp"]!="125")return 28;
+            app.el("resetrules")->Click();
+            if(app.cfg["killgil"]!="0"||app.cfg["lootrolls"]!="1"||app.cfg["killxp"]!="100"||
+               app.cfg["craftxp"]!="100"||app.cfg["gatherxp"]!="100")return 29;
+            app.page("settings");app.combo("language")->Click();
+        }
+        if(preview && frame==24){
+            app.combo("language")->GetOption(2)->Click();
+            if(app.cfg["language"]!="2")return 19;
+            auto key=[ctx](Rml::Input::KeyIdentifier k){
+                ctx->Update();
+                ctx->ProcessKeyDown(k,0);
+                ctx->ProcessKeyUp(k,0);
+            };
+            key(Rml::Input::KI_RETURN);
+            key(Rml::Input::KI_DOWN);
+            if(!app.combo("language")->IsSelectBoxVisible() || app.cfg["language"]!="3")return 20;
+            key(Rml::Input::KI_ESCAPE);
+            if(app.combo("language")->IsSelectBoxVisible() || app.cfg["language"]!="2")return 21;
+            app.page("home");
+            app.displayStatus("Loading zones and navigation",80);
+        }
+        if(preview && frame==34){
+            if(!app.el("startup")->IsVisible() || app.el("play")->IsVisible())return 22;
+            app.displayStatus("Offline. Ready to play.",-1);
+            ctx->Update();
+            if(!app.el("play")->IsVisible() || app.el("startup")->IsVisible())return 23;
+            app.page("party");app.el("slot6")->Click();
+            saveFile(app.base()+"-6-"+to_string(app.draft.job)+".progress","30 100");
+            app.el("gear")->Click();
+            if(!app.view||app.view->level!=30||app.view->equipped[0]==1)return 40;
+        }
+        if(preview && frame==36){
+            auto hit=ctx->GetElementAtPoint({675.f,177.f});
+            if(!hit||hit->GetId()!="tactics")return 49;
+            app.el("worn-0")->Click();
+            if(!app.el("bag-1"))return 41;
+            app.el("bag-1")->Click();
+            app.el("wear")->Click();
+            if(app.view->equipped[0]!=1||app.view->pins[0]!=1)return 42;
+            app.el("slot0")->Click();
+            if(!app.view||app.view->pins[0])return 43;
+            app.el("slot6")->Click();
+            if(!app.view||app.view->equipped[0]!=1||app.view->pins[0]!=1)return 44;
+            app.el("worn-0")->Click();
+        }
+        if(preview && frame==38){
+            app.el("freepiece")->Click();
+            if(app.view->pins[0]||app.view->equipped[0]==1)return 45;
+            app.el("worn-12")->Click();
+            app.el("wear")->Click();
+            if(!app.view->pins[12]||app.view->equipped[11]==app.view->equipped[12])return 46;
+            app.el("freejob")->Click();
+            if(app.view->pins!=OfflineGear::Outfit{})return 47;
+            app.el("slot0")->Click();
+        }
+        if(preview && frame==40){
+            app.el("tactics")->Click();
+            ctx->Update();
+            if(app.gearOpen||!app.el("actions")->IsVisible())return 48;
+            break;
+        }
+        if(frame%2==0)app.poll();
+        ctx->Update();Backend::BeginFrame();
+        auto size=ctx->GetDimensions();
+        artwork::paint(size.x,size.y,app.currentPage?city:banner,!app.currentPage,app.currentPage);
+        ctx->Render();
+        if(preview && frame<24 && frame%2==1)capture(size.x,size.y,frame/2);
+        if(preview && frame==33)capture(size.x,size.y,12);
+        if(preview && frame>34 && frame%2==1)capture(size.x,size.y,13+(frame-35)/2);
+        Backend::PresentFrame();
+        ++frame;
+        Sleep(app.worker?80:32);
+    }
+    if(app.worker)CloseHandle(app.worker);
+    glDeleteTextures(1,&city);glDeleteTextures(1,&banner);
+    Rml::Shutdown();Backend::Shutdown();
+    if(smallIcon)DestroyIcon(smallIcon);
+    if(largeIcon)DestroyIcon(largeIcon);
+    CoUninitialize();CloseHandle(instance);return 0;
+}

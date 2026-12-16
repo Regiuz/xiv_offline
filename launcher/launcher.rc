@@ -1,0 +1,4 @@
+#include "resource.h"
+
+// Mooglenyan artwork (c) LEVEL-5 Inc. / (c) SQUARE ENIX
+IDI_LAUNCHER ICON "mooglenyan.ico"

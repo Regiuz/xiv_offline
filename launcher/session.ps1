@@ -1,0 +1,407 @@
+param([switch]$Smoke, [switch]$Refresh)
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$worldName = 'XIVOffline'
+$bin = "$root\server\Sapphire\bin"
+$db = "$root\runtime\mariadb"
+$save = "$root\local"
+$data = "$save\database"
+$utf8 = New-Object Text.UTF8Encoding($false)
+[IO.Directory]::CreateDirectory($save) | Out-Null
+[IO.Directory]::CreateDirectory("$save\party") | Out-Null
+$lock = [IO.File]::Open("$save\lock",'OpenOrCreate','ReadWrite','None')
+function Write-Text($path,$value) { [IO.File]::WriteAllText($path,$value,$utf8) }
+function Status($message, [int]$percent = -1) {
+    # Keep the first line human-readable. Only the worker for this Play attempt
+    # can update its progress bar, even if a previous status file still exists.
+    $message = $message -replace '[\r\n]+',' '
+    Write-Text "$save\status.txt" "$message`n$PID $percent"
+    Add-Content "$save\session.log" "$(Get-Date -Format s) $message"
+}
+function Get-Port {
+    param([int]$Preferred=0)
+    $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$Preferred)
+    $l.ExclusiveAddressUse = $true
+    try { $l.Start() } catch [Net.Sockets.SocketException] {
+        if(!$Preferred){throw}
+        return Get-Port
+    }
+    try { $l.LocalEndpoint.Port } finally { $l.Stop() }
+}
+function Start-Local($exe,$arguments='') {
+    $name = [IO.Path]::GetFileNameWithoutExtension($exe)
+    $opts = @{FilePath=$exe;WorkingDirectory=$bin;WindowStyle='Hidden';PassThru=$true
+        RedirectStandardOutput="$save\$name.out"; RedirectStandardError="$save\$name.err"}
+    if($arguments){$opts.ArgumentList=$arguments}
+    $process = Start-Process @opts
+    $process | Add-Member -NotePropertyName ServiceName -NotePropertyValue $name
+    return $process
+}
+function Test-Child($child) {
+    if($child.HasExited){throw "$($child.ServiceName) stopped unexpectedly. Check local/$($child.ServiceName).out and local/$($child.ServiceName).err."}
+}
+function Wait-Port($child,$port) {
+    for($i=0;$i -lt 100;$i++){
+        Test-Child $child
+        if([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains $port){
+            $pattern = "^\s*TCP\s+127\.0\.0\.1:$port\s+\S+\s+\S+\s+$($child.Id)\s*$"
+            if(netstat.exe -ano -p tcp | Select-String $pattern){return}
+            throw "Local port $port does not belong to the started service."
+        }
+        Start-Sleep -Milliseconds 200
+    }
+    throw "Timeout waiting for local port $port"
+}
+function Confirm-GameService($child, [int]$port) {
+    # Sapphire's lobby and world both answer a keepalive without creating a
+    # player session. This exercises the accept, receive and send handlers.
+    $socket = [Net.Sockets.TcpClient]::new()
+    try {
+        $socket.ReceiveTimeout = 3000
+        $socket.SendTimeout = 3000
+        $connect = $socket.ConnectAsync([Net.IPAddress]::Loopback,$port)
+        if(!$connect.Wait(3000)){throw 'Connection timed out'}
+        $stream = $socket.GetStream()
+        $sourcePort = $socket.Client.LocalEndPoint.Port
+        $now = [DateTimeOffset]::UtcNow
+        $id = [Guid]::NewGuid().ToByteArray()
+        # CommonNetwork.h: 40-byte frame, 16-byte segment and 8-byte payload.
+        $frame = [byte[]]::new(64)
+        [BitConverter]::GetBytes(0xE2465DFF41A05252L).CopyTo($frame,0)
+        [BitConverter]::GetBytes(0x75C4997B4D642A7FL).CopyTo($frame,8)
+        [BitConverter]::GetBytes($now.ToUnixTimeMilliseconds()).CopyTo($frame,16)
+        $frame[24] = $frame.Length
+        if($child -eq $world){$frame[28] = 1}
+        $frame[30] = 1
+        $frame[32] = 1
+        $frame[40] = 24
+        $frame[52] = 7
+        [Array]::Copy($id,0,$frame,56,4)
+        [BitConverter]::GetBytes([uint32]$now.ToUnixTimeSeconds()).CopyTo($frame,60)
+        $stream.Write($frame,0,$frame.Length)
+        $reply = [IO.BinaryReader]::new($stream).ReadBytes($frame.Length)
+        if($reply.Length -ne $frame.Length -or [BitConverter]::ToUInt32($reply,24) -ne $frame.Length -or
+           [BitConverter]::ToUInt16($reply,30) -ne 1 -or [BitConverter]::ToUInt32($reply,40) -ne 24 -or
+           [BitConverter]::ToUInt16($reply,52) -ne 8 -or
+           [BitConverter]::ToUInt32($reply,56) -ne [BitConverter]::ToUInt32($frame,56)){
+            throw 'Unexpected keepalive reply'
+        }
+        Add-Content "$save\session.log" "$(Get-Date -Format s) $($child.ServiceName) answered on $port (probe from $sourcePort)"
+    } finally { $socket.Dispose() }
+}
+function Confirm-Services {
+    Wait-Port $world $zonePort
+    Wait-Port $lobby $lobbyPort
+    Wait-Port $api $apiPort
+    Wait-Port $maria $port
+    $service = 'API'
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        foreach($child in $maria,$api,$lobby,$world){Test-Child $child}
+        try {
+            $service = 'API'
+            $body = @{sId=$login.sId;secret=$keys.secret} | ConvertTo-Json -Compress
+            $request = @{Method='Post';Body=$body;ContentType='application/json';TimeoutSec=4}
+            $uri = "http://127.0.0.1:$apiPort/sapphire-api/lobby"
+            $session = Invoke-RestMethod -Uri "$uri/checkSession" @request
+            if($session.result -ne $accountId){throw 'Local account session was not recognized'}
+            $characters = Invoke-RestMethod -Uri "$uri/getCharacterList" @request
+            if($characters.result -ne 'success'){throw 'Could not load character list'}
+            $service = 'world'
+            Confirm-GameService $world $zonePort
+            $service = 'lobby'
+            Confirm-GameService $lobby $lobbyPort
+            foreach($child in $maria,$api,$lobby,$world){Test-Child $child}
+            return
+        } catch {
+            Add-Content "$save\session.log" "$(Get-Date -Format s) $service check failed: $($_.Exception.Message)"
+            Status "Waiting for the $service to respond" 95
+            Start-Sleep -Milliseconds 300
+        }
+    } while($timer.Elapsed.TotalSeconds -lt 15)
+    throw "Sapphire $service did not respond correctly. See local/session.log."
+}
+function Invoke-Sql($query) {
+    $env:MYSQL_PWD = $keys.root
+    try {
+        $rows = & "$db\bin\mariadb.exe" --no-defaults --protocol=tcp "--host=127.0.0.1" "-P$port" -uroot -B -N -e $query
+        if($LASTEXITCODE){throw 'Database query failed'}
+        $rows
+    } finally { $env:MYSQL_PWD = $null }
+}
+function Invoke-Dbm($mode) {
+    $m = Start-Local "$bin\dbm.exe" "--mode $mode"
+    $m.WaitForExit()
+    if($m.ExitCode){throw "Database $mode failed. See local/dbm.out"}
+}
+function Get-Secret { [guid]::NewGuid().ToString('N') }
+function Get-LastOfflineProfile($profiles) {
+    # A deleted character can leave both a client profile and a companion roster.
+    [uint64]$highest = 0
+    if(Test-Path -LiteralPath $profiles){
+        foreach($folder in Get-ChildItem -LiteralPath $profiles -Directory -Force -Filter 'FFXIV_CHR0040FF14*'){
+            if($folder.Name -match '^FFXIV_CHR(0040FF14[0-9A-F]{8})$'){
+                $id = [Convert]::ToUInt64($Matches[1],16)
+                if($id -gt $highest){$highest = $id}
+            }
+        }
+    }
+    foreach($file in Get-ChildItem -LiteralPath "$save\party" -File){
+        if($file.Name -match '^(\d{17})(?:\.|-)'){
+            $id = [uint64]$Matches[1]
+            if($id -gt $highest -and $id.ToString('X16').StartsWith('0040FF14')){$highest = $id}
+        }
+    }
+    return $highest
+}
+$ruleLimits = @{questxp=2000;killxp=2000;mapxp=2000;logxp=2000;craftxp=2000;gatherxp=2000;questgil=2000;killgil=9999;lootrolls=10}
+function Read-Settings {
+    $s = @{client='F:\client3.3';dx='11';xp='100';partyxp='match';language='1';opening='true'}
+    foreach($key in $ruleLimits.Keys){$s[$key]=$null}
+    if(Test-Path "$save\settings.txt"){
+        foreach($line in [IO.File]::ReadAllLines("$save\settings.txt")){
+            $k,$v=$line -split '=',2
+            if($s.ContainsKey($k)){$s[$k]=$v}
+        }
+    }
+    if($s.dx -notin '9','11' -or $s.language -notmatch '^[0-3]$' -or $s.opening -notin 'true','false'){throw 'Invalid launcher settings'}
+    foreach($key in $ruleLimits.Keys){
+        if($null -eq $s[$key]){
+            $s[$key] = switch($key){
+                {$_ -in 'questxp','killxp','mapxp','logxp'} {$s.xp}
+                'killgil' {'0'}
+                'lootrolls' {'1'}
+                default {'100'}
+            }
+        }
+        if($s[$key] -notmatch '^[0-9]{1,4}$' -or [int]$s[$key] -gt $ruleLimits[$key]){throw "Invalid rule $key"}
+    }
+    if($s.partyxp -ne 'match' -and ($s.partyxp -notmatch '^[0-9]{1,4}$' -or [int]$s.partyxp -gt 2000)){throw 'Invalid companion EXP'}
+    $s
+}
+function Write-Config {
+    $sqpack = "$game\sqpack".Replace('\','/')
+    if($sqpack -match '[;\r\n]'){throw 'Unsupported client path'}
+    Write-Text "$bin\config\global.ini" @"
+[Database]
+Host = 127.0.0.1
+Port = $port
+Database = sapphire
+Username = xiv
+Password = $($keys.app)
+SyncThreads = 2
+AsyncThreads = 2
+[General]
+ServerSecret = $($keys.secret)
+DataPath = $sqpack
+WorldID = 67
+DefaultGMRank = 0
+LogLevel = 2
+LogFilter = 0
+[Network]
+ZoneHost = 127.0.0.1
+ZonePort = $zonePort
+LobbyHost = 127.0.0.1
+LobbyPort = $lobbyPort
+RestHost = 127.0.0.1
+RestPort = $apiPort
+"@
+    Write-Text "$bin\config\api.ini" "[Network]`nListenIp = 127.0.0.1`nListenPort = $apiPort`n"
+    Write-Text "$bin\config\lobby.ini" "[Lobby]`nWorldName = $worldName`nAllowNoSessionConnect = false`n[Network]`nListenIp = 127.0.0.1`nListenPort = $lobbyPort`n"
+    $ini = [IO.File]::ReadAllText("$bin\config\world.ini.default")
+    $ini = $ini.Replace('0.0.0.0','127.0.0.1').Replace('54992',"$zonePort").Replace('SkipOpening = true',"SkipOpening = $($settings.opening)").Replace('HotSwap = true','HotSwap = false')
+    $ini = $ini -replace '(?m)^MotD = .*$', "WorldName = $worldName`nMotD = Welcome to $worldName."
+    Write-Text "$bin\config\world.ini" $ini
+}
+function Start-Database {
+    if(!(Test-Path "$data\mysql")){
+        if(Test-Path $data){throw 'Incomplete database directory. Preserved for recovery.'}
+        Status 'Creating your local database' 5
+        $init = Start-Local "$db\bin\mariadb-install-db.exe" "--datadir=`"$data`" --password=$($keys.root)"
+        $init.WaitForExit()
+        if($init.ExitCode){throw 'Database setup failed. See local/mariadb-install-db.err'}
+    }
+    Status 'Starting the local database' 10
+    $script:maria = Start-Local "$db\bin\mariadbd.exe" "--no-defaults --basedir=`"$db`" --datadir=`"$data`" --port=$port --bind-address=127.0.0.1 --innodb-buffer-pool-size=128M --wait-timeout=86400 --log-error=`"$save\database.log`""
+    Wait-Port $maria $port
+    $actual = Invoke-Sql 'select @@datadir'
+    if($actual.Replace('\\','\').TrimEnd('\') -ne $data){throw 'Unexpected database directory'}
+    Invoke-Sql "CREATE DATABASE IF NOT EXISTS sapphire; CREATE USER IF NOT EXISTS 'xiv'@'localhost' IDENTIFIED BY '$($keys.app)'; GRANT ALL ON sapphire.* TO 'xiv'@'localhost';"
+    $tables = Invoke-Sql "select count(*) from information_schema.tables where table_schema='sapphire'"
+    if([int]$tables -eq 0){
+        Status 'Installing Sapphire world data' 15
+        Invoke-Dbm initialize
+    } else {
+        $done = @(Invoke-Sql 'SELECT MigrationName FROM sapphire.__Migration')
+        $pending = Get-ChildItem "$bin\sql\migrations" -Filter '*.sql' | Where-Object {$_.Name -notin $done}
+        if($pending){
+            Status 'Backing up before migration' 15
+            $backup = "$save\backup-$(Get-Date -Format yyyyMMdd-HHmmss).sql"
+            $env:MYSQL_PWD=$keys.root
+            try {
+                & "$db\bin\mariadb-dump.exe" --no-defaults --protocol=tcp "--host=127.0.0.1" "-P$port" -uroot "--result-file=$backup" sapphire
+                if($LASTEXITCODE){throw 'Backup failed. Migration cancelled.'}
+            } finally { $env:MYSQL_PWD=$null }
+            Status 'Updating world data' 18
+            Invoke-Dbm migrate
+        }
+    }
+}
+function Start-World {
+    Status "Loading $worldName" 40
+    $script:world = Start-Local "$bin\server.exe"
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $stage = 40
+    while(!$ready.WaitOne(200)){
+        foreach($child in $maria,$api,$lobby,$world){Test-Child $child}
+        if($timer.Elapsed.TotalSeconds -ge 120){throw 'World startup timed out. Check local/server.out.'}
+        # Console milestones only refine the display. They never authorize launch.
+        if($stage -lt 80){
+            $log = Get-Content -LiteralPath "$save\server.out" -Raw -ErrorAction SilentlyContinue
+            if($log -match 'TerritoryMgr: Setting up zones'){
+                Status 'Loading zones and navigation' 80
+                $stage = 80
+            } elseif($stage -lt 70 -and $log -match 'InstanceObjectCache ready'){
+                Status 'Loading actions and quests' 70
+                $stage = 70
+            } elseif($stage -lt 50 -and $log -match 'Setting up InstanceObjectCache'){
+                Status 'Loading maps and objects' 50
+                $stage = 50
+            }
+        }
+    }
+    # The world binds its port before finishing manager initialization.
+    # Require the session-specific ready event above AND the owned listeners.
+    Status 'Verifying local services' 95
+    Confirm-Services
+}
+function Save-Characters {
+    $rows = @(Invoke-Sql "SELECT c.CharacterId, c.Name FROM sapphire.charainfo c JOIN sapphire.accounts a ON a.account_id=c.AccountId WHERE a.account_name='offline' AND c.CharacterId IS NOT NULL ORDER BY c.Name")
+    $snapshot = "$save\characters.tsv"
+    Write-Text "$snapshot.new" ($rows -join "`n")
+    if([IO.File]::Exists($snapshot)){[IO.File]::Replace("$snapshot.new",$snapshot,[System.Management.Automation.Language.NullString]::Value)}
+    else{[IO.File]::Move("$snapshot.new",$snapshot)}
+}
+function Update-CharacterList {
+    if(!$refreshRequest.WaitOne(0)){return}
+    try {
+        Save-Characters
+        $refreshDone.Set() | Out-Null
+    } catch {
+        # A failed refresh must never stop the game or its services.
+        Add-Content "$save\session.log" "Character refresh failed. $_" -ErrorAction SilentlyContinue
+        $refreshError.Set() | Out-Null
+    }
+}
+$failed=$null
+try {
+    Status 'Checking game files' 2
+    $settings = Read-Settings
+    $game = Join-Path $settings.client 'game'
+    $exe = if($settings.dx -eq '11'){"$game\ffxiv_dx11.exe"}else{"$game\ffxiv.exe"}
+    if(!(Test-Path -LiteralPath $exe) -or !(Test-Path -LiteralPath "$game\sqpack\ex1") -or
+       !(Test-Path -LiteralPath "$game\sqpack\ffxiv") -or (Get-Content -LiteralPath "$game\ffxivgame.ver" -Raw).Trim() -ne '2016.07.05.0000.0001'){throw 'Select the 3.3 client folder containing game and expansion data.'}
+    if(!(Test-Path "$save\keys.json")){
+        if(Test-Path $data){throw 'Missing database credentials. Existing world preserved.'}
+        Write-Text "$save\keys.json" (@{root=Get-Secret;app=Get-Secret;secret=Get-Secret;account=Get-Secret} | ConvertTo-Json)
+    }
+    $keys = Get-Content "$save\keys.json" -Raw | ConvertFrom-Json
+    # Prefer the same client-facing endpoint across launches.
+    $lobbyPort=Get-Port -Preferred 54994
+    do { $port=Get-Port } while($port -eq $lobbyPort)
+    do { $apiPort=Get-Port } while($apiPort -in $port,$lobbyPort)
+    do { $zonePort=Get-Port } while($zonePort -in $port,$apiPort,$lobbyPort)
+    Write-Config
+    Start-Database
+    Status 'Reading characters' 20
+    Save-Characters
+    if(!$Refresh){
+        $env:XIV_OFFLINE_SESSION="Local\XIVOffline-$(Get-Secret)"
+        $profiles = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\FINAL FANTASY XIV - A Realm Reborn'
+        $env:XIV_OFFLINE_LAST_PROFILE = (Get-LastOfflineProfile $profiles).ToString()
+        if($Smoke){
+            # Use distinct rates for the synthetic rewards test, even when saved rewards are disabled.
+            $fixture = @{questxp='175';killxp='250';mapxp='125';logxp='300';craftxp='200';gatherxp='50';partyxp='75';questgil='225';killgil='23';lootrolls='2'}
+            foreach($key in $fixture.Keys){$settings[$key]=$fixture[$key]}
+        }
+        foreach($key in $ruleLimits.Keys){
+            [Environment]::SetEnvironmentVariable("XIV_OFFLINE_$($key.ToUpperInvariant())",$settings[$key])
+        }
+        $env:XIV_OFFLINE_PARTY_XP=$settings.partyxp
+        # Sapphire's lobby still opens the wake event on character selection.
+        # The world will already be initialized and its ready event signaled.
+        foreach($name in 'wake','ready','stop','active'){
+            Set-Variable -Name $name -Value ([Threading.EventWaitHandle]::new($false,'ManualReset',"$env:XIV_OFFLINE_SESSION.$name"))
+        }
+        Status 'Starting the Sapphire API' 25
+        $api=Start-Local "$bin\api.exe"
+        Wait-Port $api $apiPort
+        Status 'Signing in locally' 30
+        $endpoint = if((Invoke-Sql "SELECT count(*) FROM sapphire.accounts WHERE account_name='offline'") -eq '0'){'createAccount'}else{'login'}
+        $payload=@{username='offline';pass=$keys.account}|ConvertTo-Json -Compress
+        $login=Invoke-RestMethod -Uri "http://127.0.0.1:$apiPort/sapphire-api/lobby/$endpoint" -Method Post -Body $payload -ContentType 'application/json' -TimeoutSec 15
+        if(!$login.sId -or $login.sId -notmatch '^[a-zA-Z0-9]+$'){throw 'Invalid local login response'}
+        $accountId = [int](Invoke-Sql "SELECT account_id FROM sapphire.accounts WHERE account_name='offline'")
+        if(!$accountId){throw 'Local account not found'}
+        Status 'Starting the lobby' 35
+        $lobby=Start-Local "$bin\lobby.exe"
+        Wait-Port $lobby $lobbyPort
+        if($Smoke){$env:XIV_OFFLINE_SMOKE='1'}
+        Start-World
+        # Only this session owns the running database and knows its loopback port.
+        $refreshRequest = [Threading.EventWaitHandle]::new($false,'AutoReset',"Local\XIVOffline.$PID.refresh")
+        $refreshDone = [Threading.EventWaitHandle]::new($false,'AutoReset',"Local\XIVOffline.$PID.done")
+        $refreshError = [Threading.EventWaitHandle]::new($false,'AutoReset',"Local\XIVOffline.$PID.error")
+        if($Smoke){
+            $refreshRequest.Set() | Out-Null
+            Update-CharacterList
+            if(!$refreshDone.WaitOne(0)){throw 'Live character refresh failed'}
+            Add-Content "$save\session.log" 'Live character refresh passed'
+            if($active.WaitOne(1000)){throw 'Unexpected active world without player'}
+            $uri = "http://127.0.0.1:$apiPort/sapphire-api/lobby/getNextCharaId"
+            $body = @{secret=$keys.secret} | ConvertTo-Json -Compress
+            $next = [uint64](Invoke-RestMethod -Uri $uri -Method Post -Body $body -ContentType 'application/json' -TimeoutSec 4).result
+            if(!$next.ToString('X16').StartsWith('0040FF14') -or $next -le [uint64]$env:XIV_OFFLINE_LAST_PROFILE){
+                throw 'Sapphire returned a conflicting offline character ID'
+            }
+            Status 'Smoke test passed. World initialized and sleeping.'
+        } else {
+            $params = @("DEV.TestSID=$($login.sId)",'DEV.UseSqPack=1','DEV.DataPathType=1')
+            foreach($i in 1..8){$params += "DEV.LobbyHost0$i=127.0.0.1"; $params += "DEV.LobbyPort0$i=$lobbyPort"}
+            $params += 'SYS.Region=3',"language=$($settings.language)",'version=1.0.0.0','DEV.MaxEntitledExpansionID=1','DEV.GMServerHost=127.0.0.1'
+            Status 'Opening the game' 100
+            $client=Start-Process -FilePath $exe -WorkingDirectory $game -ArgumentList $params -PassThru
+            $last=''
+            while(!$client.WaitForExit(300)){
+                foreach($child in $maria,$api,$lobby,$world){Test-Child $child}
+                Update-CharacterList
+                $state=if($active.WaitOne(0)){'active'}else{'asleep'}
+                if(!$last -and $state -eq 'asleep'){
+                    $client.Refresh()
+                    if(!$client.MainWindowHandle){continue}
+                }
+                if($state -ne $last){Status "Lobby ready. World $state."; $last=$state}
+            }
+            Status 'Waiting for character save and logout'
+            for($i=0;$i -lt 50 -and $active.WaitOne(0);$i++){Start-Sleep -Milliseconds 500}
+            if($client.ExitCode){throw "Client exited with code $($client.ExitCode)"}
+        }
+    }
+} catch {
+    $failed=$_.Exception.Message
+    Add-Content "$save\session.log" "$_ $($_.ScriptStackTrace)"
+} finally {
+    foreach($signal in $refreshRequest,$refreshDone,$refreshError){if($signal){$signal.Dispose()}}
+    Status 'Closing local services'
+    if($stop){$stop.Set() | Out-Null}
+    if($world -and !$world.WaitForExit(15000)){$world.Kill(); $failed='World shutdown timed out. Check logs.'}
+    foreach($child in $lobby,$api){if($child -and !$child.HasExited){$child.Kill();$child.WaitForExit()}}
+    if($maria -and !$maria.HasExited){
+        try { Save-Characters } catch { Add-Content "$save\session.log" "$_" }
+        try { Invoke-Sql 'SHUTDOWN' } catch { Add-Content "$save\session.log" "$_" }
+        if(!$maria.WaitForExit(20000)){$failed='Database still running. Check local/database.log.'}
+    }
+    if($failed){Status $failed}else{Status 'Offline. Ready to play.'}
+    $lock.Dispose()
+}
+if($failed){exit 1}

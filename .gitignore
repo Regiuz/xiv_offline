@@ -1,0 +1,12 @@
+/.idea/
+/cmake-build-*/
+/build/
+/local/
+/runtime/
+/XIV_OFFLINE.exe
+/XIV_OFFLINE.pdb
+
+# Independent Git working trees
+/server/Sapphire/
+/deps/freetype/
+/deps/RmlUi/

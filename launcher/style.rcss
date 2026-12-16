@@ -1,0 +1,171 @@
+body { width:100%; height:100%; font-family:"Segoe UI"; font-size:16px; color:#e4edf5; }
+div, body { display:block; }
+#brand, #edition, #nav, #landing, #signal, #status, #version, .panel, #play, #playhint { position:absolute; }
+#brand { left:40px; top:12px; font-size:15px; color:#dbe9f5; }
+#brand span { font-family:Georgia; font-size:26px; }
+#edition { right:40px; top:19px; color:#b9c9de; font-size:13px; letter-spacing:2px; }
+button { display:inline-block; text-align:center; cursor:pointer; padding:8px 14px; color:#e1e9f4; background-color:#243952; border:1px #9ebdda30; }
+button:hover, button:focus, button.chosen { color:#ffffff; background-color:#394c68; border-color:#8db6cd; }
+select { display:inline-block; vertical-align:middle; height:36px; line-height:36px; text-align:left; color:#edf6ff; background-color:#20354e; border:1px #597490; cursor:pointer; }
+select:hover, select:focus { background-color:#2b4662; border-color:#a2d5ea; }
+select:disabled { background-color:#15263c; border-color:#30445b; color:#8299b0; cursor:default; }
+selectvalue { display:block; padding-left:12px; white-space:nowrap; overflow:hidden; }
+selectarrow { display:block; width:7px; height:7px; margin:10px 15px 0px 8px; border-right:2px #b6d6e8; border-bottom:2px #b6d6e8; transform:rotate(45deg); }
+selectarrow:checked { transform:rotate(225deg); margin-top:14px; }
+select:disabled selectarrow { border-color:#576f87; }
+selectbox { display:block; background-color:#122238; border:1px #759bb6; max-height:248px; margin-top:2px; margin-bottom:2px; }
+option { display:block; padding:0px 12px; line-height:31px; color:#e4ecf7; white-space:nowrap; }
+option:checked { color:#ffffff; background-color:#305171; }
+option:hover { background-color:#446885; color:#ffffff; }
+option[disabled] { color:#819bb0; cursor:default; }
+.row select { float:right; width:259px; margin-top:10px; }
+#nav { top:604px; left:40px; }
+#nav button { width:200px; height:59px; line-height:59px; font-family:Georgia; font-size:20px; color:#c8d3e2; background-color:transparent; padding:0px; border:0px; }
+#nav button.chosen, #nav button:hover, #nav button:focus-visible { color:#ffffff; }
+#nav button:hover, #nav button:focus-visible { background-color:#92bfdc1f; }
+#landing { top:460px; left:54px; width:972px; }
+.label { color:#a4d5e6; font-size:13px; letter-spacing:2px; }
+#title { font-family:Georgia; font-size:40px; color:#f0f5fc; margin:4px 0px 3px; }
+.copy, #empty { font-size:16px; line-height:24px; color:#c2d4e5; }
+.primary { font-family:Georgia; background-color:#802948; border:1px #a64c67; color:#fffaff; }
+.primary:hover, .primary:focus { background-color:#9e3656; color:#ffffff; border-color:#d392a8; }
+#play { right:0px; top:1px; width:276px; line-height:42px; font-size:26px; letter-spacing:4px; }
+#playhint { top:73px; right:0px; width:306px; text-align:center; color:#b7c8da; font-size:14px; }
+#startup { display:none; position:absolute; right:0px; top:4px; width:490px; }
+#stage { margin:9px 0px 15px; font-family:Georgia; font-size:23px; color:#eef5fc; }
+#percent { position:absolute; right:0px; top:28px; font-size:20px; color:#b7deed; }
+#track { height:6px; background-color:#293e58; overflow:hidden; }
+#fill { width:0%; height:100%; background-color:#9bd5ea; transition:width 0.25s ease-out; }
+.panel { top:109px; left:374px; width:596px; height:377px; padding:26px 30px; background-color:#101d33f5; border:1px #a4c7e044; }
+.heading { font-family:Georgia; color:#eef5fc; font-size:31px; margin-bottom:13px; }
+.row { height:60px; line-height:60px; border-top:1px #9fb3d134; }
+.row button { float:right; width:231px; line-height:21px; margin-top:10px; white-space:nowrap; overflow:hidden; }
+#client { display:block; text-align:left; margin:16px 0px 20px; width:566px; white-space:nowrap; overflow:hidden; }
+#rulespage { top:84px; left:40px; width:946px; height:438px; padding:21px 26px; }
+#whenrules { position:absolute; right:26px; top:33px; color:#c2d4e5; font-size:15px; }
+#presets { position:absolute; top:78px; left:26px; width:946px; line-height:39px; }
+#presets .label { display:inline-block; width:142px; }
+#presets button { width:160px; padding:0px; line-height:37px; margin-right:8px; }
+#presets #resetrules { float:right; width:142px; margin-right:0px; background-color:transparent; }
+#presets #resetrules:hover { background-color:#304664; }
+#rulespage button.chosen { background-color:#315574; border-color:#83b7d1; color:#ecfbff; }
+.rates { position:absolute; top:139px; width:274px; height:205px; padding:12px 15px; background-color:#192e47e6; border-top:2px #6a9cbb; }
+#sources { left:26px; }
+#professions { left:347px; }
+#rewards { left:668px; }
+.category { font-family:Georgia; color:#c3e3f2; font-size:21px; line-height:29px; margin-bottom:8px; }
+.rate { position:relative; font-size:15px; line-height:41px; height:41px; }
+.stepper { position:absolute; top:5px; right:0px; height:30px; width:134px; line-height:30px; white-space:nowrap; }
+.stepper button { width:27px; height:28px; line-height:27px; padding:0px; font-size:18px; vertical-align:top; background-color:#2b4662; }
+.stepper button:hover, .stepper button:focus { background-color:#3a6282; }
+.stepper button.inactive { background-color:#1d344c; color:#7590a8; cursor:default; }
+.stepper input { display:inline-block; vertical-align:top; text-align:center; width:55px; height:22px; line-height:22px; padding:3px 0px; margin:0px 2px; background-color:#101f35; border:1px #486782; cursor:text; color:#f1f8ff; }
+.stepper input:focus { border-color:#b4e5f8; background-color:#0a192a; }
+.stepper selection { color:white; background-color:#426687; }
+.stepper span { display:inline-block; width:15px; text-align:right; color:#a2cadf; }
+.rates .hint { margin-top:8px; line-height:19px; }
+#companionrates { position:absolute; top:381px; left:26px; width:946px; padding:6px 0px; border-bottom:1px #9fb3d134; }
+#partyrows { width:304px; }
+#matchkills { position:absolute; top:11px; left:321px; padding:0px 12px; height:28px; line-height:28px; font-size:14px; }
+#companionrates .hint { position:absolute; top:17px; right:0px; }
+#ratehint { position:absolute; left:26px; bottom:14px; }
+#ratehint.error { color:#ffb6c4; }
+#systempage .label { margin-top:20px; }
+#systempage .copy { margin:9px 0px 16px; }
+#commands { color:#a4d5e6; font-size:15px; margin-top:20px; }
+#roster { top:88px; left:40px; width:946px; height:428px; padding:21px 26px; }
+#refresh { position:absolute; top:21px; right:26px; width:140px; padding:7px 12px; font-size:15px; }
+#owner { position:absolute; top:21px; right:200px; width:269px; height:33px; line-height:33px; font-size:15px; }
+#members, #creator { position:absolute; top:79px; }
+#members { left:26px; width:430px; border-top:1px #9fb3d15c; padding-top:14px; }
+#creator { right:26px; width:458px; height:365px; }
+#roster .label { font-size:13px; margin-bottom:14px; }
+#members button { display:block; width:404px; height:22px; line-height:22px; margin-bottom:5px; padding:7px 12px; text-align:left; font-size:15px; }
+#members button.vacant { color:#aac3d7; background-color:#1a2e47; }
+#members button.chosen, #members button:hover { color:#ffffff; background-color:#355575; border-color:#8fbfd6; }
+.number, .identity, .class, .rank { display:inline-block; vertical-align:top; }
+.number { width:33px; color:#adcfe4; }
+.identity { width:185px; white-space:nowrap; overflow:hidden; }
+.class { width:119px; color:#cfdeed; }
+.rank { width:67px; text-align:right; color:#cae8f4; }
+#tabs button { width:110px; padding:7px 0px; border:0px; border-bottom:2px #637795; margin-right:4px; }
+#tabs button.chosen { color:#ffffff; border-bottom-color:#9bd9ea; }
+#editor.dressing #members { width:211px; }
+#editor.dressing #members button { width:193px; padding:7px 8px; }
+#editor.dressing .identity { width:123px; }
+#editor.dressing .number { width:24px; }
+#editor.dressing .rank { width:46px; font-size:12px; }
+#editor.dressing .class, #editor.dressing > .hint { display:none; }
+#editor.dressing #count { font-size:12px; letter-spacing:1px; }
+#gearpane { position:absolute; top:0px; left:-255px; width:709px; height:366px; font-size:14px; }
+#editor.dressing #tabs { position:relative; z-index:2; }
+#gearidentity { width:246px; height:35px; line-height:35px; font-family:Georgia; font-size:19px; color:#d5edf6; white-space:nowrap; overflow:hidden; }
+#gearnotice { position:absolute; top:50px; left:0px; width:670px; }
+#gearcontent { position:absolute; top:47px; width:709px; }
+.gearlabel { position:absolute; line-height:26px; font-family:Georgia; font-size:17px; color:#c0e0ec; }
+#bagheading, #baglist, #itemcard, #wear { left:358px; }
+#gearcontent button { padding:0px; height:29px; line-height:28px; font-size:14px; }
+#gearcontent #bagfilter { position:absolute; right:0px; top:0px; padding:0px 10px; height:23px; line-height:21px; font-size:13px; }
+.pieces { position:absolute; top:32px; background-color:#0b192c; overflow-y:auto; }
+#wornlist { width:343px; height:289px; }
+#baglist { width:351px; height:144px; }
+#gearcontent .pieces button { display:block; height:28px; line-height:28px; width:100%; text-align:left; background-color:transparent; border:0px; border-bottom:1px #7995b52b; white-space:nowrap; overflow:hidden; }
+#gearcontent .pieces button:hover { background-color:#203a55; }
+#gearcontent .pieces button.chosen { background-color:#345671; }
+.pieces span { display:inline-block; vertical-align:top; white-space:nowrap; overflow:hidden; }
+.piecekind { margin-left:8px; width:68px; color:#98bfd6; font-size:13px; }
+.piecetitle { width:215px; }
+.piecelevel { width:34px; text-align:right; color:#bcd8e9; font-size:13px; }
+.pieces button.fixed .piecekind { color:#8ee2d2; }
+.pieces button.unfit { color:#8697ab; }
+.bagempty { margin:22px 18px; color:#a0bbd0; line-height:21px; }
+#itemcard { position:absolute; top:182px; width:351px; }
+#itemname { color:#f0f7ff; font-size:15px; line-height:21px; white-space:nowrap; overflow:hidden; }
+#itemstats { color:#b4d7e8; font-size:13px; line-height:18px; height:37px; }
+#itemhint { color:#a6c1d5; font-size:13px; line-height:17px; }
+#wear, #freepiece, #freejob { position:absolute; top:290px; width:108px; }
+#freepiece { left:479px; }
+#freejob { right:0px; }
+#gearcontent button.inactive { cursor:default; color:#849bb0; border-color:#273d54; background-color:#192c42; }
+#profilepane, #levelspane { margin-top:22px; }
+.field { height:54px; line-height:38px; color:#c8d9e8; }
+.field select, #companion { float:right; }
+.field select { width:332px; }
+#companion { display:inline-block; width:308px; height:22px; line-height:22px; padding:7px 12px; font-size:16px; color:#eff7ff; background-color:#0a1527; border:1px #7896ad; cursor:text; }
+#companion:focus { border-color:#a5dbed; }
+#companion selection { background-color:#426687; color:#ffffff; }
+#progress, #rolehint, .hint { font-size:14px; color:#b8d0e4; }
+#editor > .hint { position:absolute; left:26px; bottom:21px; }
+#actions { position:absolute; bottom:0px; width:454px; }
+#commit, #reserve { width:214px; padding:11px 0px; line-height:20px; font-size:17px; }
+#reserve { float:right; }
+#traits { margin:9px 0px 7px; color:#b8d0e4; font-size:14px; }
+#traits div { display:inline-block; width:152px; }
+#traits select { display:block; margin-top:4px; width:145px; height:30px; line-height:30px; font-size:15px; }
+#rolebar { height:32px; line-height:26px; }
+#defaults { float:right; margin-right:6px; padding:0px 12px; line-height:24px; font-size:14px; }
+#rulelabels { font-size:13px; color:#b8d0e4; margin:0px 0px 4px 20px; }
+#rulelabels span { display:inline-block; vertical-align:bottom; width:161px; }
+#rulelabels span:nth-child(2) { width:197px; }
+#rulelabels #outsideheading { width:74px; text-align:center; line-height:15px; }
+.rule { position:relative; font-size:14px; color:#accce4; height:37px; line-height:31px; }
+.rule select { width:147px; height:29px; line-height:29px; margin-left:12px; }
+.rule select:nth-child(2) { width:191px; }
+.rule selectvalue { padding-left:9px; }
+.rule selectarrow { margin-right:12px; }
+.rule option { padding:0px 8px; }
+.rule input { position:absolute; top:5px; left:405px; width:19px; height:19px; background-color:#102338; border:1px #759bb6; cursor:pointer; }
+.rule input:hover, .rule input:focus { border-color:#c3eaff; }
+.rule input:checked { background-color:#83c1da; border-color:#b7e4f6; }
+.rule input:disabled { border-color:#3a4e65; cursor:default; }
+.rule span { position:absolute; top:8px; left:412px; width:5px; height:10px; border-bottom:2px #122238; border-right:2px #122238; transform:rotate(45deg); pointer-events:none; }
+#tacticspane .hint { margin-top:3px; font-size:13px; }
+#joblist { width:455px; height:195px; overflow-y:auto; }
+.jobrow { border-top:1px #8799b544; line-height:31px; }
+.jobrow span { display:inline-block; width:172px; }
+.jobrow .joblevel { width:100px; color:#a4d5e6; }
+scrollbarvertical { width:12px; background-color:#233a54; }
+scrollbarvertical sliderbar { background-color:#87aec7; }
+#signal { width:9px; height:9px; top:680px; left:41px; background-color:#82d8c8; transform:rotate(45deg); }
+#status { top:675px; left:65px; width:815px; font-size:14px; color:#c1d5e8; }
+#version { top:677px; right:40px; color:#a0b6ca; font-size:12px; letter-spacing:1px; }

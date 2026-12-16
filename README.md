@@ -1,0 +1,164 @@
+# XIV Offline
+
+Run **XIV_OFFLINE.exe** in this folder on Windows. The launcher defaults to the 3.3 installation at `F:\client3.3`. Select the parent of `game` in Options to use a different installation. The launcher checks the base version and expansion folder. It deliberately ignores the older expansion text marker.
+
+## Playing
+
+1. Use **Options** for language, DirectX, opening behavior and the game folder. Choose experience rates and rewards under **Rules**. Changes apply to the next game session.
+2. Click Play. The launcher shows progress while it prepares the database, signs in through the API, starts the lobby and loads XIVOffline. On first use it also creates an isolated MariaDB data directory and a local Sapphire account.
+3. Before opening the game, the launcher waits for the world to finish loading, verifies that each service owns its port, checks the API session and character list, and requires a keepalive reply from both the world and lobby. A failed response triggers a retry. If the checks still fail, the game stays closed and the status bar identifies the service. Choose Start on the title screen to reach character selection.
+4. Closing the game ends the session. Allow the status bar to return to Ready before relaunching. Closing the launcher alone leaves the session manager responsible for cleanup after the game exits.
+
+While the launcher is idle no services are needed. During character selection MariaDB, the API, lobby and world listen on loopback. The world stays in memory until the game exits. Its simulation sleeps on a condition variable when the session list is empty. The network listener stays available for reentry. A dropped connection can take about 20 seconds to expire.
+
+The launcher prefers Sapphire's default lobby port, `127.0.0.1:54994`. If that port is occupied, it picks a free port and passes it to the lobby and client. Each startup check opens a short connection that appears in `local/lobby.out` and `local/server.out`. Use the probe source ports recorded in `local/session.log` to distinguish these checks from the game connection. After clicking Start, look for a second connection and `ReqCharList` in the lobby log.
+
+## World rules
+
+Use the minus and plus buttons or the up and down arrow keys to change a multiplier by 0.25×. Type an exact value from 0 to 20 with up to two decimals, such as `1.25` or `1,25`. Press Enter or leave the field to save. Escape cancels the edit. The launcher carries older XP settings over to all four sources.
+
+| Rule | Effect |
+|---|---|
+| Experience | Set independent rates for quest rewards, monster kills, map discovery and completion, and hunting log entries and ranks. |
+| Gathering / Crafting | These rates are saved for EXP from gathering (including fishing) and crafting actions. This Sapphire fork has no such rewards yet. Quests, kills, exploration and the hunting log use their own rates regardless of the active job. |
+| Companion kill EXP | Match the player's kill rate or enter an independent multiplier. Called companions still share the player's final quest EXP. |
+| Quest gil | Multiply the original gil reward. Quests without a gil reward still give zero. |
+| Gil per kill | Add 0–9,999 gil per credited monster kill. The default is zero. |
+| Loot rolls per kill | Roll Sapphire's current monster loot table 0–10 times per kill. The default is one. This fork uses the same test table for all monsters. |
+
+**Era default**, **Relaxed** and **Fast** set the four active EXP sources to 1×, 2× and 5× respectively and link companion kills to the player. **Reset all rules** also restores gathering, crafting, gil and loot defaults. Rewards round down to whole numbers. A zero rate disables the corresponding reward.
+
+## Party
+
+Open **Party** before or during play. After creating a character in the game, click **Refresh characters** to load the new character, job unlocks and current party progress. During play the running session reads the list from its database. You can reopen the launcher while playing. Refresh keeps the selected character and companion slot when they still exist.
+
+Choose the character whose roster you want to edit. Select **Add companion**, enter a unique name, pick a race and job from the dropdowns, and click **Create companion**. Repeat to fill up to seven slots alongside your character. The client still handles character selection.
+
+Sapphire checks for saved changes every half second while your character is in the world. Tactics and spacing update in place. Name, race and job edits refresh the companion's appearance. **To reserve** dismisses a companion and **Rejoin party** calls them. Editing another slot leaves in-game calls and dismissals alone. Changes for other characters load when they enter the world. The usual restrictions for private areas, cities and parties with other players still apply.
+
+All six 3.3 races and eight starting combat classes are available immediately. Choose Gladiator, Pugilist, Marauder, Lancer, Archer, Conjurer, Thaumaturge or Arcanist. Rogue and advanced jobs require an unlock on the owner. After unlocking a job, allow a couple of seconds for Sapphire to update the list, then click **Refresh characters**. Names take 2–20 English letters and may include single spaces, apostrophes or hyphens between letters.
+
+Select an existing member to edit their name, race or job and click **Save changes**. **To reserve** and **Rejoin party** save the current edits and change whether the companion joins you. Original three-slot lineups load automatically. Renaming a companion, changing race and sending them to reserve all preserve progress.
+
+The server checks class levels and available soul crystals, and accepts the current equipped combat job. New slot and job combinations begin at level 1. **Job levels** shows saved progress for available jobs. Progress saves per character, companion slot and job after each award.
+
+Companions above your current job level sync down to match it. Their stats and combat actions use the synced level. They keep earning EXP toward their saved job level, even while synced. As you level up or switch jobs, each companion recovers up to their earned level. Use `!vparty list` to see both levels while synced.
+
+In cities, companions wait at the district's main aetheryte plaza. Districts without a main crystal use the nearest local aethernet shard or, if none is available, your zone entry point. Companions stay outside inns, private residences and solo story areas. Use `!vparty list` to see who is waiting. Called members automatically rejoin you in the field and in party duties.
+
+Every companion called when you receive quest EXP earns the same amount, even while waiting outside. Dismissed and reserve companions earn nothing. For enemy kills, living companions must be following you in the same territory within 30 units. Healers and guards qualify even when the fight ends before their first action. Exploration and hunting log bonuses stay with the player.
+
+Companions use the first clan and a preset appearance for each race. Sapphire calculates stats from clan, job, effective level and equipped items. Full job rotations, incoming damage to companions and encounter-specific mechanics remain unimplemented. Duty eligibility and completion depend on Sapphire content.
+
+### Companion equipment
+
+Open **Party**, select a companion and choose **Gear**. The first world startup caches the item catalogue from your 3.3 client. After that the tab works while the world is asleep. Before a companion's first call it previews the set they will receive. Save changes to the job or race on **Profile** before editing gear.
+
+Select an equipment slot to see its spare items, or choose **All items** to browse the whole bag. Select a piece to see its item number, level and attributes. Choose **Equip** to wear it and keep it through future upgrades. To choose a ring for the second hand, select **Ring 2** first. **Keep item** locks the current piece. An asterisk marks a saved choice. **Auto slot** releases one choice and **Auto all** releases every choice for the current job.
+
+Gear buttons save immediately. **Pending** means the world has yet to apply your saved choices. A called companion updates outside combat and casting. Reserve companions apply changes on their next call. The tab also picks up changes made in chat. **Sync** shows the last effective level recorded by the world.
+
+Each companion has a separate gear bag saved in `local/party/<character ID>-<zero-based slot>.gear`. Calling an existing companion creates their first set automatically. The set includes armor, a belt, accessories, two rings, a weapon, a shield when compatible and a soul crystal for jobs that use one. The three expansion jobs use their level 30 starting weapons with reduced stats below level 30.
+
+Every five effective levels, companions receive automatic upgrades from the normal-quality combat gear in the 3.3 item data. Old pieces stay in their own bag. This costs no gil and takes nothing from your bags or loot. Equipment choices are saved per job. Level sync temporarily replaces pieces above the cap and restores them when eligible. Change equipment outside combat while the companion is called.
+
+### Tactics
+
+Select a companion and open **Tactics**. New companions start with editable gambits for their role. **Auto** uses the job's typical role. Changing jobs or roles updates the default gambits and preserves custom ones. Click **Role defaults** to replace the current draft with the selected role's gambits. Click **Save changes** to apply your edits.
+
+| Role | Default gambits in priority order |
+|---|---|
+| Tank | Guard the leader when ready, then auto-attack the party target. Guard absorbs part of one hit within five seconds and has a ten-second cooldown. |
+| Damage | Auto-attack an enemy below 25% HP first. Otherwise guard the leader below 35% HP when ready, then auto-attack the party target. |
+| Healer | Heal the leader below 70% HP, including between fights, otherwise attack. |
+
+The first matching usable gambit wins. **Outside of combat** allows that row to run between fights as well as during combat. Unchecked rows and the role's fallback behavior only run during combat. Companions share your combat state while following. Attacks require a living enemy already engaged with you. Heals and guards work without an enemy target. Companions waiting in town or outside a private area do not act.
+
+**Auto-attack party target** follows the party leader's currently selected, engaged enemy. Switching targets preserves the attack timer. Selecting a neutral enemy, losing your target or leaving combat stops automatic attacks. Companions use the equipped item's attack delay, with a 2.5-second fallback. The original **Attack** action still uses a fixed 2.5-second interval.
+
+**Follow spacing** controls how tightly a companion follows you. **Target range** controls distance from your engaged enemy. Close aims for 1.8 yalms. Mid and Max aim for 2.6 and 3.5 yalms for melee jobs or 14 and 26.5 yalms for ranged jobs. The launcher shows the selected distance. Companions use the territory's Detour crowd and move closer when terrain, line of sight or support range requires it.
+
+### In-game companion controls
+
+Type these commands in **Say** chat. The server handles them privately. Slot numbers match the launcher, even after other companions leave.
+
+| Command | Effect |
+|---|---|
+| `!vparty` or `!vparty list` | List your companions, their slot numbers and their current status. |
+| `!vparty call` | Bring in all eligible companions, including reserves. |
+| `!vparty dismiss` | Send all companions home and continue solo. |
+| `!vparty call 2` | Call the companion in slot 2. |
+| `!vparty call Lyrielle Voss` | Call one companion by full name. |
+| `!vparty dismiss 2` | Dismiss the companion in slot 2. |
+| `!vparty dismiss Edric Valmont` | Dismiss one companion by full name. |
+| `!vparty gear 2` | Inspect slot 2's equipment, item numbers and average item level. |
+| `!vparty bag 2 1` | See the first page of spare gear for slot 2. Omit the page for page 1. |
+| `!vparty equip 2 15` | Equip item #15 from that companion's inventory and keep it for this job. Append `2` for the second ring slot. |
+| `!vparty equip 2 auto` | Clear all manual equipment choices for this job. |
+
+Call and dismiss accept a slot from 1 to 7, a full name without quotes, or `all`. Names ignore capitalization. Omitting the target means everyone. You can put a command such as `/say !vparty call 2` or `/say !vparty dismiss all` in an in-game macro for a hotbar button. You can also use the party menu's kick action to dismiss one companion.
+
+These changes last until logout. Your launcher lineup returns at the next login. Dismissed members keep their progress and earn no XP while absent. If you have joined a different party, leave it before calling companions.
+
+## Local data
+
+Keep the entire `local` folder together. It contains the private database, its credentials, launcher settings and companion progress. Back it up with all services closed. The manager creates a database dump before pending Sapphire migrations. These dumps cover SQL data only. Do not share `local` or generated `server/Sapphire/bin/config/*.ini` files. The client also uses the standard FFXIV folder in Documents.
+
+New characters created through XIV Offline use profile folders beginning with `FFXIV_CHR0040FF14`. The launcher checks existing profile names and companion files at startup. Sapphire allocates the next free ID above those and the saved offline characters. Existing characters keep their original IDs and folders, including any settings they already share with another installation.
+
+**System → Open console** follows `local/server.out` in a separate window. Offline debug and developer warning messages go to the server log. Party command replies and companion level-ups remain in chat. **System → Open folder** shows the session history and individual service output. Sapphire writes more detail in `server/Sapphire/bin/log`. A partially initialized database is preserved on failure. Avoid removing it or running a second database process against it.
+
+## Development
+
+The Sapphire fork keeps XIV Offline code in [src/xiv_offline](server/Sapphire/src/xiv_offline). Its [CMake file](server/Sapphire/src/xiv_offline/CMakeLists.txt) assigns each source to the Sapphire target that uses it. The launcher includes `OfflineRoster.h` and `OfflineGear.h` from the same directory so both programs use the same save formats and equipment rules.
+
+| Area | Files in `src/xiv_offline` |
+|---|---|
+| World startup, sleep and lobby wake-up | `OfflineSession`, `OfflineEvents`, `OfflineMode` |
+| Character profile IDs | `OfflineCharacterId` |
+| Companion behavior and progression | `OfflineParty`, `OfflineRoster` |
+| Equipment and inventory | `CompanionGear`, `OfflineGear` |
+| Movement and collision data | `CompanionNavigation`, `GroundMesh` |
+| Reward multipliers | `OfflineRules` |
+
+Keep feature logic in this directory. Sapphire's existing components call it when processing player events, chat, combat, rewards and service startup. Shared engine fixes remain in their original components.
+
+The [XIV Offline repository](https://github.com/Regiuz/xiv_offline) holds the launcher, local session scripts and documentation. Commit server changes separately in `server/Sapphire` on the [Regiuz Sapphire fork](https://github.com/Regiuz/Sapphire). The launcher repository ignores the three nested Git working trees. For a fresh checkout, run these commands from the XIV Offline root.
+
+```powershell
+git clone --branch master --recurse-submodules https://github.com/Regiuz/Sapphire.git server/Sapphire
+git clone --branch 6.1 https://github.com/mikke89/RmlUi.git deps/RmlUi
+git clone --branch VER-2-13-3 https://github.com/freetype/freetype.git deps/freetype
+```
+
+For changes under `server/Sapphire`, follow Sapphire's [contribution guide](server/Sapphire/CONTRIBUTING.md), [formatter configuration](server/Sapphire/.clang-format) and [editor settings](server/Sapphire/.editorconfig). Match nearby code for naming, namespaces and use of shared helpers. Format new files in full and limit formatting in existing files to the changed sections. Run `git -C server/Sapphire diff --check` before testing.
+
+Use `build.cmd` from the project directory with the game and launcher closed. The build uses CMake, Ninja, MSVC x64, Windows SDK, RmlUi 6.1 and FreeType 2.13.3. This launcher was tested with [Sapphire revision 049e342](https://github.com/Regiuz/Sapphire/commit/049e3422a450925e6c9567bda4d7d2178a049407) and its submodules. The launcher uses the native RmlUi Win32/OpenGL backend and Windows PowerShell 5.1 for process management.
+
+This workspace has the MariaDB 11.4.14 Windows x64 runtime under `runtime/mariadb`. To replace it, supply the matching portable program files, libraries, headers, share directory and license files. Never copy a different installation's data directory or keys. No database service registration is needed.
+
+- `XIV_OFFLINE.exe --preview` renders UI snapshots into `build`, tests startup progress, rule inputs, presets, dropdowns and the party editor with temporary settings and a temporary lineup, then exits. The Gear tab test uses the equipment catalogue created on the first world startup.
+- `XIV_OFFLINE.exe --play` invokes the same Play action as the button.
+- `powershell.exe -NoProfile -File launcher/session.ps1 -Smoke` runs the same service startup and readiness checks as Play, tests reward rates, party behavior and idle sleep, then shuts down without starting the game. It uses the configured local database for startup, temporary test rates and synthetic party data under build.
+
+## Navigation
+
+Companions use the same Detour crowd positions as battle NPCs. Sapphire checks the original collision triangles for the closest floor within 1.25 game units of the route. On slopes where that search misses, companions check for a continuation of the previous floor within walking distance. They limit vertical movement across small gaps in the collision data. Companions wait in the party when a zone has no mesh and reappear on entering a mapped area.
+
+The local 3.3 installation has 439 territories sharing 193 maps. The other 29 territory records have no level file in this client. To check coverage against the client from the project directory, run the following in PowerShell.
+
+```powershell
+Push-Location server/Sapphire/bin
+.\tools\nav_export.exe 'F:\client3.3\game\sqpack' 4 --verify
+Pop-Location
+```
+
+Each row shows the map code, walkable polygon count and how many polygon centres matched collision ground. The check fails for missing or invalid maps, including maps with no matches. Use `--list` to see which territory IDs share each map and whether the client contains its level file.
+
+The bundled exporter accepts zone names after the worker count. Run it from a scratch directory with the game closed, for example from the project's `build` directory in PowerShell.
+
+```powershell
+..\server\Sapphire\bin\tools\nav_export.exe 'F:\client3.3\game\sqpack' 4 f1f4
+```
+
+Omit zone names to export all maps. Copy the matching `.nav`, `.navmesh_cache` and `.ground` files from each `navi/<zone>` directory into the corresponding folder under `server/Sapphire/bin/navi`. The intermediate `.obj` is only used during generation. Run the exporter with `--ground` in the scratch directory to rebuild ground data from existing OBJ files without rebuilding the routes.

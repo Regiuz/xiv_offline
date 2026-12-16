@@ -1,0 +1,3 @@
+[submodule "server/Sapphire"]
+	path = server/Sapphire
+	url = https://github.com/Regiuz/Sapphire.git

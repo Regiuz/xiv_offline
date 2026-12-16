@@ -123,13 +123,18 @@ The Sapphire fork keeps XIV Offline code in [src/xiv_offline](server/Sapphire/sr
 
 Keep feature logic in this directory. Sapphire's existing components call it when processing player events, chat, combat, rewards and service startup. Shared engine fixes remain in their original components.
 
-The [XIV Offline repository](https://github.com/Regiuz/xiv_offline) holds the launcher, local session scripts and documentation. Commit server changes separately in `server/Sapphire` on the [Regiuz Sapphire fork](https://github.com/Regiuz/Sapphire). The launcher repository ignores the three nested Git working trees. For a fresh checkout, run these commands from the XIV Offline root.
+The [XIV Offline repository](https://github.com/Regiuz/xiv_offline) pins the [Regiuz Sapphire fork](https://github.com/Regiuz/Sapphire) at `server/Sapphire`. Clone recursively to fetch the matching server revision and its dependencies. RmlUi and FreeType are separate launcher dependencies.
 
 ```powershell
-git clone --branch master --recurse-submodules https://github.com/Regiuz/Sapphire.git server/Sapphire
+git clone --recurse-submodules https://github.com/Regiuz/xiv_offline.git
+Set-Location xiv_offline
 git clone --branch 6.1 https://github.com/mikke89/RmlUi.git deps/RmlUi
 git clone --branch VER-2-13-3 https://github.com/freetype/freetype.git deps/freetype
 ```
+
+For an existing checkout, run `git submodule update --init --recursive` from the project root after pulling. This also initializes a clone made without `--recurse-submodules`.
+
+To update the pin, commit and push the Sapphire changes in `server/Sapphire` first. Then run `git add server/Sapphire` from the project root and commit the new revision alongside any launcher changes. A fresh submodule checkout starts on a detached HEAD, so switch to a branch before developing in Sapphire.
 
 For changes under `server/Sapphire`, follow Sapphire's [contribution guide](server/Sapphire/CONTRIBUTING.md), [formatter configuration](server/Sapphire/.clang-format) and [editor settings](server/Sapphire/.editorconfig). Match nearby code for naming, namespaces and use of shared helpers. Format new files in full and limit formatting in existing files to the changed sections. Run `git -C server/Sapphire diff --check` before testing.
 

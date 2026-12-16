@@ -6,7 +6,6 @@
 /XIV_OFFLINE.exe
 /XIV_OFFLINE.pdb
 
-# Independent Git working trees
-/server/Sapphire/
+# Launcher dependencies cloned separately
 /deps/freetype/
 /deps/RmlUi/

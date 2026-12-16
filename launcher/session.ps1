@@ -339,9 +339,8 @@ try {
         $profiles = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\FINAL FANTASY XIV - A Realm Reborn'
         $env:XIV_OFFLINE_LAST_PROFILE = (Get-LastOfflineProfile $profiles).ToString()
         if($Smoke){
-            # Use distinct rates for the synthetic rewards test, even when saved rewards are disabled.
-            $fixture = @{questxp='175';killxp='250';mapxp='125';logxp='300';craftxp='200';gatherxp='50';partyxp='75';questgil='225';killgil='23';lootrolls='2'}
-            foreach($key in $fixture.Keys){$settings[$key]=$fixture[$key]}
+            . "$root\tests\smoke.ps1"
+            Invoke-ServerTests
         }
         foreach($key in $ruleLimits.Keys){
             [Environment]::SetEnvironmentVariable("XIV_OFFLINE_$($key.ToUpperInvariant())",$settings[$key])
@@ -365,25 +364,13 @@ try {
         Status 'Starting the lobby' 35
         $lobby=Start-Local "$bin\lobby.exe"
         Wait-Port $lobby $lobbyPort
-        if($Smoke){$env:XIV_OFFLINE_SMOKE='1'}
         Start-World
         # Only this session owns the running database and knows its loopback port.
         $refreshRequest = [Threading.EventWaitHandle]::new($false,'AutoReset',"Local\XIVOffline.$PID.refresh")
         $refreshDone = [Threading.EventWaitHandle]::new($false,'AutoReset',"Local\XIVOffline.$PID.done")
         $refreshError = [Threading.EventWaitHandle]::new($false,'AutoReset',"Local\XIVOffline.$PID.error")
         if($Smoke){
-            $refreshRequest.Set() | Out-Null
-            Update-CharacterList
-            if(!$refreshDone.WaitOne(0)){throw 'Live character refresh failed'}
-            Add-Content "$save\session.log" 'Live character refresh passed'
-            if($active.WaitOne(1000)){throw 'Unexpected active world without player'}
-            $uri = "http://127.0.0.1:$apiPort/sapphire-api/lobby/getNextCharaId"
-            $body = @{secret=$keys.secret} | ConvertTo-Json -Compress
-            $next = [uint64](Invoke-RestMethod -Uri $uri -Method Post -Body $body -ContentType 'application/json' -TimeoutSec 4).result
-            if(!$next.ToString('X16').StartsWith('0040FF14') -or $next -le [uint64]$env:XIV_OFFLINE_LAST_PROFILE){
-                throw 'Sapphire returned a conflicting offline character ID'
-            }
-            Status 'Smoke test passed. World initialized and sleeping.'
+            Test-LocalSession
         } else {
             $params = @("DEV.TestSID=$($login.sId)",'DEV.UseSqPack=1','DEV.DataPathType=1')
             foreach($i in 1..8){$params += "DEV.LobbyHost0$i=127.0.0.1"; $params += "DEV.LobbyPort0$i=$lobbyPort"}

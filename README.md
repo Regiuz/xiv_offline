@@ -164,7 +164,14 @@ The first build downloads the [portable MariaDB 11.4.14 Windows x64 ZIP](https:/
 - `XIV_OFFLINE.exe --preview` renders UI snapshots into `build`, tests startup progress, rule inputs, presets, dropdowns and the party editor with temporary settings and a temporary lineup, then exits. The Gear tab test uses the equipment catalogue created on the first world startup.
 - `XIV_OFFLINE.exe --play` invokes the same Play action as the button.
 - `powershell.exe -NoProfile -File launcher/session.ps1 -Refresh` tests database setup and character refresh without starting the game. It requires the configured 3.3 client.
-- `powershell.exe -NoProfile -File launcher/session.ps1 -Smoke` runs the same service startup and readiness checks as Play, tests reward rates, party behavior and idle sleep, then shuts down without starting the game. It uses the configured local database for startup, temporary test rates and synthetic party data under build. Its movement tests require the `f1t1` and `f1f1` [navigation meshes](#navigation).
+
+## Integration tests
+
+Close the launcher and game, then run `test.cmd` to build and run the [Sapphire suites](server/Sapphire/tests/xiv_offline) and [launcher checks](tests/smoke.ps1). You need the configured 3.3 client and the `f1t1` and `f1f1` [navigation meshes](#navigation). The game stays closed.
+
+The default build skips the `xiv_offline_tests` executable. Use `build.cmd --tests` to build it and `powershell.exe -NoProfile -File launcher/session.ps1 -Smoke` to rerun without rebuilding.
+
+The runner uses the configured local database for startup, temporary reward rates and a synthetic party under `build`. After the runner exits, the launcher starts the regular services with your saved settings, checks readiness, character refresh, ID allocation and idle sleep, then shuts down. See `local/xiv_offline_tests.out` for suite results and `local/session.log` for service checks.
 
 ## Navigation
 

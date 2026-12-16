@@ -55,6 +55,12 @@ struct GearView {
             if(found==data.kits.end())return false;
             kits.push_back(found->second);
         }
+        if(job<1||job>=static_cast<int>(OfflineGear::Piece{}.rank.size()))return false;
+        kits.push_back(OfflineGear::rewardKit(kits,items,[&](uint32_t id,bool reward){
+            const auto& item=data.pieces.at(id);
+            const bool usable=item.reward&&item.level<=level&&(item.jobs&(1ULL<<job));
+            return std::make_pair(item.slot,reward&&!usable?0:item.rank[job]);
+        }));
         pins=saved;
         resolve();
         if(choices.peek()!=std::char_traits<char>::eof()){

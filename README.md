@@ -28,7 +28,7 @@ Use the minus and plus buttons or the up and down arrow keys to change a multipl
 | Companion kill EXP | Match the player's kill rate or enter an independent multiplier. Called companions still share the player's final quest EXP. |
 | Quest gil | Multiply the original gil reward. Quests without a gil reward still give zero. |
 | Gil per kill | Add 0–9,999 gil per credited monster kill. The default is zero. |
-| Loot rolls per kill | Roll Sapphire's current monster loot table 0–10 times per kill. The default is one. This fork uses the same test table for all monsters. |
+| Loot rolls per kill | Roll the monster's matching Sapphire loot table 0–10 times per kill. The default is one. Monsters without a matching table drop no items. Dungeon treasure rolls separately. |
 
 **Era default**, **Relaxed** and **Fast** set the four active EXP sources to 1×, 2× and 5× respectively and link companion kills to the player. **Reset all rules** also restores gathering, crafting, gil and loot defaults. Rewards round down to whole numbers. A zero rate disables the corresponding reward.
 
@@ -71,7 +71,19 @@ For a smaller group or a solo run, select **Undersized Party**. This relaxes the
 
 During a knockout, use `!vparty raise` to accept a companion's resurrection offer. A wipe returns the party to the entrance. Leaving early grants no clear. The first clear advances the matching quest objective and awards the configured first-clear EXP and gil. Returning characters recover unlocks and clears from their quest progress.
 
-Sastasha and the Bowl of Embers have encounter timelines. Tam-Tara and Copperbell have unlock and entry support, but their encounter scripts are incomplete. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings and test coverage.
+Sastasha, the Tam-Tara Deepcroft, Copperbell Mines and the Bowl of Embers use encounter timelines. The first three dungeons award equipment. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings, mechanics and test coverage.
+
+### Dungeon treasure
+
+The server announces treasure in chat after a qualifying encounter. Use `!loot list` to see the next item and the number waiting. Roll before leaving the instance. The offline implementation uses chat commands for the roll.
+
+| Command | Result |
+| --- | --- |
+| `!loot need` | Roll for equipment your current job can use. The highest Need roll wins. |
+| `!loot greed` | Take the item if no companion needs it. |
+| `!loot pass` | Let eligible companions roll. The item is discarded if nobody needs it. |
+
+Called duty companions roll Need for eligible upgrades, save winnings in their gear bags and equip them automatically unless you pinned another item. Open the party Gear tab to review or change the selection.
 
 ### Companion equipment
 

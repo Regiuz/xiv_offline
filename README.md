@@ -133,6 +133,12 @@ Set-Location xiv_offline
 
 On a plain clone, `build.cmd` initializes missing top-level submodules and their dependencies. It leaves existing checkouts in place. After pulling an update, run `git submodule update --init --recursive` to match the new pins.
 
+**Missing `math.h` or `stdlib.h` in Recast**
+
+These Universal CRT headers ship with the Windows SDK. In Visual Studio Installer, choose **Modify** for your Visual Studio or Build Tools installation. Select **Desktop development with C++** and verify that the MSVC x64/x86 build tools and a Windows 10 or 11 SDK are installed. Repair the SDK if its headers are missing.
+
+Open a fresh **x64 Native Tools Command Prompt** in the project directory and run `build.cmd --check-toolchain`. This compiles a header check without downloading dependencies or building the game. If it passes, run `build.cmd` in that same prompt. When invoking Ninja or `cmake --build` directly, use the developer prompt for every build so the compiler inherits the SDK include paths.
+
 To update a dependency, check out the desired published revision in its submodule, then stage that path in the parent repository and commit the new pin. For Sapphire development, switch to a branch in `server/Sapphire` before making changes. Push the server commit first, then run `git add server/Sapphire` from the project root and commit the new revision alongside any launcher changes.
 
 For changes under `server/Sapphire`, follow Sapphire's [contribution guide](server/Sapphire/CONTRIBUTING.md), [formatter configuration](server/Sapphire/.clang-format) and [editor settings](server/Sapphire/.editorconfig). Match nearby code for naming, namespaces and use of shared helpers. Format new files in full and limit formatting in existing files to the changed sections. Run `git -C server/Sapphire diff --check` before testing.

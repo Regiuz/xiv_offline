@@ -76,7 +76,7 @@ The first matching usable gambit wins. **Outside of combat** allows that row to 
 
 **Auto-attack party target** follows the party leader's currently selected, engaged enemy. Switching targets preserves the attack timer. Selecting a neutral enemy, losing your target or leaving combat stops automatic attacks. Companions use the equipped item's attack delay, with a 2.5-second fallback. The original **Attack** action still uses a fixed 2.5-second interval.
 
-**Follow spacing** controls how tightly a companion follows you. **Target range** controls distance from your engaged enemy. Close aims for 1.8 yalms. Mid and Max aim for 2.6 and 3.5 yalms for melee jobs or 14 and 26.5 yalms for ranged jobs. The launcher shows the selected distance. Companions use the territory's Detour crowd and move closer when terrain, line of sight or support range requires it.
+**Follow spacing** controls how tightly a companion follows you. **Target range** sets the preferred distance from the edge of the enemy's hitbox. Close aims for 1.8 yalms. Mid and Max aim for 2.6 and 3.5 yalms for melee jobs or 14 and 26.5 yalms for ranged jobs. Companions move closer when terrain, line of sight or action range requires it.
 
 ### In-game companion controls
 
@@ -150,7 +150,7 @@ The first build downloads the [portable MariaDB 11.4.14 Windows x64 ZIP](https:/
 
 Navigation meshes are generated separately from the local game client. On a fresh checkout, build the exporter with `cmake --build build/server --target nav_export` after running `build.cmd`.
 
-Companions use the same Detour crowd positions as battle NPCs. Sapphire checks the original collision triangles for the closest floor within 1.25 game units of the route. On slopes where that search misses, companions check for a continuation of the previous floor within walking distance. They limit vertical movement across small gaps in the collision data. Companions wait in the party when a zone has no mesh and reappear on entering a mapped area.
+Companions use the territory's navmesh with their own Detour crowd. They steer around nearby monsters without pushing them. Sapphire checks the original collision triangles for the closest floor within 1.25 game units of the route. On slopes where that search misses, companions check for a continuation of the previous floor within walking distance. They limit vertical movement across small gaps in the collision data. Companions wait in the party when a zone has no mesh and reappear on entering a mapped area.
 
 The local 3.3 installation has 439 territories sharing 193 maps. The other 29 territory records have no level file in this client. To check coverage against the client from the project directory, run the following in PowerShell.
 

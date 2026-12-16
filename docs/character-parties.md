@@ -34,7 +34,7 @@ The launcher sets the default lineup on login. During play, `!vparty list` lists
 
 ## Acceptance checks
 
-The server smoke test uses the New Gridania (`f1t1`) and Central Shroud (`f1f1`) meshes to find walkable points separated by an obstacle. Seven agents traverse each route in the territory's Detour crowd. The test checks their positions against the mesh, verifies they regroup with clear lines to the destination and checks that agent handles are released. It also checks a transition through an unmapped area.
+The server smoke test uses the New Gridania (`f1t1`) and Central Shroud (`f1f1`) meshes to find walkable points separated by an obstacle. Seven agents traverse each route in the party's Detour crowd. The test checks their positions against the mesh, verifies they regroup with clear lines to the destination and checks that agent handles are released. In Central Shroud they also approach a target with a four-yalm radius past another monster. All seven must reach melee range without overlapping either hitbox or moving either territory agent. The test also checks a transition through an unmapped area.
 
 1. Create A through the normal client flow. Refresh the launcher, save A's party, and verify it persists after restarting the world.
 2. Leave A selected in the editor and choose B in the client. Verify B starts without A's companions. Save a different lineup for B and switch back to A to verify both remain independent.

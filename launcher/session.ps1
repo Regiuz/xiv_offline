@@ -11,12 +11,24 @@ $utf8 = New-Object Text.UTF8Encoding($false)
 [IO.Directory]::CreateDirectory("$save\party") | Out-Null
 $lock = [IO.File]::Open("$save\lock",'OpenOrCreate','ReadWrite','None')
 function Write-Text($path,$value) { [IO.File]::WriteAllText($path,$value,$utf8) }
+function Write-SessionLog([string]$message) {
+    # A reader can temporarily lock the log. Diagnostics must never interrupt service shutdown.
+    for($attempt = 0; $attempt -lt 5; $attempt++){
+        try {
+            [IO.File]::AppendAllText("$save\session.log", $message + [Environment]::NewLine, $utf8)
+            return
+        } catch [IO.IOException] {
+            if($attempt -lt 4){Start-Sleep -Milliseconds 50}
+        }
+    }
+    Write-Warning "Unable to append to session.log. $message"
+}
 function Status($message, [int]$percent = -1) {
     # Keep the first line human-readable. Only the worker for this Play attempt
     # can update its progress bar, even if a previous status file still exists.
     $message = $message -replace '[\r\n]+',' '
     Write-Text "$save\status.txt" "$message`n$PID $percent"
-    Add-Content "$save\session.log" "$(Get-Date -Format s) $message"
+    Write-SessionLog "$(Get-Date -Format s) $message"
 }
 function Get-Port([int]$preferred, [int[]]$used) {
     # Try predictable loopback ports before asking Windows for a dynamic one.
@@ -59,7 +71,7 @@ function Get-ListenerOwner([int]$port) {
 function Wait-Port($child,[int]$port) {
     $name = $child.ServiceName
     $log = if($name -eq 'mariadbd'){'database.log'}else{"$name.out"}
-    Add-Content "$save\session.log" "$(Get-Date -Format s) Waiting for $name (PID $($child.Id)) on 127.0.0.1:$port"
+    Write-SessionLog "$(Get-Date -Format s) Waiting for $name (PID $($child.Id)) on 127.0.0.1:$port"
     $timer = [Diagnostics.Stopwatch]::StartNew()
     do {
         Test-Child $child
@@ -105,7 +117,7 @@ function Confirm-GameService($child, [int]$port) {
            [BitConverter]::ToUInt32($reply,56) -ne [BitConverter]::ToUInt32($frame,56)){
             throw 'Unexpected keepalive reply'
         }
-        Add-Content "$save\session.log" "$(Get-Date -Format s) $($child.ServiceName) answered on $port (probe from $sourcePort)"
+        Write-SessionLog "$(Get-Date -Format s) $($child.ServiceName) answered on $port (probe from $sourcePort)"
     } finally { $socket.Dispose() }
 }
 function Confirm-Services {
@@ -133,7 +145,7 @@ function Confirm-Services {
             foreach($child in $maria,$api,$lobby,$world){Test-Child $child}
             return
         } catch {
-            Add-Content "$save\session.log" "$(Get-Date -Format s) $service check failed: $($_.Exception.Message)"
+            Write-SessionLog "$(Get-Date -Format s) $service check failed: $($_.Exception.Message)"
             Status "Waiting for the $service to respond" 95
             Start-Sleep -Milliseconds 300
         }
@@ -308,7 +320,7 @@ function Update-CharacterList {
         $refreshDone.Set() | Out-Null
     } catch {
         # A failed refresh must never stop the game or its services.
-        Add-Content "$save\session.log" "Character refresh failed. $_" -ErrorAction SilentlyContinue
+        Write-SessionLog "Character refresh failed. $_"
         $refreshError.Set() | Out-Null
     }
 }
@@ -329,7 +341,7 @@ try {
     $port=Get-Port 44990 $lobbyPort
     $apiPort=Get-Port 44991 @($port,$lobbyPort)
     $zonePort=Get-Port 44992 @($port,$apiPort,$lobbyPort)
-    Add-Content "$save\session.log" "$(Get-Date -Format s) Loopback ports: database=$port api=$apiPort lobby=$lobbyPort world=$zonePort"
+    Write-SessionLog "$(Get-Date -Format s) Loopback ports: database=$port api=$apiPort lobby=$lobbyPort world=$zonePort"
     Write-Config
     Start-Database
     Status 'Reading characters' 20
@@ -395,7 +407,7 @@ try {
     }
 } catch {
     $failed=$_.Exception.Message
-    Add-Content "$save\session.log" "$_ $($_.ScriptStackTrace)"
+    Write-SessionLog "$_ $($_.ScriptStackTrace)"
 } finally {
     foreach($signal in $refreshRequest,$refreshDone,$refreshError){if($signal){$signal.Dispose()}}
     Status 'Closing local services'
@@ -405,12 +417,12 @@ try {
     if($maria -and !$maria.HasExited){
         try {
             if((Get-ListenerOwner $port) -eq $maria.Id){
-                try { Save-Characters } catch { Add-Content "$save\session.log" "$_" }
+                try { Save-Characters } catch { Write-SessionLog "$_" }
                 Invoke-Sql 'SHUTDOWN'
             }
-        } catch { Add-Content "$save\session.log" "$_" }
+        } catch { Write-SessionLog "$_" }
         if(!$maria.WaitForExit(20000)){
-            if($failed){Add-Content "$save\session.log" 'Database still running. Check local/database.log.'}
+            if($failed){Write-SessionLog 'Database still running. Check local/database.log.'}
             else{$failed='Database still running. Check local/database.log.'}
         }
     }

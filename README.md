@@ -54,6 +54,25 @@ Every companion called when you receive quest EXP earns the same amount, even wh
 
 Companions use the first clan and a preset appearance for each race. Sapphire calculates stats from clan, job, effective level and equipped items. Monsters engaged with you can target companions, hit them with area attacks and knock them out. Damage and healing generate enmity through Sapphire's player combat system. Duty eligibility and completion depend on Sapphire content.
 
+### Duty Finder
+
+Advance the main story to the dungeon objective, then open Duty Finder on the same character. The server checks the unlock, your combat job, level, equipment and the companions you have called. Accept the invitation within 45 seconds. Declining leaves your party unchanged.
+
+| Duty | Minimum level | Synced cap |
+| --- | ---: | ---: |
+| Sastasha | 15 | 18 |
+| The Tam-Tara Deepcroft | 16 | 19 |
+| Copperbell Mines | 17 | 20 |
+| The Bowl of Embers | 20 | 22 |
+
+These are light parties. Your job fills one of the four places. Sapphire takes eligible companions in slot order until the group has one tank, one healer and two damage dealers. A tactics override does not change a job's role. Use `!vparty dismiss <slot>` before registering to leave someone out. Extra called companions wait outside and rejoin on exit. Membership changes from the launcher resume after leaving.
+
+For a smaller group or a solo run, select **Undersized Party**. This relaxes the party size and role checks. This implementation keeps the level requirement and sync cap. If the client blocks registration for a large party, dismiss the extra slots before registering.
+
+During a knockout, use `!vparty raise` to accept a companion's resurrection offer. A wipe returns the party to the entrance. Leaving early grants no clear. The first clear advances the matching quest objective and awards the configured first-clear EXP and gil. Returning characters recover unlocks and clears from their quest progress.
+
+Sastasha and the Bowl of Embers have encounter timelines. Tam-Tara and Copperbell have unlock and entry support, but their encounter scripts are incomplete. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings and test coverage.
+
 ### Companion equipment
 
 Open **Party**, select a companion and choose **Gear**. The first world startup caches the item catalogue from your 3.3 client. After that the tab works while the world is asleep. Before a companion's first call it previews the set they will receive. Save changes to the job or race on **Profile** before editing gear.

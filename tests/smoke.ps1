@@ -15,7 +15,7 @@ function Invoke-ServerTests {
         if(!$suite.WaitForExit(120000)){throw 'Sapphire tests timed out. See local/xiv_offline_tests.out.'}
         $suite.WaitForExit()
         if($suite.ExitCode -ne 0){throw "Sapphire tests failed ($($suite.ExitCode)). See local/xiv_offline_tests.out and local/xiv_offline_tests.err."}
-        Add-Content "$save\session.log" 'Sapphire tests passed'
+        Write-SessionLog 'Sapphire tests passed'
     } finally {
         if(!$suite.HasExited){$suite.Kill();$suite.WaitForExit()}
         $suite.Dispose()
@@ -26,7 +26,7 @@ function Test-LocalSession {
     $refreshRequest.Set() | Out-Null
     Update-CharacterList
     if(!$refreshDone.WaitOne(0)){throw 'Live character refresh failed'}
-    Add-Content "$save\session.log" 'Live character refresh passed'
+    Write-SessionLog 'Live character refresh passed'
     if($active.WaitOne(1000)){throw 'Unexpected active world without player'}
     $uri = "http://127.0.0.1:$apiPort/sapphire-api/lobby/getNextCharaId"
     $body = @{secret=$keys.secret} | ConvertTo-Json -Compress

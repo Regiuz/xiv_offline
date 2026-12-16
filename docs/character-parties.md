@@ -34,6 +34,8 @@ The launcher sets the default lineup on login. During play, `!vparty list` lists
 
 ## Acceptance checks
 
+The combat checks exercise every available combat class and job at levels 1, 10, 30, 50 and 60. They check opening skills, level requirements, recast groups, combo order and caster-specific effect tracking. A tank circles a large hitbox on open terrain. Circle of Scorn hits an engaged group and spares a nearby neutral enemy. A healer interrupts an eight-second Raise to dodge two overlapping Eruptions, retries after the recast, and revives a companion through the deferred action result. The leader must accept a valid offer and cannot reuse it.
+
 The server smoke test runs a level 20 Gladiator and Conjurer against a hostile NPC in Central Shroud. It checks enmity transfer through Fast Blade and Savage Blade, incoming auto-attacks and Vulcan Burst, Cure enmity, Medica on multiple party members, dismissal during a pending hit, slot reuse, knockout, level sync and logout cleanup. In the client, check the enemy target, cast bars and party HP while pulling a monster with the same lineup.
 
 The server smoke test uses the New Gridania (`f1t1`) and Central Shroud (`f1f1`) meshes to find walkable points separated by an obstacle. Seven agents traverse each route in the party's Detour crowd. The test checks their positions against the mesh, verifies they regroup with clear lines to the destination and checks that agent handles are released. In Central Shroud they also approach a target with a four-yalm radius past another monster. All seven must reach melee range without overlapping either hitbox or moving either territory agent. The test also checks a transition through an unmapped area.

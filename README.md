@@ -52,7 +52,7 @@ In cities, companions wait at the district's main aetheryte plaza. Districts wit
 
 Every companion called when you receive quest EXP earns the same amount, even while waiting outside. Dismissed and reserve companions earn nothing. For enemy kills, living companions must be following you in the same territory within 30 units. Healers and guards qualify even when the fight ends before their first action. Exploration and hunting log bonuses stay with the player.
 
-Companions use the first clan and a preset appearance for each race. Sapphire calculates stats from clan, job, effective level and equipped items. Monsters engaged with you can target companions, hit them with area attacks and knock them out. Damage and healing generate enmity through Sapphire's player combat system. Full job rotations and encounter-specific mechanics remain incomplete. Duty eligibility and completion depend on Sapphire content.
+Companions use the first clan and a preset appearance for each race. Sapphire calculates stats from clan, job, effective level and equipped items. Monsters engaged with you can target companions, hit them with area attacks and knock them out. Damage and healing generate enmity through Sapphire's player combat system. Duty eligibility and completion depend on Sapphire content.
 
 ### Companion equipment
 
@@ -78,9 +78,17 @@ Select a companion and open **Tactics**. New companions start with editable gamb
 
 The first matching usable gambit wins. **Outside of combat** allows that row to run between fights as well as during combat. Unchecked rows and the role's fallback behavior only run during combat. Companions share your combat state while following. Attacks require a living enemy already engaged with you. Heals and guards work without an enemy target. Companions waiting in town or outside a private area do not act.
 
-**Auto-attack party target** follows the party leader's currently selected, engaged enemy. Switching targets preserves the attack timer. Selecting a neutral enemy, losing your target or leaving combat stops automatic attacks. Auto-attacks use the equipped weapon's delay. Gladiators, Paladins, Marauders, Warriors and Dark Knights in the tank role weave in their level-appropriate enmity combos. **Guard leader** still absorbs part of one hit within five seconds and has a ten-second cooldown.
+**Auto-attack party target** follows your selected, engaged enemy. Switching targets preserves the attack timer. Selecting a neutral enemy, losing your target or leaving combat stops automatic attacks. Physical jobs time swings by weapon delay independently of their skills.
+
+Both attack gambits select job actions using synced level, available resources, recasts, combo progress and active effects. Jobs with supported area attacks can switch to them when the attack would hit at least three engaged enemies, including your target. Advanced job mechanics such as pet commands and mudras are still incomplete.
+
+**Positioning** uses the zone navmesh. When a tank holds enmity it tries to take the opposite side of the enemy from you. Leave it room to circle. Companions can interrupt casts to escape overlapping circles, cones and line attacks. They still take damage if they cannot reach safety before the hit. Instant attacks and mechanics without a known cast area give them no warning.
+
+**Guard leader** absorbs part of one hit within five seconds and has a ten-second cooldown.
 
 **Party HP** checks the lowest HP percentage among living allies in healing range and line of sight, including the healer. **Heal lowest HP** targets that ally. If at least two allies are below 70% and the lowest is within the area, the healer can cast Medica, Succor or Helios when their job, effective level and MP allow it. **Heal leader** remains available for a dedicated leader heal. Ordinary healing cannot revive a fallen companion.
+
+**Resurrection** is automatic for healer-role companions with a healing gambit. Enable **Outside of combat** on a healing row for recovery between pulls. Conjurers and White Mages learn Raise at 12 and can cast it in combat at 28. Astrologians learn Ascend at 12 and can cast it in combat at 20. Arcanists, Scholars and Summoners learn Resurrection at 22. Companions accept immediately. If you fall, use `!vparty raise` within 60 seconds of the offer to get back up in place. Returning to your home point cancels the offer.
 
 **Follow spacing** controls how tightly a companion follows you. **Target range** sets the preferred distance from the edge of the enemy's hitbox. Close aims for 1.8 yalms. Mid and Max aim for 2.6 and 3.5 yalms for melee jobs or 14 and 26.5 yalms for ranged jobs. Companions move closer when terrain, line of sight or action range requires it.
 

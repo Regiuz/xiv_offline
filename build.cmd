@@ -25,7 +25,7 @@ set "JOBS=6"
 cmake -S . -B build/ui -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release || exit /b 1
 cmake --build build/ui -j %JOBS% || exit /b 1
 cmake -S server/Sapphire -B build/server -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DSAPPHIRE_BUILD_TOOLKIT=OFF "-DMYSQL_HOME=%CD%\runtime\mariadb" || exit /b 1
-cmake --build build/server -j %JOBS% --target copy_runtime_files server api lobby dbm script_action script_common script_instances script_opening script_quest script_statuseffect script_territory || exit /b 1
+cmake --build build/server -j %JOBS% --target copy_runtime_files server api lobby dbm script_action script_common script_instances script_mechanics script_opening script_quest script_statuseffect script_territory || exit /b 1
 echo Built XIV_OFFLINE.exe and the Sapphire runtime.
 exit /b 0
 

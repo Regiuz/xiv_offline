@@ -18,15 +18,21 @@ function Status($message, [int]$percent = -1) {
     Write-Text "$save\status.txt" "$message`n$PID $percent"
     Add-Content "$save\session.log" "$(Get-Date -Format s) $message"
 }
-function Get-Port {
-    param([int]$Preferred=0)
-    $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$Preferred)
-    $l.ExclusiveAddressUse = $true
-    try { $l.Start() } catch [Net.Sockets.SocketException] {
-        if(!$Preferred){throw}
-        return Get-Port
+function Get-Port([int]$preferred, [int[]]$used) {
+    # Try predictable loopback ports before asking Windows for a dynamic one.
+    foreach($candidate in (@($preferred) + (44995..45004) + @(0))){
+        if($candidate -in $used){continue}
+        $l = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$candidate)
+        $l.ExclusiveAddressUse = $true
+        try {
+            $l.Start()
+            $selected = $l.LocalEndpoint.Port
+            if($selected -notin $used){return $selected}
+        } catch [Net.Sockets.SocketException] {
+            if(!$candidate){throw}
+        } finally { $l.Stop() }
     }
-    try { $l.LocalEndpoint.Port } finally { $l.Stop() }
+    throw 'No distinct local port available. Try again.'
 }
 function Start-Local($exe,$arguments='') {
     $name = [IO.Path]::GetFileNameWithoutExtension($exe)
@@ -40,17 +46,30 @@ function Start-Local($exe,$arguments='') {
 function Test-Child($child) {
     if($child.HasExited){throw "$($child.ServiceName) stopped unexpectedly. Check local/$($child.ServiceName).out and local/$($child.ServiceName).err."}
 }
-function Wait-Port($child,$port) {
-    for($i=0;$i -lt 100;$i++){
-        Test-Child $child
-        if([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners().Port -contains $port){
-            $pattern = "^\s*TCP\s+127\.0\.0\.1:$port\s+\S+\s+\S+\s+$($child.Id)\s*$"
-            if(netstat.exe -ano -p tcp | Select-String $pattern){return}
-            throw "Local port $port does not belong to the started service."
+function Get-ListenerOwner([int]$port) {
+    # One snapshot for address, listener and PID. The state name is localized.
+    $rows = & "$env:SystemRoot\System32\netstat.exe" -ano -p tcp
+    if($LASTEXITCODE){throw 'Cannot check local listeners with netstat.'}
+    foreach($row in $rows){
+        if($row -match "^\s*TCP\s+127\.0\.0\.1:$port\s+0\.0\.0\.0:0\s+.+?\s+(\d+)\s*$"){
+            return [int]$Matches[1]
         }
-        Start-Sleep -Milliseconds 200
     }
-    throw "Timeout waiting for local port $port"
+}
+function Wait-Port($child,[int]$port) {
+    $name = $child.ServiceName
+    $log = if($name -eq 'mariadbd'){'database.log'}else{"$name.out"}
+    Add-Content "$save\session.log" "$(Get-Date -Format s) Waiting for $name (PID $($child.Id)) on 127.0.0.1:$port"
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        Test-Child $child
+        $owner = Get-ListenerOwner $port
+        if($owner -eq $child.Id){return}
+        if($owner){throw "$name port $port is in use by PID $owner."}
+        Start-Sleep -Milliseconds 200
+    } while($timer.Elapsed.TotalSeconds -lt 60)
+    Test-Child $child
+    throw "$name did not listen on $port within 60s. See local/$log."
 }
 function Confirm-GameService($child, [int]$port) {
     # Sapphire's lobby and world both answer a keepalive without creating a
@@ -306,11 +325,11 @@ try {
         Write-Text "$save\keys.json" (@{root=Get-Secret;app=Get-Secret;secret=Get-Secret;account=Get-Secret} | ConvertTo-Json)
     }
     $keys = Get-Content "$save\keys.json" -Raw | ConvertFrom-Json
-    # Prefer the same client-facing endpoint across launches.
-    $lobbyPort=Get-Port -Preferred 54994
-    do { $port=Get-Port } while($port -eq $lobbyPort)
-    do { $apiPort=Get-Port } while($apiPort -in $port,$lobbyPort)
-    do { $zonePort=Get-Port } while($zonePort -in $port,$apiPort,$lobbyPort)
+    $lobbyPort=Get-Port 54994
+    $port=Get-Port 44990 $lobbyPort
+    $apiPort=Get-Port 44991 @($port,$lobbyPort)
+    $zonePort=Get-Port 44992 @($port,$apiPort,$lobbyPort)
+    Add-Content "$save\session.log" "$(Get-Date -Format s) Loopback ports: database=$port api=$apiPort lobby=$lobbyPort world=$zonePort"
     Write-Config
     Start-Database
     Status 'Reading characters' 20
@@ -397,9 +416,16 @@ try {
     if($world -and !$world.WaitForExit(15000)){$world.Kill(); $failed='World shutdown timed out. Check logs.'}
     foreach($child in $lobby,$api){if($child -and !$child.HasExited){$child.Kill();$child.WaitForExit()}}
     if($maria -and !$maria.HasExited){
-        try { Save-Characters } catch { Add-Content "$save\session.log" "$_" }
-        try { Invoke-Sql 'SHUTDOWN' } catch { Add-Content "$save\session.log" "$_" }
-        if(!$maria.WaitForExit(20000)){$failed='Database still running. Check local/database.log.'}
+        try {
+            if((Get-ListenerOwner $port) -eq $maria.Id){
+                try { Save-Characters } catch { Add-Content "$save\session.log" "$_" }
+                Invoke-Sql 'SHUTDOWN'
+            }
+        } catch { Add-Content "$save\session.log" "$_" }
+        if(!$maria.WaitForExit(20000)){
+            if($failed){Add-Content "$save\session.log" 'Database still running. Check local/database.log.'}
+            else{$failed='Database still running. Check local/database.log.'}
+        }
     }
     if($failed){Status $failed}else{Status 'Offline. Ready to play.'}
     $lock.Dispose()

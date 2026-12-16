@@ -11,7 +11,11 @@ Run **XIV_OFFLINE.exe** in this folder on Windows. The launcher defaults to the 
 
 While the launcher is idle no services are needed. During character selection MariaDB, the API, lobby and world listen on loopback. The world stays in memory until the game exits. Its simulation sleeps on a condition variable when the session list is empty. The network listener stays available for reentry. A dropped connection can take about 20 seconds to expire.
 
-The launcher prefers Sapphire's default lobby port, `127.0.0.1:54994`. If that port is occupied, it picks a free port and passes it to the lobby and client. Each startup check opens a short connection that appears in `local/lobby.out` and `local/server.out`. Use the probe source ports recorded in `local/session.log` to distinguish these checks from the game connection. After clicking Start, look for a second connection and `ReqCharList` in the lobby log.
+The launcher prefers ports 44990 for MariaDB, 44991 for the API, 44992 for the world and 54994 for the lobby. All four services listen on `127.0.0.1`. If a port is unavailable, the launcher tries 44995 through 45004, then asks Windows for a free port. It passes the selected lobby port to the game.
+
+If startup times out, open **System → Open folder** and check the last attempt in `session.log`. It lists the selected ports and process IDs. The launcher waits up to 60 seconds for each service to listen on its assigned port. The timeout message names the service and its log. A timeout alone does not establish that a firewall blocked a connection.
+
+Each game service check opens a short connection that appears in `local/lobby.out` or `local/server.out`. Use the probe source ports recorded in `local/session.log` to distinguish these checks from the game connection. After clicking Start, look for a second connection and `ReqCharList` in the lobby log.
 
 ## World rules
 

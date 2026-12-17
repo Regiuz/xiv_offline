@@ -57,14 +57,17 @@ Four boss FATEs rotate in each of East, South and North Shroud. Each area allows
 
 ## Gathering, crafting and gear
 
-Use these commands while alive and out of combat, outside duties and events. The server also accepts the 3.3 recipe log’s single synthesis request for supported normal-quality recipes. A gathering notebook request can show nearby resources in chat. The full synthesis minigame, quick synthesis, native harvesting window, repair and melding windows remain unsupported. Use the chat commands below for the tested workflow.
+Use these commands while alive and out of combat, outside duties and events. The server handles single and batch requests from the 3.3 recipe log for supported normal-quality recipes. The server records completed recipes per character in `local/workshop`. The client may still disable quick synthesis if its crafting log is missing a check mark. Use the batch command below in that case. The synthesis minigame, native harvesting window and melding window are unfinished. Opening the gathering notebook can show nearby resources in chat.
 
 | Command | Effect |
 | --- | --- |
 | `!gather` | With a miner or botanist tool equipped, find the nearest supported Shroud point. At the point, list items and required levels. |
 | `!gather 5380` | Collect one maple log at the Central Shroud logging point as a level 3 or higher botanist. A point recovers a minute after four successful strikes. |
 | `!recipes 2` | Browse a page of available recipes for your current crafting class. Use `!craft` for the first page. |
-| `!craft 1008` | As a carpenter, make one maple lumber from three normal-quality maple logs and one wind shard. Basic recipes through level 30 use normal-quality materials and give normal-quality results. |
+| `!craft 1008` | As a carpenter, make one maple lumber from three normal-quality maple logs and one wind shard. Basic recipes through level 50 use normal-quality materials and give normal-quality results. |
+| `!craft 1008 5` | Queue five crafts after completing the recipe once and reaching level 10 on a crafting class. Eligible recipes allow 1 to 99 crafts. Moving, changing class or running out of materials stops the batch. |
+| `!cancelcraft` | Stop a batch and keep finished items. |
+| `!repair self` | Use dark matter for eligible equipped items. The corresponding crafting class must be unlocked and within ten levels of the gear requirement. |
 | `!repair` | Quote the gil cost of repairing all equipped gear. Confirm with `!repair all`. A knockout costs one percent durability. |
 | `!meld 0 5604` | Meld materia item 5604 from your bags into a free socket in equipped slot 0 (main hand). Slots run from 0 to 12. This consumes one materia. Only guaranteed sockets are supported. |
 
@@ -123,7 +126,7 @@ For a smaller group or a solo run, select **Undersized Party**. This relaxes the
 
 During a knockout, use `!vparty raise` to accept a companion's resurrection offer. A wipe returns the party to the entrance. Leaving early grants no clear. The first clear advances the matching quest objective and awards the configured first-clear EXP and gil. Returning characters recover unlocks and clears from their quest progress.
 
-These duties use encounter timelines. The four duties after Ifrit have initial boss routes with simplified mechanics. The three new dungeons currently reuse the early equipment tables. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings, mechanics and test coverage.
+These duties use encounter timelines. The routes after Ifrit include timed objectives, rescue targets and boss reinforcements. Some mechanics and timings are approximate. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings, mechanics and test coverage.
 
 ### Dungeon treasure
 
@@ -131,7 +134,7 @@ Defeat the encounter, approach the treasure coffer and interact with it. Opening
 
 **Leaving a roll unanswered differs from passing.** Explicit Need and Greed rolls take priority. At expiry, if all companions pass, the remaining eligible player receives the item. Passing explicitly removes that chance. A full inventory or an already-owned unique item can prevent receipt. Resolve your rolls before leaving the duty.
 
-The six dungeons from Sastasha through Brayflox use 21 encounter rewards. Their route files bind each reward to a treasure layout in the installed 3.3 client. The loot tables are unchanged. Where the map has two adjacent coffer positions and the route has one reward, only one coffer appears. Side coffers without a configured reward remain inactive.
+The six dungeons from Sastasha through Brayflox use 21 encounter rewards. Their route files bind each reward to a treasure layout in the installed 3.3 client. Each coffer uses the equipment list for its encounter. The underlying sources span multiple patches. The server retains one equal-weight roll per coffer, and exact 3.3 probabilities remain unverified. Where the map has two adjacent coffer positions and the route has one reward, only one coffer appears. Side coffers without a configured reward remain inactive.
 
 | Command | Result |
 | --- | --- |
@@ -162,6 +165,8 @@ Select a companion and open **Tactics**. New companions start with editable gamb
 | Tank | Guard the leader below 60% HP when ready, otherwise attack the party target with enmity combos and auto-attacks. |
 | Damage | Auto-attack an enemy below 25% HP first. Otherwise guard the leader below 35% HP when ready, then auto-attack the party target. |
 | Healer | Heal the party member with the lowest HP percentage below 70%, including between fights. Otherwise attack during combat. |
+
+Gambits can check the companion's MP, a dispellable debuff on the companion, enemy casting, three or more engaged enemies, or a priority duty target. Melee companions use the next skill's flank or rear bonus when choosing reachable positions. Avoiding an incoming attack takes priority.
 
 The first matching usable gambit wins. **Outside of combat** allows that row to run between fights as well as during combat. Unchecked rows and the role's fallback behavior only run during combat. Companions share your combat state while following. Attacks require a living enemy already engaged with you. Heals and guards work without an enemy target. Companions waiting in town or outside a private area do not act.
 

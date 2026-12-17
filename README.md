@@ -122,7 +122,9 @@ These duties use encounter timelines. The four duties after Ifrit have initial b
 
 ### Dungeon treasure
 
-The server announces treasure in chat after a qualifying encounter. Use `!loot list` to see the next item and the number waiting. Roll before leaving the instance. The offline implementation uses chat commands for the roll.
+After a qualifying encounter, open the client's Loot window and choose **Need**, **Greed** or **Pass** on any pending item. You can also use `!loot list` to check the first item and the number waiting. The chat commands below act on that first item. Both interfaces share one roll per item.
+
+Roll before leaving the instance. Treasure still comes from the existing encounter tables. Physical coffers and automatic awards when the timer expires are not implemented.
 
 | Command | Result |
 | --- | --- |

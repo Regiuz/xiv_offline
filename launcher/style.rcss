@@ -40,7 +40,9 @@ option[disabled] { color:#819bb0; cursor:default; }
 .heading { font-family:Georgia; color:#eef5fc; font-size:31px; margin-bottom:13px; }
 .row { height:60px; line-height:60px; border-top:1px #9fb3d134; }
 .row button { float:right; width:231px; line-height:21px; margin-top:10px; white-space:nowrap; overflow:hidden; }
-#client { display:block; text-align:left; margin:16px 0px 20px; width:566px; white-space:nowrap; overflow:hidden; }
+#options .row { height:46px; line-height:46px; }
+#options .row select { margin-top:4px; }
+#client { display:block; text-align:left; margin:9px 0px 13px; width:566px; white-space:nowrap; overflow:hidden; }
 #rulespage { top:84px; left:40px; width:946px; height:438px; padding:21px 26px; }
 #whenrules { position:absolute; right:26px; top:33px; color:#c2d4e5; font-size:15px; }
 #presets { position:absolute; top:78px; left:26px; width:946px; line-height:39px; }

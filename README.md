@@ -17,6 +17,14 @@ If startup times out, open **System → Open folder** and check the last attempt
 
 Each game service check opens a short connection that appears in `local/lobby.out` or `local/server.out`. Use the probe source ports recorded in `local/session.log` to distinguish these checks from the game connection. After clicking Start, look for a second connection and `ReqCharList` in the lobby log.
 
+## Living world
+
+In **Options**, choose **Town and field population** for the next launch. Quiet disables visitors. Light, Lively and Busy allow up to three, five and seven adventurers nearby. Lively is the default. **Adventurer greetings** enables occasional emotes and local Say messages. It starts off.
+
+Visitors walk between townspeople and take breaks. Outside town they travel in small patrols. They need a working navigation mesh and stay out of private areas and duties. They use no party slots and cannot claim enemies, take loot or keep the server awake. They have no accounts or independent combat AI.
+
+Each adventurer gains a level after 12 completed field routes. Progress is saved by character and roster slot in `local/party/<character ID>.journeys`. The [adventurer roster](server/Sapphire/data/xiv_offline/adventurers.json) sets names, races, jobs, starting levels and greetings. Keep slot numbers stable when editing the roster.
+
 ## World rules
 
 Use the minus and plus buttons or the up and down arrow keys to change a multiplier by 0.25×. Type an exact value from 0 to 20 with up to two decimals, such as `1.25` or `1,25`. Press Enter or leave the field to save. Escape cancels the edit. The launcher carries older XP settings over to all four sources.
@@ -53,6 +61,12 @@ In cities, companions wait at the district's main aetheryte plaza. Districts wit
 Every companion called when you receive quest EXP earns the same amount, even while waiting outside. Dismissed and reserve companions earn nothing. For enemy kills, living companions must be following you in the same territory within 30 units. Healers and guards qualify even when the fight ends before their first action. Exploration and hunting log bonuses stay with the player.
 
 Companions use the first clan and a preset appearance for each race. Sapphire calculates stats from clan, job, effective level and equipped items. Monsters engaged with you can target companions, hit them with area attacks and knock them out. Damage and healing generate enmity through Sapphire's player combat system. Duty eligibility and completion depend on Sapphire content.
+
+### Gridania through Ifrit
+
+After clearing Copperbell Mines, return to Ul'dah for the solo battle in **Into a Copper Hell**. Continue through the Scions and Camp Drybone quests. During **Lord of the Inferno**, interact with the destination and protect the Flame Sergeant through the ambush. If you fail, the quest remains at the battle step.
+
+Speak to the captive Flame Sergeant after the battle to unlock **The Bowl of Embers**. A clear that advances the quest sends you back to Eastern Thanalan when you leave. Speak to Thancred, then return to the Waking Sands. Later clears use your normal return location.
 
 ### Duty Finder
 

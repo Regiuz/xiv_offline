@@ -39,6 +39,8 @@
 <div class="row">Graphics<select id="dx"></select></div>
 <div class="row">Language<select id="language"></select></div>
 <div class="row">Skip opening<select id="opening"></select></div>
+<div class="row">Town and field population<select id="population"></select></div>
+<div class="row">Adventurer greetings<select id="greetings"></select></div>
 <div class="copy">Settings save automatically for the next launch.</div>
 </div>
 <div id="systempage" class="panel">

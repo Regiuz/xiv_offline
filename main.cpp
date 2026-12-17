@@ -111,10 +111,10 @@ struct Launcher : Rml::EventListener {
     fs::path characterList="local/characters.tsv";
     int loadingPercent=-1;
     string lastStatus;
-    map<string,string> cfg{{"client","F:\\client3.3"},{"dx","11"},{"language","1"},{"opening","true"},{"partyxp","match"}};
+    map<string,string> cfg{{"client","F:\\client3.3"},{"dx","11"},{"language","1"},{"opening","true"},{"population","5"},{"greetings","false"},{"partyxp","match"}};
     int currentPage=0;
     const array<string,5> pages{"home","rules","party","settings","system"};
-    map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"opening",{"true","false"}}};
+    map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"population",{"0","3","5","7"}},{"greetings",{"true","false"}},{"opening",{"true","false"}}};
     vector<pair<string,string>> characters;
     size_t selected=0;
     OfflineRoster::Lineup slots{};
@@ -145,7 +145,8 @@ struct Launcher : Rml::EventListener {
                 string title;
                 if(id=="dx")title="DirectX "+value;
                 else if(id=="language")title=languages[stoi(value)];
-                else if(id=="opening")title=value=="true"?"Yes":"No";
+                else if(id=="opening"||id=="greetings")title=value=="true"?"Yes":"No";
+                else if(id=="population")title=value=="0"?"Quiet":value=="3"?"Light (3 adventurers)":value=="5"?"Lively (5 adventurers)":"Busy (7 adventurers)";
                 combo(id)->Add(title,value);
             }
         }
@@ -1016,6 +1017,12 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             if(!app.combo("language")->IsSelectBoxVisible() || app.cfg["language"]!="3")return 20;
             key(Rml::Input::KI_ESCAPE);
             if(app.combo("language")->IsSelectBoxVisible() || app.cfg["language"]!="2")return 21;
+            app.combo("population")->Click();
+            app.combo("population")->GetOption(3)->Click();
+            if(app.cfg["population"]!="7")return 30;
+            app.combo("greetings")->Click();
+            app.combo("greetings")->GetOption(0)->Click();
+            if(app.cfg["greetings"]!="true")return 31;
             app.page("home");
             app.displayStatus("Loading zones and navigation",80);
         }

@@ -187,7 +187,7 @@ function Get-LastOfflineProfile($profiles) {
 }
 $ruleLimits = @{questxp=2000;killxp=2000;mapxp=2000;logxp=2000;craftxp=2000;gatherxp=2000;questgil=2000;killgil=9999;lootrolls=10}
 function Read-Settings {
-    $s = @{client='F:\client3.3';dx='11';xp='100';partyxp='match';language='1';opening='true'}
+    $s = @{client='F:\client3.3';dx='11';xp='100';partyxp='match';language='1';opening='true';population='5';greetings='false'}
     foreach($key in $ruleLimits.Keys){$s[$key]=$null}
     if(Test-Path "$save\settings.txt"){
         foreach($line in [IO.File]::ReadAllLines("$save\settings.txt")){
@@ -196,6 +196,7 @@ function Read-Settings {
         }
     }
     if($s.dx -notin '9','11' -or $s.language -notmatch '^[0-3]$' -or $s.opening -notin 'true','false'){throw 'Invalid launcher settings'}
+    if($s.population -notin '0','3','5','7' -or $s.greetings -notin 'true','false'){throw 'Invalid living world settings'}
     foreach($key in $ruleLimits.Keys){
         if($null -eq $s[$key]){
             $s[$key] = switch($key){
@@ -358,6 +359,8 @@ try {
             [Environment]::SetEnvironmentVariable("XIV_OFFLINE_$($key.ToUpperInvariant())",$settings[$key])
         }
         $env:XIV_OFFLINE_PARTY_XP=$settings.partyxp
+        $env:XIV_OFFLINE_POPULATION=$settings.population
+        $env:XIV_OFFLINE_GREETINGS=$settings.greetings
         # Sapphire's lobby still opens the wake event on character selection.
         # The world will already be initialized and its ready event signaled.
         foreach($name in 'wake','ready','stop','active'){

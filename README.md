@@ -77,7 +77,9 @@ All six 3.3 races and eight starting combat classes are available immediately. C
 
 Select an existing member to edit their name, race or job and click **Save changes**. **To reserve** and **Rejoin party** save the current edits and change whether the companion joins you. Original three-slot lineups load automatically. Renaming a companion, changing race and sending them to reserve all preserve progress.
 
-The server checks class levels and available soul crystals, and accepts the current equipped combat job. New slot and job combinations begin at level 1. **Job levels** shows saved progress for available jobs. Progress saves per character, companion slot and job after each award.
+The server checks class levels and available soul crystals, and accepts the current equipped combat job. New slot and job combinations begin at level 1. Progress saves per character, companion slot and job after each award. **Job levels** shows saved progress for available jobs. Select a row to preview that job and click **Save changes** to apply it.
+
+Blue icons indicate tanks, green icons indicate healers and rose icons indicate DPS. The job picker shows the default role for each job. The roster, gear view and lineups reflect any role overrides you set in **Tactics**. The roster counts active, unlocked companions and excludes your player character.
 
 Companions above your current job level sync down to match it. Their stats and combat actions use the synced level. They keep earning EXP toward their saved job level, even while synced. As you level up or switch jobs, each companion recovers up to their earned level. Use `!vparty list` to see both levels while synced.
 

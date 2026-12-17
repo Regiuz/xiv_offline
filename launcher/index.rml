@@ -61,9 +61,9 @@
 <div class="heading">Adventuring party</div><button id="refresh">Refresh characters</button>
 <div id="empty">Create a character in the game, then select Refresh characters. You can leave the game running.</div>
 <div id="editor">
-<select id="owner"></select>
+<span id="ownerlabel" class="label">CHARACTER</span><select id="owner"></select>
 <div id="members">
-<div class="label" id="count"></div>
+<div id="composition"></div><div class="label" id="count"></div>
 <button id="slot0"></button><button id="slot1"></button><button id="slot2"></button>
 <button id="slot3"></button><button id="slot4"></button><button id="slot5"></button><button id="slot6"></button>
 </div>
@@ -71,15 +71,16 @@
 <div id="creator">
 <div id="tabs"><button id="profile">Profile</button><button id="tactics">Tactics</button><button id="levels">Job levels</button><button id="gear">Gear</button><button id="lineups">Lineups</button></div>
 <div id="lineupspane">
-<div class="pickrow label"><span>Companions</span><span id="lightcount"></span><span id="fullcount"></span></div>
-<div class="pickrow"><span id="pickname0"></span><button id="light0"></button><button id="full0"></button></div>
-<div class="pickrow"><span id="pickname1"></span><button id="light1"></button><button id="full1"></button></div>
-<div class="pickrow"><span id="pickname2"></span><button id="light2"></button><button id="full2"></button></div>
-<div class="pickrow"><span id="pickname3"></span><button id="light3"></button><button id="full3"></button></div>
-<div class="pickrow"><span id="pickname4"></span><button id="light4"></button><button id="full4"></button></div>
-<div class="pickrow"><span id="pickname5"></span><button id="light5"></button><button id="full5"></button></div>
-<div class="pickrow"><span id="pickname6"></span><button id="light6"></button><button id="full6"></button></div>
-<div class="hint">Duty Finder prefers selected companions you have called, then fills missing roles. Leave a column empty for automatic selection.</div>
+<div id="lineuptitle">Preferred lineups</div>
+<div class="pickrow pickhead"><span class="pickinfo">Companion</span><span id="lightcount"></span><span id="fullcount"></span></div>
+<div class="pickrow"><span class="pickinfo" id="pickname0"></span><button id="light0"></button><button id="full0"></button></div>
+<div class="pickrow"><span class="pickinfo" id="pickname1"></span><button id="light1"></button><button id="full1"></button></div>
+<div class="pickrow"><span class="pickinfo" id="pickname2"></span><button id="light2"></button><button id="full2"></button></div>
+<div class="pickrow"><span class="pickinfo" id="pickname3"></span><button id="light3"></button><button id="full3"></button></div>
+<div class="pickrow"><span class="pickinfo" id="pickname4"></span><button id="light4"></button><button id="full4"></button></div>
+<div class="pickrow"><span class="pickinfo" id="pickname5"></span><button id="light5"></button><button id="full5"></button></div>
+<div class="pickrow"><span class="pickinfo" id="pickname6"></span><button id="light6"></button><button id="full6"></button></div>
+<div class="hint">Click to add or remove. Choices save immediately. Leave a column empty for automatic duty selection.<br/>In chat &nbsp; / &nbsp; !vparty call light &nbsp; &nbsp; !vparty call full</div>
 </div>
 <div id="gearpane">
 <div id="gearidentity"></div><div id="gearnotice" class="hint"></div>
@@ -95,8 +96,8 @@
 <div class="label" id="caption"></div>
 <div class="field">Name<input id="companion" type="text" maxlength="20"/></div>
 <div class="field">Race<select id="race"></select></div>
-<div class="field">Job<select id="job"></select></div>
-<div id="progress"></div>
+<div class="field">Class / job<select id="job"></select></div>
+<div id="progress"></div><div id="profilehint" class="hint"></div>
 </div>
 <div id="tacticspane">
 <div id="traits"><div>Role<select id="role"></select></div><div>Follow spacing<select id="spacing"></select></div><div>Target range<select id="targetrange"></select></div></div>
@@ -107,7 +108,7 @@
 <div class="rule">3<select id="when2"></select><select id="then2"></select><input id="outside2" type="checkbox"/><span id="tick2"></span></div>
 <div class="hint">First usable gambit wins. Checked rows can also run between fights.</div>
 </div>
-<div id="levelspane"><div class="label">EXPERIENCE BY JOB</div><div id="joblist"></div></div>
+<div id="levelspane"><div id="leveltitle"></div><div id="joblist"></div></div>
 <div id="actions"><button id="commit" class="primary"></button><button id="reserve"></button></div>
 </div>
 </div>

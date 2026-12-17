@@ -21,9 +21,11 @@ Each game service check opens a short connection that appears in `local/lobby.ou
 
 In **Options**, choose **Town and field population** for the next launch. Quiet disables visitors. Light, Lively and Busy allow up to three, five and seven adventurers nearby. Lively is the default. **Adventurer greetings** enables occasional emotes and local Say messages. It starts off.
 
-Visitors walk between townspeople and take breaks. Outside town they travel in small patrols. They need a working navigation mesh and stay out of private areas and duties. They use no party slots and cannot claim enemies, take loot or keep the server awake. They have no accounts or independent combat AI.
+Visitors travel between NPCs, pause at shops and follow local quest routes from the installed client data. They can accept a task, visit NPCs, inspect marked objects, hunt and report back. This is a local simulation with a separate journal for each visitor. It skips unsupported objectives, cutscenes, cross-zone quest chains and duties. Visitors need a working navigation mesh and stay out of private areas.
 
-Each adventurer gains a level after 12 completed field routes. Progress is saved by character and roster slot in `local/party/<character ID>.journeys`. The [adventurer roster](server/Sapphire/data/xiv_offline/adventurers.json) sets names, races, jobs, starting levels and greetings. Keep slot numbers stable when editing the roster.
+Field adventurers use Sapphire's combat actions against nearby unclaimed monsters. They leave your target, FATEs and private encounters alone. Their kills affect the local monster population, but do not grant you quest credit, EXP or loot. Visitors never occupy party slots or keep the server awake.
+
+The [adventurer roster](server/Sapphire/data/xiv_offline/adventurers.json) contains 64 identities. Visitors rotate as they travel away. Selection favors adventurers suited to nearby enemies and avoids recent arrivals. Each adventurer gains a level after 12 completed quests or independent hunts. Progress, completed quests and recent visitors are saved by character in `local/party/<character ID>.journeys`. Keep roster slot numbers stable when editing profiles.
 
 ## World rules
 

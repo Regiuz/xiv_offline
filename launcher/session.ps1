@@ -196,9 +196,13 @@ function Get-LastOfflineProfile($profiles) {
     }
     return $highest
 }
-$ruleLimits = @{questxp=2000;killxp=2000;mapxp=2000;logxp=2000;craftxp=2000;gatherxp=2000;questgil=2000;killgil=9999;lootrolls=10}
+$ruleLimits = @{questxp=2000;killxp=2000;mapxp=2000;logxp=2000;craftxp=2000;gatherxp=2000;questgil=2000;killgil=9999;lootrolls=10
+                fatexp=2000;fategil=2000;fateseals=2000;levexp=2000;levegil=2000;towncount=7;fieldcount=7}
+$visitorFlags = @('greetings','visitorquests','visitorduties','visitorcombat','visitorpairs','visitorfates','visitorgrowth')
 function Read-Settings {
-    $s = @{client='F:\client3.3';dx='11';xp='100';partyxp='match';language='1';opening='true';population='5';greetings='false'}
+    $s = @{client='F:\client3.3';dx='11';xp='100';partyxp='match';language='1';opening='true';population='5';greetseconds='90'}
+    foreach($key in $visitorFlags){$s[$key]='true'}
+    $s.greetings='false'
     foreach($key in $ruleLimits.Keys){$s[$key]=$null}
     if(Test-Path "$save\settings.txt"){
         foreach($line in [IO.File]::ReadAllLines("$save\settings.txt")){
@@ -207,7 +211,18 @@ function Read-Settings {
         }
     }
     if($s.dx -notin '9','11' -or $s.language -notmatch '^[0-3]$' -or $s.opening -notin 'true','false'){throw 'Invalid launcher settings'}
-    if($s.population -notin '0','3','5','7' -or $s.greetings -notin 'true','false'){throw 'Invalid living world settings'}
+    foreach($key in $visitorFlags){
+        if($s[$key] -cnotin 'true','false'){throw "Invalid visitor setting $key"}
+    }
+    if($s.greetseconds -notin '30','90','180','300'){throw 'Invalid greeting interval'}
+    # Preserve the old shared population and quest rates when upgrading.
+    foreach($key in 'towncount','fieldcount'){
+        if($null -eq $s[$key]){$s[$key]=$s.population}
+    }
+    if($null -eq $s.questxp){$s.questxp=$s.xp}
+    if($null -eq $s.questgil){$s.questgil='100'}
+    if($null -eq $s.levexp){$s.levexp=$s.questxp}
+    if($null -eq $s.levegil){$s.levegil=$s.questgil}
     foreach($key in $ruleLimits.Keys){
         if($null -eq $s[$key]){
             $s[$key] = switch($key){
@@ -379,8 +394,10 @@ try {
             [Environment]::SetEnvironmentVariable("XIV_OFFLINE_$($key.ToUpperInvariant())",$settings[$key])
         }
         $env:XIV_OFFLINE_PARTY_XP=$settings.partyxp
-        $env:XIV_OFFLINE_POPULATION=$settings.population
-        $env:XIV_OFFLINE_GREETINGS=$settings.greetings
+        foreach($key in $visitorFlags){
+            [Environment]::SetEnvironmentVariable("XIV_OFFLINE_$($key.ToUpperInvariant())",$settings[$key])
+        }
+        $env:XIV_OFFLINE_GREETSECONDS=$settings.greetseconds
         # Sapphire's lobby still opens the wake event on character selection.
         # The world will already be initialized and its ready event signaled.
         foreach($name in 'wake','ready','stop','active'){

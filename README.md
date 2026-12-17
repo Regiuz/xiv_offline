@@ -19,28 +19,31 @@ Each game service check opens a short connection that appears in `local/lobby.ou
 
 ## Living world
 
-In **Options**, choose **Town and field population** for the next launch. Quiet disables visitors. Light, Lively and Busy allow up to three, five and seven adventurers nearby. Lively is the default. **Adventurer greetings** enables occasional emotes and local Say messages. It starts off.
+Open **Rules ? Living world** or follow **Living world rules** from Options. Choose a population preset or enter separate town and field limits from 0 to 7. Both start at 5. Zero turns visitors off in that kind of area. Existing installations inherit the previous population setting in both areas.
+
+**Greetings** enables occasional waves and local Say messages. It starts off. The minimum interval applies across nearby visitors in the area. **Quest routes** and **Duty entrance trips** control whether visitors take local quests and meet at dungeon entrances. **Level progression** can pause future gains without changing earned levels.
 
 Visitors travel between NPCs, pause at shops and follow local quest routes from the installed client data. They can accept a task, visit NPCs, inspect marked objects, hunt and report back. This is a local simulation with a separate journal for each visitor. It skips unsupported objectives, cutscenes, cross-zone quest chains and duties. Visitors need a working navigation mesh and stay out of private areas.
 
-Field adventurers use Sapphire's combat actions against nearby unclaimed monsters. A hunter facing an equal or higher-level enemy can recruit a nearby traveller. Both can earn progress for participating. They leave your target, FATEs and private encounters alone. Their kills affect the local monster population, but do not grant you quest credit, EXP or loot. Visitors never occupy party slots or keep the server awake.
+Field adventurers use Sapphire's combat actions against nearby unclaimed monsters. A hunter facing an equal or higher-level enemy can recruit a nearby traveller. Both can earn progress for participating. They leave your target and private encounters alone. **Join FATEs** lets them assist in events you are participating in. **Hunt in pairs** controls recruitment. Turning off **Fight monsters** disables both behaviours and skips quests with combat objectives. Other errands remain available. Their kills affect the local monster population, but do not grant you quest credit, EXP or loot. Visitors never occupy party slots or keep the server awake.
 
 The [adventurer roster](server/Sapphire/data/xiv_offline/adventurers.json) contains 64 identities. Visitors rotate as they travel away. Selection favors adventurers suited to nearby enemies and avoids recent arrivals. Each adventurer gains a level after 12 completed quests or independent hunts. Progress, completed quests and recent visitors are saved by character in `local/party/<character ID>.journeys`. Keep roster slot numbers stable when editing profiles.
 
 ## World rules
 
-Use the minus and plus buttons or the up and down arrow keys to change a multiplier by 0.25×. Type an exact value from 0 to 20 with up to two decimals, such as `1.25` or `1,25`. Press Enter or leave the field to save. Escape cancels the edit. The launcher carries older XP settings over to all four sources.
+Use the minus and plus buttons or the up and down arrow keys to change a multiplier by 0.25×. Type an exact value from 0 to 20 with up to two decimals, such as `1.25` or `1,25`. Press Enter or leave the field to save. Escape cancels the edit. When upgrading, battle leves inherit your previous quest EXP and gil rates. FATE rewards start at 1?.
 
 | Rule | Effect |
 |---|---|
-| Experience | Set independent rates for quest rewards, monster kills, map discovery and completion, and hunting log entries and ranks. |
+| Experience | Set independent rates for quest rewards, monster kills, map discovery and completion, hunting log entries and ranks, FATEs and repeatable battle leves. |
 | Gathering / Crafting | These rates apply to successful `!gather` and `!craft` actions. Fishing is not supported yet. Quests, kills, exploration and the hunting log use their own rates regardless of the active job. |
 | Companion kill EXP | Match the player's kill rate or enter an independent multiplier. Called companions still share the player's final quest EXP. |
-| Quest gil | Multiply the original gil reward. Quests without a gil reward still give zero. |
+| Quest gil and battle leve gil | Scale each source separately. Quests without a gil reward still give zero. |
+| FATE gil and seals | Scale the gil and company seals earned for your participation rank. Seals still require Grand Company membership. Eligible companions share the scaled FATE EXP. |
 | Gil per kill | Add 0–9,999 gil per credited monster kill. The default is zero. |
 | Loot rolls per kill | Roll the monster's matching Sapphire loot table 0–10 times per kill. The default is one. Monsters without a matching table drop no items. Dungeon treasure rolls separately. |
 
-**Era default**, **Relaxed** and **Fast** set the four active EXP sources to 1×, 2× and 5× respectively and link companion kills to the player. **Reset all rules** also restores gathering, crafting, gil and loot defaults. Rewards round down to whole numbers. A zero rate disables the corresponding reward.
+**Era default**, **Relaxed** and **Fast** set the six rates in the Experience column to 1×, 2× and 5× respectively and link companion kills to the player. **Reset all rules** also restores gathering, crafting, currency, loot and Living world defaults. Rewards round down to whole numbers. A zero rate disables the corresponding reward.
 
 ## Shroud progression
 

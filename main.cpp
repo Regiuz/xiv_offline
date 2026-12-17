@@ -68,6 +68,7 @@ struct Rate {
     string key,title,group;
     int initial=100,limit=2000,step=25;
     bool multiplier() const {return step==25;}
+    bool presetExp() const {return group=="sourcerows";}
     string format(int value) const {
         if(!multiplier())return to_string(value);
         auto result=to_string(value/100);
@@ -99,9 +100,17 @@ struct Rate {
 static const vector<Rate> rates{
     {"questxp","Quests","sourcerows"},{"killxp","Monster kills","sourcerows"},
     {"mapxp","Exploration","sourcerows"},{"logxp","Hunting log","sourcerows"},
+    {"fatexp","FATEs","sourcerows"},{"levexp","Battle leves","sourcerows"},
     {"gatherxp","Gathering EXP","jobrows"},{"craftxp","Crafting EXP","jobrows"},
     {"questgil","Quest gil","rewardrows"},{"killgil","Gil per kill","rewardrows",0,9999,1},
-    {"lootrolls","Loot rolls per kill","rewardrows",1,10,1},{"partyxp","Companion kill EXP","partyrows"}
+    {"lootrolls","Loot rolls per kill","rewardrows",1,10,1},{"levegil","Battle leve gil","rewardrows"},
+    {"fategil","FATE gil","rewardrows"},{"fateseals","FATE seals","rewardrows"},
+    {"partyxp","Kill EXP","partyrows"},{"towncount","In towns","visitorrows",5,7,1},
+    {"fieldcount","In the field","visitorrows",5,7,1}
+};
+static const map<string,string> visitorDefaults{
+    {"greetings","false"},{"greetseconds","90"},{"visitorquests","true"},{"visitorduties","true"},
+    {"visitorcombat","true"},{"visitorpairs","true"},{"visitorfates","true"},{"visitorgrowth","true"}
 };
 struct Launcher : Rml::EventListener {
     Rml::ElementDocument* doc;
@@ -112,10 +121,12 @@ struct Launcher : Rml::EventListener {
     fs::path characterList="local/characters.tsv";
     int loadingPercent=-1;
     string lastStatus;
-    map<string,string> cfg{{"client","F:\\client3.3"},{"dx","11"},{"language","1"},{"opening","true"},{"population","5"},{"greetings","false"},{"partyxp","match"}};
+    map<string,string> cfg{{"client","F:\\client3.3"},{"dx","11"},{"language","1"},{"opening","true"},{"partyxp","match"}};
     int currentPage=0;
     const array<string,5> pages{"home","rules","party","settings","system"};
-    map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"population",{"0","3","5","7"}},{"greetings",{"true","false"}},{"opening",{"true","false"}}};
+    map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"opening",{"true","false"}},
+                                       {"greetseconds",{"30","90","180","300"}}};
+    bool livingPage=false;
     struct Character {
         string id,name;
         int gmRank=-1; // Older snapshots only contain ID and name.
@@ -154,8 +165,9 @@ struct Launcher : Rml::EventListener {
                 string title;
                 if(id=="dx")title="DirectX "+value;
                 else if(id=="language")title=languages[stoi(value)];
-                else if(id=="opening"||id=="greetings")title=value=="true"?"Yes":"No";
-                else if(id=="population")title=value=="0"?"Quiet":value=="3"?"Light (3 adventurers)":value=="5"?"Lively (5 adventurers)":"Busy (7 adventurers)";
+                else if(id=="opening")title=value=="true"?"Yes":"No";
+                else if(id=="greetseconds")title=value+" sec";
+                else title=value=="true"?"On":"Off";
                 combo(id)->Add(title,value);
             }
         }
@@ -220,7 +232,12 @@ struct Launcher : Rml::EventListener {
         int old=load("xp",100,2000);
         map<string,string> groups;
         for(const auto& r:rates){
-            int fallback=r.group=="sourcerows"?old:r.key=="partyxp"?-1:r.initial;
+            int fallback=r.initial;
+            if(r.key=="levexp")fallback=load("questxp",old,2000);
+            else if(r.key=="levegil")fallback=load("questgil",100,2000);
+            else if(r.presetExp()&&r.key!="fatexp")fallback=old;
+            else if(r.key=="partyxp")fallback=-1;
+            else if(r.group=="visitorrows")fallback=load("population",r.initial,r.limit);
             int value=load(r.key,fallback,r.limit);
             cfg[r.key]=value<0?"match":to_string(value);
             groups[r.group]+="<div class='rate'>"+Rml::StringUtilities::EncodeRml(r.title)+
@@ -241,7 +258,34 @@ struct Launcher : Rml::EventListener {
     }
     void rateHint(const string& error={}){
         el("ratehint")->SetClass("error",!error.empty());
-        label("ratehint",error.empty()?"Type a value or use − and +. Multipliers accept 0 to 20× in hundredths. Zero disables that reward.":error);
+        if(!error.empty())label("ratehint",error);
+        else if(worker)label("ratehint","Close the game to change world rules.");
+        else label("ratehint",livingPage?"Only affects simulated adventurers outside your party. Changes apply on your next launch.":
+            "Type a value or use the buttons. Multipliers accept 0 to 20 in hundredths. Zero disables that reward.");
+    }
+    void rulePage(bool living){
+        livingPage=living;
+        show("livingpane",living);
+        show("rewardpane",!living);
+        el("livingtab")->SetClass("chosen",living);
+        el("rewardtab")->SetClass("chosen",!living);
+        rateHint();
+    }
+    void renderVisitors(){
+        for(auto n:{0,3,5,7}){
+            const auto v=to_string(n);
+            el("crowd-"+v)->SetClass("chosen",cfg.at("towncount")==v&&cfg.at("fieldcount")==v);
+        }
+        bool quiet=cfg.at("towncount")=="0"&&cfg.at("fieldcount")=="0";
+        bool fields=cfg.at("fieldcount")!="0";
+        for(const auto& [key,initial]:visitorDefaults){
+            bool inactive=worker||quiet;
+            if(key=="visitorcombat")inactive|=!fields;
+            if(key=="visitorpairs"||key=="visitorfates")inactive|=!fields||cfg.at("visitorcombat")!="true";
+            if(key=="visitorpairs")inactive|=cfg.at("fieldcount")=="1";
+            if(key=="greetseconds")inactive|=cfg.at("greetings")!="true";
+            combo(key)->SetDisabled(inactive);
+        }
     }
     void renderRates(){
         bool uniform=true,matched=cfg["partyxp"]=="match";
@@ -255,8 +299,9 @@ struct Launcher : Rml::EventListener {
             };
             disable("less-",n==0);
             disable("more-",n==r.limit);
-            if(r.group=="sourcerows"&&cfg[r.key]!=cfg["killxp"])uniform=false;
+            if(r.presetExp()&&cfg[r.key]!=cfg["killxp"])uniform=false;
         }
+        renderVisitors();
         el("matchkills")->SetClass("chosen",matched);
         label("matchkills",matched?"Matching player":"Match player");
         el("classic")->SetClass("chosen",uniform&&matched&&cfg["killxp"]=="100");
@@ -835,8 +880,8 @@ struct Launcher : Rml::EventListener {
     }
     void setSessionControls(){
         renderAccess(true);
-        renderRates();
         for(const auto& [id,values]:choices)combo(id)->SetDisabled(worker!=nullptr);
+        renderRates();
         label("play",!worker?"P L A Y":refreshing?"Refreshing":"In session");
     }
     void reconnect(){
@@ -969,6 +1014,11 @@ struct Launcher : Rml::EventListener {
             if(id=="logs"){ShellExecuteW(nullptr,L"open",L"local",nullptr,nullptr,SW_SHOW);return;}
             if(id=="console"){showConsole();return;}
             if(find(pages.begin(),pages.end(),id)!=pages.end()){page(id);return;}
+            if(id=="livingtab"||id=="rewardtab"||id=="worldoptions"){
+                if(id=="worldoptions")page("rules");
+                rulePage(id!="rewardtab");
+                return;
+            }
             if(id=="profile"||id=="tactics"||id=="levels"||id=="gear"||id=="lineups"){tab(id);return;}
             if(id.starts_with("worn-")||id.starts_with("bag-")||id=="bagfilter"||id=="wear"||id=="freepiece"||id=="freejob"){
                 gearEvent(id);return;
@@ -1015,13 +1065,17 @@ struct Launcher : Rml::EventListener {
                 return;
             }
             if(id=="play"){launch(false);return;}
-            if(id=="matchkills"){
+            if(id.starts_with("crowd-")){
+                cfg["towncount"]=cfg["fieldcount"]=id.substr(6);
+                save();
+            }else if(id=="matchkills"){
                 cfg["partyxp"]=cfg["partyxp"]=="match"?cfg["killxp"]:"match";save();
             }else if(id=="classic"||id=="relaxed"||id=="fast"||id=="resetrules"){
                 for(const auto& r:rates){
-                    if(r.group=="sourcerows")cfg[r.key]=id=="relaxed"?"200":id=="fast"?"500":"100";
+                    if(r.presetExp())cfg[r.key]=id=="relaxed"?"200":id=="fast"?"500":"100";
                     else if(id=="resetrules")cfg[r.key]=to_string(r.initial);
                 }
+                if(id=="resetrules")for(const auto& [key,initial]:visitorDefaults)cfg[key]=initial;
                 cfg["partyxp"]="match";save();
             }else if(id=="client"){
                 auto path=pickFolder();if(!path.empty()){cfg[id]=path;save();}
@@ -1030,6 +1084,10 @@ struct Launcher : Rml::EventListener {
     }
     void init(Rml::ElementDocument* d){
         doc=d;fs::create_directories("local/party");
+        for(const auto& [key,initial]:visitorDefaults){
+            cfg[key]=initial;
+            if(!choices.count(key))choices[key]={"true","false"};
+        }
         map<string,string> stored;
         ifstream settings(settingsPath);string line;
         while(getline(settings,line)){
@@ -1043,13 +1101,14 @@ struct Launcher : Rml::EventListener {
         el("defaults")->AddEventListener(Rml::EventId::Click,this);
         for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
         for(string id:{"home","settings","party","play","client","logs","refresh","commit","reserve","rules",
+                       "livingtab","rewardtab","worldoptions","crowd-0","crowd-3","crowd-5","crowd-7",
                        "system","console","gmrefresh","gmapply","classic","relaxed","fast","matchkills","resetrules","profile","tactics","levels",
                        "gear","lineups","bagfilter","wear","freepiece","freejob"})
             el(id)->AddEventListener(Rml::EventId::Click,this);
         for(size_t i=0;i<slots.size();++i)
             for(string prefix:{"slot","light","full"})
                 el(prefix+to_string(i))->AddEventListener(Rml::EventId::Click,this);
-        page("home");tab("profile");renderSettings();refresh();doc->Show();
+        page("home");tab("profile");rulePage(false);renderSettings();refresh();doc->Show();
         Rml::ElementList selects;
         doc->GetElementsByTagName(selects,"select");
         for(auto element:selects){
@@ -1225,7 +1284,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.combo("when0")->GetOption(3)->Click();
             if(app.draft.rules[0].condition!=3 || app.slots[6].rules[0].condition!=1)return 16;
             app.page("rules");app.el("relaxed")->Click();
-            if(app.cfg["questxp"]!="200" || app.cfg["partyxp"]!="match")return 17;
+            if(app.cfg["questxp"]!="200"||app.cfg["partyxp"]!="match"||app.cfg["levexp"]!="200"||app.cfg["fatexp"]!="200")return 17;
             app.el("more-killxp")->Click();
             if(app.cfg["killxp"]!="225" || app.rateInput("partyxp")->GetValue()!="2.25")return 24;
             app.el("less-partyxp")->Click();
@@ -1268,12 +1327,16 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             if(!app.combo("language")->IsSelectBoxVisible() || app.cfg["language"]!="3")return 20;
             key(Rml::Input::KI_ESCAPE);
             if(app.combo("language")->IsSelectBoxVisible() || app.cfg["language"]!="2")return 21;
-            app.combo("population")->Click();
-            app.combo("population")->GetOption(3)->Click();
-            if(app.cfg["population"]!="7")return 30;
-            app.combo("greetings")->Click();
-            app.combo("greetings")->GetOption(0)->Click();
-            if(app.cfg["greetings"]!="true")return 31;
+            app.el("worldoptions")->Click();
+            app.el("crowd-7")->Click();
+            app.el("less-fieldcount")->Click();
+            if(app.cfg["fieldcount"]!="6"||app.cfg["towncount"]!="7"||!app.combo("greetseconds")->IsDisabled())return 30;
+            app.combo("greetings")->SetSelection(0);
+            if(app.cfg["greetings"]!="true"||app.combo("greetseconds")->IsDisabled())return 31;
+            app.combo("visitorcombat")->SetSelection(1);
+            if(!app.combo("visitorpairs")->IsDisabled()||!app.combo("visitorfates")->IsDisabled())return 92;
+            app.el("resetrules")->Click();
+            if(app.cfg["fieldcount"]!="5"||app.cfg["visitorcombat"]!="true"||app.cfg["greetings"]!="false")return 93;
             app.page("home");
             app.displayStatus("Loading zones and navigation",80);
         }
@@ -1340,6 +1403,21 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
         if(preview && frame==48){
             if(!app.combo("job")->IsSelectBoxVisible())return 90;
             app.combo("job")->CancelSelectBox();
+            app.page("rules");app.el("livingtab")->Click();
+            app.combo("greetings")->SetSelection(0);
+            app.el("more-towncount")->Click();
+        }
+        if(preview && frame==50){
+            app.el("crowd-0")->Click();
+            if(!app.combo("visitorquests")->IsDisabled()||!app.combo("greetings")->IsDisabled())return 94;
+            app.el("rewardtab")->Click();
+            app.el("more-fateseals")->Click();
+            app.el("less-levegil")->Click();
+            if(app.cfg["fateseals"]!="125"||app.cfg["levegil"]!="75"||app.cfg["questgil"]!="100")return 95;
+            app.el("resetrules")->Click();
+            app.initRates({{"population","3"},{"questxp","325"},{"questgil","75"}});
+            if(app.cfg["fieldcount"]!="3"||app.cfg["towncount"]!="3"||app.cfg["levexp"]!="325"||
+               app.cfg["levegil"]!="75"||app.cfg["fatexp"]!="100")return 96;
             break;
         }
         if(frame%2==0)app.poll();

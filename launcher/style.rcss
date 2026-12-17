@@ -44,19 +44,27 @@ option[disabled] { color:#819bb0; cursor:default; }
 #options .row select { margin-top:4px; }
 #client { display:block; text-align:left; margin:9px 0px 13px; width:566px; white-space:nowrap; overflow:hidden; }
 #rulespage { top:84px; left:40px; width:946px; height:438px; padding:21px 26px; }
-#whenrules { position:absolute; right:26px; top:33px; color:#c2d4e5; font-size:15px; }
-#presets { position:absolute; top:78px; left:26px; width:946px; line-height:39px; }
-#presets .label { display:inline-block; width:142px; }
-#presets button { width:160px; padding:0px; line-height:37px; margin-right:8px; }
-#presets #resetrules { float:right; width:142px; margin-right:0px; background-color:transparent; }
-#presets #resetrules:hover { background-color:#304664; }
+#worldoptions { margin-top:5px; width:231px; }
+#ruletabs { position:absolute; top:21px; left:260px; }
+#ruletabs button { width:139px; padding:0px; line-height:36px; border:0px; border-bottom:2px #627793; margin-right:4px; }
+#resetrules { position:absolute; right:26px; top:23px; width:142px; padding:0px; line-height:34px; background-color:transparent; }
+#resetrules:hover { background-color:#304664; }
+.presets { position:absolute; top:79px; left:26px; width:946px; line-height:35px; }
+.presets .label { display:inline-block; width:142px; }
+.presets button { width:160px; padding:0px; line-height:33px; margin-right:8px; }
+.presets .hint { float:right; }
+#livingpane .presets button { width:193px; }
+#livingpane .presets button:last-child { margin-right:0px; }
 #rulespage button.chosen { background-color:#315574; border-color:#83b7d1; color:#ecfbff; }
-.rates { position:absolute; top:139px; width:274px; height:205px; padding:12px 15px; background-color:#192e47e6; border-top:2px #6a9cbb; }
-#sources { left:26px; }
-#professions { left:347px; }
-#rewards { left:668px; }
-.category { font-family:Georgia; color:#c3e3f2; font-size:21px; line-height:29px; margin-bottom:8px; }
-.rate { position:relative; font-size:15px; line-height:41px; height:41px; }
+.rates { position:absolute; top:129px; width:274px; height:274px; padding:11px 15px; background-color:#192e47e6; border-top:2px #6a9cbb; }
+.rates.left { left:26px; }
+.rates.middle { left:347px; }
+.rates.right { left:668px; }
+.category { font-family:Georgia; color:#c3e3f2; font-size:21px; line-height:29px; margin-bottom:5px; }
+.rate, .visitor { position:relative; font-size:15px; line-height:40px; height:40px; }
+.visitor select { float:right; width:106px; height:29px; line-height:29px; margin:5px 15px 0px 0px; }
+.visitor selectarrow { margin-top:8px; }
+#livingpane .rates .hint { margin-top:13px; padding-top:11px; border-top:1px #91b9d23d; line-height:20px; }
 .stepper { position:absolute; top:5px; right:0px; height:30px; width:134px; line-height:30px; white-space:nowrap; }
 .stepper button { width:27px; height:28px; line-height:27px; padding:0px; font-size:18px; vertical-align:top; background-color:#2b4662; }
 .stepper button:hover, .stepper button:focus { background-color:#3a6282; }
@@ -66,10 +74,8 @@ option[disabled] { color:#819bb0; cursor:default; }
 .stepper selection { color:white; background-color:#426687; }
 .stepper span { display:inline-block; width:15px; text-align:right; color:#a2cadf; }
 .rates .hint { margin-top:8px; line-height:19px; }
-#companionrates { position:absolute; top:381px; left:26px; width:946px; padding:6px 0px; border-bottom:1px #9fb3d134; }
-#partyrows { width:304px; }
-#matchkills { position:absolute; top:11px; left:321px; padding:0px 12px; height:28px; line-height:28px; font-size:14px; }
-#companionrates .hint { position:absolute; top:17px; right:0px; }
+#companionheading { margin-top:5px; padding-top:4px; border-top:1px #91b9d23d; }
+#matchkills { display:block; width:256px; padding:0px; height:28px; line-height:28px; margin-top:3px; font-size:14px; }
 #ratehint { position:absolute; left:26px; bottom:14px; }
 #ratehint.error { color:#ffb6c4; }
 #systempage .label { margin:16px 0px 8px; }

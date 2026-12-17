@@ -19,17 +19,39 @@
 </div>
 <div id="rulespage" class="panel">
 <div class="heading">World rules</div>
-<div id="whenrules">Changes save automatically and apply on your next launch.</div>
-<div id="presets">
-<span class="label">EXP PRESETS</span><button id="classic">Era default &nbsp; 1×</button><button id="relaxed">Relaxed &nbsp; 2×</button><button id="fast">Fast &nbsp; 5×</button><button id="resetrules">Reset all rules</button>
+<div id="ruletabs"><button id="rewardtab">Rewards</button><button id="livingtab">Living world</button></div>
+<button id="resetrules">Reset all rules</button>
+<div id="rewardpane">
+<div class="presets">
+<span class="label">EXP PRESETS</span><button id="classic">Era default &nbsp; 1&#215;</button><button id="relaxed">Relaxed &nbsp; 2&#215;</button><button id="fast">Fast &nbsp; 5&#215;</button>
+<span class="hint">Saves for your next launch</span>
 </div>
-<div class="rates" id="sources"><div class="category">Experience</div><div id="sourcerows"></div></div>
-<div class="rates" id="professions"><div class="category">Gathering / Crafting</div><div id="jobrows"></div>
-<div class="hint">Applies to successful !gather and !craft actions. Quest EXP uses the quest rate.</div></div>
-<div class="rates" id="rewards"><div class="category">Gil &amp; loot</div><div id="rewardrows"></div>
-<div class="hint">Each kill awards a flat amount of gil and rolls the loot table separately.</div></div>
-<div id="companionrates"><div id="partyrows"></div><button id="matchkills">Match player</button>
-<div class="hint">Called companions always share your quest EXP.</div></div>
+<div class="rates left"><div class="category">Experience</div><div id="sourcerows"></div></div>
+<div class="rates middle"><div class="category">Gathering / Crafting</div><div id="jobrows"></div>
+<div class="category" id="companionheading">Companions</div>
+<div id="partyrows"></div><button id="matchkills">Match player</button>
+<div class="hint">Quest and FATE EXP use the rates in the Experience column.</div></div>
+<div class="rates right"><div class="category">Gil &amp; loot</div><div id="rewardrows"></div></div>
+</div>
+<div id="livingpane">
+<div class="presets">
+<span class="label">POPULATION</span><button id="crowd-0">Quiet &nbsp; 0</button><button id="crowd-3">Light &nbsp; 3</button><button id="crowd-5">Lively &nbsp; 5</button><button id="crowd-7">Busy &nbsp; 7</button>
+</div>
+<div class="rates left"><div class="category">Nearby adventurers</div><div id="visitorrows"></div>
+<div class="visitor">Greetings<select id="greetings"></select></div>
+<div class="visitor">Minimum interval<select id="greetseconds"></select></div>
+<div class="hint">Set a limit of 0 to leave an area quiet. Nearby visitors can wave and say hello between fights.</div></div>
+<div class="rates middle"><div class="category">Daily activities</div>
+<div class="visitor">Quest routes<select id="visitorquests"></select></div>
+<div class="visitor">Duty entrance trips<select id="visitorduties"></select></div>
+<div class="visitor">Level progression<select id="visitorgrowth"></select></div>
+<div class="hint">Visitors can follow local quests and meet at dungeon entrances. They gain a level after 12 quests or hunts. Pausing progression keeps earned levels.</div></div>
+<div class="rates right"><div class="category">Field combat</div>
+<div class="visitor">Fight monsters<select id="visitorcombat"></select></div>
+<div class="visitor">Hunt in pairs<select id="visitorpairs"></select></div>
+<div class="visitor">Join FATEs<select id="visitorfates"></select></div>
+<div class="hint">Visitors can team up against tougher enemies and join your active FATEs. With combat off, they skip quests that require fighting.</div></div>
+</div>
 <div id="ratehint" class="hint"></div>
 </div>
 <div id="options" class="panel">
@@ -39,8 +61,7 @@
 <div class="row">Graphics<select id="dx"></select></div>
 <div class="row">Language<select id="language"></select></div>
 <div class="row">Skip opening<select id="opening"></select></div>
-<div class="row">Town and field population<select id="population"></select></div>
-<div class="row">Adventurer greetings<select id="greetings"></select></div>
+<div class="row">Simulated adventurers<button id="worldoptions">Living world rules</button></div>
 <div class="copy">Settings save automatically for the next launch.</div>
 </div>
 <div id="systempage" class="panel">

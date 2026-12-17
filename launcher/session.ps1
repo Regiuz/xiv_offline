@@ -319,7 +319,7 @@ function Start-World {
     Confirm-Services
 }
 function Save-Characters {
-    $rows = @(Invoke-Sql "SELECT c.CharacterId, c.Name FROM sapphire.charainfo c JOIN sapphire.accounts a ON a.account_id=c.AccountId WHERE a.account_name='offline' AND c.CharacterId IS NOT NULL ORDER BY c.Name")
+    $rows = @(Invoke-Sql "SELECT c.CharacterId, c.Name, COALESCE(c.GMRank, 0) FROM sapphire.charainfo c JOIN sapphire.accounts a ON a.account_id=c.AccountId WHERE a.account_name='offline' AND c.CharacterId IS NOT NULL ORDER BY c.Name")
     $snapshot = "$save\characters.tsv"
     Write-Text "$snapshot.new" ($rows -join "`n")
     if([IO.File]::Exists($snapshot)){[IO.File]::Replace("$snapshot.new",$snapshot,[System.Management.Automation.Language.NullString]::Value)}

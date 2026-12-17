@@ -214,7 +214,9 @@ New characters created through XIV Offline use profile folders beginning with `F
 
 New offline characters have GM rank zero. Existing character ranks are preserved. Native GM operations, server debug commands and the condition dump require GM privileges. Gameplay commands such as `!vparty` and `!loot` remain available.
 
-Close the game and let the local services stop. Look up the character ID in `local/characters.tsv` and replace 12345 in the command below. Run one command from the project directory to enable rank 90 or restore rank zero for that offline character only.
+Close the game and let the local services stop. Open **System** in the launcher and choose **Refresh characters**. Under **GM access**, select the character, choose **Game Master** (rank 90) or **Player** (rank 0), then click **Apply**. The launcher checks the saved rank. You can view ranks during play. Changing the selection in System leaves your Party editor selection unchanged.
+
+For command-line use, look up the character ID in `local/characters.tsv` and replace 12345 in the command below. Run one command from the project directory to enable rank 90 or restore rank zero for that offline character only.
 
 ~~~powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File launcher/session.ps1 -GmCharacterId 12345 -GmAccess Enable

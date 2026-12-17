@@ -18,6 +18,7 @@
 #include <sstream>
 #include <algorithm>
 #include <array>
+#include <charconv>
 namespace fs=std::filesystem;
 namespace OfflineRoster=Sapphire::Common::OfflineRoster;
 using namespace std;
@@ -115,7 +116,13 @@ struct Launcher : Rml::EventListener {
     int currentPage=0;
     const array<string,5> pages{"home","rules","party","settings","system"};
     map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"population",{"0","3","5","7"}},{"greetings",{"true","false"}},{"opening",{"true","false"}}};
-    vector<pair<string,string>> characters;
+    struct Character {
+        string id,name;
+        int gmRank=-1; // Older snapshots only contain ID and name.
+    };
+    vector<Character> characters;
+    string pendingGmId;
+    int pendingGmRank=-1;
     size_t selected=0;
     OfflineRoster::Lineup slots{};
     OfflineRoster::Parties parties{};
@@ -296,7 +303,7 @@ struct Launcher : Rml::EventListener {
         string text;for(auto& [key,v]:cfg)text+=key+"="+v+"\n";
         saveFile(settingsPath,text);renderSettings();
     }
-    string base(){return rosterRoot+characters[selected].first;}
+    string base(){return rosterRoot+characters[selected].id;}
     Rml::ElementFormControl* nameInput(){
         return static_cast<Rml::ElementFormControl*>(el("companion"));
     }
@@ -591,7 +598,7 @@ struct Launcher : Rml::EventListener {
             label("status","Use 2-20 letters with single spaces, apostrophes or hyphens between letters.");return;
         }
         auto key=OfflineRoster::key(candidate.name);
-        bool duplicate=key==OfflineRoster::key(characters[selected].second);
+        bool duplicate=key==OfflineRoster::key(characters[selected].name);
         for(size_t i=0;i<slots.size();++i)
             if(i!=editing && key==OfflineRoster::key(slots[i].name))duplicate=true;
         if(duplicate){label("status","That name is already in this party. Choose another name.");return;}
@@ -603,18 +610,67 @@ struct Launcher : Rml::EventListener {
         label("status",candidate.name+(candidate.active?" saved to the party.":" saved in reserve."));
         renderParty();
     }
+    const Character* gmCharacter(){
+        const auto id=combo("gmcharacter")->GetValue();
+        for(const auto& character:characters)
+            if(character.id==id)return &character;
+        return nullptr;
+    }
+    int requestedRank(){
+        auto character=gmCharacter();
+        if(worker||!character||character->gmRank<0)return -1;
+        const auto role=combo("gmrole")->GetValue();
+        if(role=="gm"&&character->gmRank==0)return 90;
+        if(role=="player"&&character->gmRank>0)return 0;
+        return -1;
+    }
+    void renderAccess(bool reset=false){
+        auto character=gmCharacter();
+        bool known=character&&character->gmRank>=0;
+        if(reset&&pendingGmId.empty())
+            selectValue("gmrole",!known?"":character->gmRank>0?"gm":"player");
+        combo("gmcharacter")->SetDisabled(characters.empty()||refreshing);
+        combo("gmrole")->SetDisabled(!known||worker);
+        el("gmapply")->SetClass("inactive",requestedRank()<0);
+        el("gmrefresh")->SetClass("inactive",refreshing||refreshDeadline);
+        label("gmrefresh",refreshing||refreshDeadline?"Refreshing...":"Refresh characters");
+        if(!pendingGmId.empty()){
+            label("gmhint","Saving character access...");
+        }else if(!character){
+            label("gmhint","Create a character in the game, then refresh the character list.");
+        }else if(!known){
+            label("gmhint","Refresh characters to load the current GM rank.");
+        }else{
+            string hint="Current rank "+to_string(character->gmRank)+". ";
+            if(worker)hint+="Close the game before changing GM access.";
+            else if(requestedRank()==90)hint+="Apply to grant "+character->name+" GM commands and server tools (rank 90).";
+            else if(requestedRank()==0)hint+="Apply to remove GM access from "+character->name+" (rank 0).";
+            else hint+="Game Masters can use GM commands and server tools.";
+            label("gmhint",hint);
+        }
+    }
     void refreshOwners(const string& previous={}){
         selected=0;
         syncing=true;
         auto owner=combo("owner");
+        auto access=combo("gmcharacter");
+        const auto accessId=access->GetValue();
+        access->RemoveAll();
         owner->RemoveAll();
         for(size_t i=0;i<characters.size();++i){
-            if(characters[i].first==previous)selected=i;
-            owner->Add(Rml::StringUtilities::EncodeRml(characters[i].second),to_string(i));
+            if(characters[i].id==previous)selected=i;
+            auto name=Rml::StringUtilities::EncodeRml(characters[i].name);
+            owner->Add(name,to_string(i));
+            access->Add(name,characters[i].id);
         }
-        if(!characters.empty())selectValue("owner",to_string(selected));
+        if(!characters.empty()){
+            selectValue("owner",to_string(selected));
+            selectValue("gmcharacter",accessId);
+            if(!gmCharacter())selectValue("gmcharacter",characters[selected].id);
+        }
         syncing=false;
-        loadParty(!characters.empty()&&characters[selected].first==previous);
+        renderAccess(true);
+        loadParty(!characters.empty()&&characters[selected].id==previous);
     }
     void loadParty(bool preserve=false){
         show("empty",characters.empty());show("editor",!characters.empty());
@@ -640,13 +696,22 @@ struct Launcher : Rml::EventListener {
         renderParty(preserve && available(draft.job) && OfflineRoster::write(oldSlots)==OfflineRoster::write(slots));
     }
     void refresh(){
-        auto previous=characters.empty()?string{}:characters[selected].first;
+        auto previous=characters.empty()?string{}:characters[selected].id;
         characters.clear();
         auto in=snapshot(characterList);string line;
         while(getline(in,line)){
             auto tab=line.find('\t');
-            if(tab!=string::npos && tab && line.find_first_not_of("0123456789")==tab)
-                characters.emplace_back(line.substr(0,tab),line.substr(tab+1));
+            if(tab==string::npos||!tab||line.find_first_not_of("0123456789")!=tab)continue;
+            auto split=line.find('\t',tab+1);
+            Character character{line.substr(0,tab),line.substr(tab+1,split-tab-1)};
+            if(character.name.empty())continue;
+            if(split!=string::npos){
+                int rank;
+                const auto end=line.data()+line.size();
+                auto parsed=from_chars(line.data()+split+1,end,rank);
+                if(parsed.ec==errc{}&&parsed.ptr==end&&rank>=0&&rank<=255)character.gmRank=rank;
+            }
+            characters.push_back(move(character));
         }
         refreshOwners(previous);
     }
@@ -690,6 +755,7 @@ struct Launcher : Rml::EventListener {
         if(!sent){label("status","Unable to request a character refresh.");return;}
         refreshDeadline=GetTickCount64()+10000;
         label("refresh","Refreshing...");
+        renderAccess();
         label("status","Refreshing characters from the running world.");
     }
     void pollRefresh(){
@@ -698,10 +764,11 @@ struct Launcher : Rml::EventListener {
         if(!done&&!takeSignal(L"error")&&GetTickCount64()<refreshDeadline)return;
         refreshDeadline=0;
         label("refresh","Refresh characters");
-        if(done)refresh();
+        if(done)refresh();else renderAccess();
         label("status",done?"Characters and party progress refreshed.":"Character refresh failed. Try again or check the session log.");
     }
     void setSessionControls(){
+        renderAccess(true);
         renderRates();
         for(const auto& [id,values]:choices)combo(id)->SetDisabled(worker!=nullptr);
         label("play",!worker?"P L A Y":refreshing?"Refreshing":"In session");
@@ -719,19 +786,31 @@ struct Launcher : Rml::EventListener {
         setSessionControls();
         displayStatus(status,percent);
     }
-    void launch(bool refreshOnly){
-        save();
+    void launch(bool refreshOnly,int rank=-1){
+        const auto character=gmCharacter();
+        if(worker)return;
+        if(rank>=0){
+            if(!refreshOnly||rank!=requestedRank()||!character)return;
+        }else save();
         wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
         wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
         wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File launcher\\session.ps1";
-        if(refreshOnly)cmd+=L" -Refresh";
+        if(rank>=0){
+            // The ID comes from the numeric column of the snapshot. Never pass a display name to PowerShell.
+            cmd+=L" -GmCharacterId "+wstring(character->id.begin(),character->id.end());
+            cmd+=rank==90?L" -GmAccess Enable":L" -GmAccess Disable";
+        }else if(refreshOnly)cmd+=L" -Refresh";
         STARTUPINFOW si{sizeof(si)};PROCESS_INFORMATION pi{};
         if(!CreateProcessW(shell.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi))
             throw runtime_error("Unable to start the service manager.");
         CloseHandle(pi.hThread);worker=pi.hProcess;workerId=pi.dwProcessId;
+        if(rank>=0){
+            pendingGmId=character->id;
+            pendingGmRank=rank;
+        }
         refreshing=refreshOnly;
         setSessionControls();
-        displayStatus(refreshOnly?"Refreshing characters":"Preparing Sapphire",0);
+        displayStatus(rank>=0?"Saving GM access":refreshOnly?"Refreshing characters":"Preparing Sapphire",0);
     }
     void poll(){
         if(currentPage==2&&gearOpen&&GetTickCount64()>=nextGearCheck){
@@ -751,9 +830,18 @@ struct Launcher : Rml::EventListener {
             refreshing=false;
             refreshDeadline=0;
             label("refresh","Refresh characters");
-            setSessionControls();
+            const auto savedId=move(pendingGmId);
+            pendingGmId.clear();
             refresh();
+            setSessionControls();
             if(!valid || percent>=0)status=result?"Startup failed. See local logs.":"Offline. Ready to play.";
+            if(!savedId.empty()){
+                const auto character=gmCharacter();
+                if(!result&&character&&character->id==savedId&&character->gmRank==pendingGmRank)
+                    status=character->name+(pendingGmRank?" now has GM access.":" now has player access.");
+                else if(!result||!valid)status="GM change could not be verified. Refresh characters and check the session log.";
+                pendingGmRank=-1;
+            }
             displayStatus(status,-1);
         }else{
             if(valid)displayStatus(status,percent);
@@ -767,6 +855,10 @@ struct Launcher : Rml::EventListener {
             return;
         }
         if(characters.empty())return;
+        if(id=="gmcharacter"||id=="gmrole"){
+            renderAccess(id=="gmcharacter");
+            return;
+        }
         int choice=stoi(value);
         if(id=="owner"){
             if(selected!=size_t(choice)){selected=choice;loadParty();}
@@ -823,7 +915,12 @@ struct Launcher : Rml::EventListener {
                 renderTactics();
                 return;
             }
-            if(id=="refresh"){
+            if(id=="gmapply"){
+                int rank=requestedRank();
+                if(rank>=0)launch(true,rank);
+                return;
+            }
+            if(id=="refresh"||id=="gmrefresh"){
                 if(worker)requestRefresh();
                 else launch(true);
                 return;
@@ -867,7 +964,7 @@ struct Launcher : Rml::EventListener {
         el("defaults")->AddEventListener(Rml::EventId::Click,this);
         for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
         for(string id:{"home","settings","party","play","client","logs","refresh","commit","reserve","rules",
-                       "system","console","classic","relaxed","fast","matchkills","resetrules","profile","tactics","levels",
+                       "system","console","gmrefresh","gmapply","classic","relaxed","fast","matchkills","resetrules","profile","tactics","levels",
                        "gear","lineups","bagfilter","wear","freepiece","freejob"})
             el(id)->AddEventListener(Rml::EventId::Click,this);
         for(size_t i=0;i<slots.size();++i)
@@ -930,6 +1027,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.settingsPath=app.rosterRoot+"settings.txt";
             app.characters={{"1","Alden Frost"},{"2","Cora Vale"}};
             app.refreshOwners();app.page("party");
+            if(!app.combo("gmrole")->IsDisabled()||!app.combo("gmrole")->GetValue().empty()||app.requestedRank()!=-1)return 81;
         }
         if(preview && frame==6){
             for(size_t i=0;i<app.slots.size();++i){
@@ -1007,7 +1105,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.nameInput()->SetValue("Pending Edit");
             app.el("refresh")->Click();
             if(!app.refreshDeadline || WaitForSingleObject(request,0)!=WAIT_OBJECT_0)return 31;
-            saveFile(app.characterList,"3\tAela Vale\n1\tAlden Frost\n2\tCora Vale");
+            saveFile(app.characterList,"3\tAela Vale\t0\n1\tAlden Frost\t90\n18294859873910785\tCora Vale\t0");
             SetEvent(done);app.pollRefresh();
             CloseHandle(done);CloseHandle(request);
             if(app.refreshDeadline || app.selected!=1 || app.editing!=6 || app.nameInput()->GetValue()!="Pending Edit")return 32;
@@ -1018,11 +1116,21 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             if(app.slots[2].active)return 34;
             app.combo("owner")->SetSelection(1);app.el("slot6")->Click();
             if(app.slots[6].name!="K'ara Moon")return 35;
+            if(!app.combo("gmrole")->IsDisabled()||app.requestedRank()!=-1)return 82;
             app.worker=nullptr;app.workerId=0;app.setSessionControls();
         }
         if(preview && frame==10)app.tab("levels");
         if(preview && frame==12){app.page("rules");app.label("status","Ready to play");}
-        if(preview && frame==14)app.page("system");
+        if(preview && frame==14){
+            app.page("system");
+            if(app.combo("gmcharacter")->GetValue()!="1"||app.combo("gmrole")->GetValue()!="gm"||app.requestedRank()!=-1)return 83;
+            app.combo("gmrole")->SetSelection(0);
+            if(app.requestedRank()!=0)return 84;
+            app.combo("gmcharacter")->SetSelection(2);
+            if(app.combo("gmcharacter")->GetValue()!="18294859873910785"||app.selected!=1||app.requestedRank()!=-1)return 85;
+            app.combo("gmrole")->SetSelection(1);
+            if(app.requestedRank()!=90||app.el("gmapply")->IsClassSet("inactive"))return 86;
+        }
         if(preview && frame==16){
             app.page("party");app.tab("profile");
             app.combo("job")->Click();

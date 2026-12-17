@@ -72,9 +72,18 @@ option[disabled] { color:#819bb0; cursor:default; }
 #companionrates .hint { position:absolute; top:17px; right:0px; }
 #ratehint { position:absolute; left:26px; bottom:14px; }
 #ratehint.error { color:#ffb6c4; }
-#systempage .label { margin-top:20px; }
-#systempage .copy { margin:9px 0px 16px; }
-#commands { color:#a4d5e6; font-size:15px; margin-top:20px; }
+#systempage .label { margin:16px 0px 8px; }
+#systempage .copy { margin-top:8px; font-size:15px; line-height:21px; }
+#systempage .row { height:54px; line-height:54px; }
+#systempage .row button { width:150px; margin-top:6px; }
+#gmrefresh { position:absolute; top:26px; right:30px; width:150px; font-size:15px; }
+#gmcontrols { height:38px; }
+#gmcharacter { width:263px; }
+#gmrole { width:179px; margin-left:8px; }
+#gmapply { float:right; width:94px; height:36px; line-height:36px; padding:0px 14px; background-color:#315a74; border-color:#679ab4; }
+#gmapply:hover, #gmapply:focus { background-color:#427690; border-color:#a2d5ea; }
+#gmapply.inactive, #gmrefresh.inactive { background-color:#192c42; border-color:#30445b; color:#849bb0; cursor:default; }
+#gmhint { height:42px; }
 #roster { top:88px; left:40px; width:946px; height:428px; padding:21px 26px; }
 #refresh { position:absolute; top:21px; right:26px; width:140px; padding:7px 12px; font-size:15px; }
 #owner { position:absolute; top:21px; right:200px; width:269px; height:33px; line-height:33px; font-size:15px; }

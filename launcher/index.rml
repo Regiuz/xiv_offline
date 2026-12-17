@@ -44,13 +44,18 @@
 <div class="copy">Settings save automatically for the next launch.</div>
 </div>
 <div id="systempage" class="panel">
-<div class="heading">System</div>
+<div class="heading">System</div><button id="gmrefresh">Refresh characters</button>
+<div class="label">GM ACCESS</div>
+<div id="gmcontrols">
+<select id="gmcharacter"></select>
+<select id="gmrole"><option value="player">Player</option><option value="gm">Game Master</option></select>
+<button id="gmapply">Apply</button>
+</div>
+<div id="gmhint" class="copy"></div>
 <div class="label">LOCAL SERVICES</div>
-<div class="copy">Play loads all local services before opening the game. The world sleeps until you enter with a character.</div>
 <div class="row">World server<button id="console">Open console</button></div>
 <div class="row">Logs and save data<button id="logs">Open folder</button></div>
-<div class="copy">The console follows the local world log. Closing it leaves your session running.</div>
-<div id="commands">In-game chat &nbsp; / &nbsp; !vparty list &nbsp; &nbsp; !vparty call 2 &nbsp; &nbsp; !vparty dismiss</div>
+<div class="copy">The world sleeps until you enter with a character. Closing the console leaves the game running.</div>
 </div>
 <div id="roster" class="panel">
 <div class="heading">Adventuring party</div><button id="refresh">Refresh characters</button>

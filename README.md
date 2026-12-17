@@ -54,7 +54,7 @@ Four boss FATEs rotate in each of East, South and North Shroud. Each area allows
 
 ## Gathering, crafting and gear
 
-Use the following commands while alive and out of combat, outside duties and events. These activities use chat while the native gathering, synthesis, repair and melding windows remain unsupported.
+Use these commands while alive and out of combat, outside duties and events. The server also accepts the 3.3 recipe log’s single synthesis request for supported normal-quality recipes. A gathering notebook request can show nearby resources in chat. The full synthesis minigame, quick synthesis, native harvesting window, repair and melding windows remain unsupported. Use the chat commands below for the tested workflow.
 
 | Command | Effect |
 | --- | --- |
@@ -93,6 +93,10 @@ After clearing Copperbell Mines, return to Ul'dah for the solo battle in **Into 
 
 Speak to the captive Flame Sergeant after the battle to unlock **The Bowl of Embers**. A clear that advances the quest sends you back to Eastern Thanalan when you leave. Speak to Thancred, then return to the Waking Sands. Later clears use your normal return location.
 
+### Grand Companies and mounts
+
+After Ifrit, choose one of the three companies. Complete its recruitment battle and oath. FATE rewards include seals for your active company. Use `!company` to check your rank and balance, `!company promote` for the first three promotions, and `!company issuance` to buy your company's chocobo issuance for 200 seals. Turn it in during **My Little Chocobo**. The offline exchange currently covers the issuance and promotions through corporal. Later ranks, officer missions and full quartermaster inventories are pending.
+
 ### Duty Finder
 
 Advance the main story to the dungeon objective, then open Duty Finder on the same character. The server checks the unlock, your combat job, level, equipment and the companions you have called. Accept the invitation within 45 seconds. Declining leaves your party unchanged.
@@ -103,14 +107,18 @@ Advance the main story to the dungeon objective, then open Duty Finder on the sa
 | The Tam-Tara Deepcroft | 16 | 19 |
 | Copperbell Mines | 17 | 20 |
 | The Bowl of Embers | 20 | 22 |
+| The Thousand Maws of Toto-Rak | 24 | 27 |
+| Haukke Manor | 28 | 31 |
+| Brayflox’s Longstop | 32 | 34 |
+| The Navel | 34 | 36 |
 
-These are light parties. Your job fills one of the four places. Sapphire takes eligible companions in slot order until the group has one tank, one healer and two damage dealers. A tactics override does not change a job's role. Use `!vparty dismiss <slot>` before registering to leave someone out. Extra called companions wait outside and rejoin on exit. Membership changes from the launcher resume after leaving.
+These are light parties. Your job fills one of the four places. Sapphire prioritizes called companions from your preferred light party, then fills missing roles from other called slots until the group has one tank, one healer and two damage dealers. A tactics override does not change a job's role. Use `!vparty dismiss <slot>` before registering to leave someone out. Extra called companions wait outside and rejoin on exit. Membership changes from the launcher resume after leaving.
 
 For a smaller group or a solo run, select **Undersized Party**. This relaxes the party size and role checks. This implementation keeps the level requirement and sync cap. If the client blocks registration for a large party, dismiss the extra slots before registering.
 
 During a knockout, use `!vparty raise` to accept a companion's resurrection offer. A wipe returns the party to the entrance. Leaving early grants no clear. The first clear advances the matching quest objective and awards the configured first-clear EXP and gil. Returning characters recover unlocks and clears from their quest progress.
 
-Sastasha, the Tam-Tara Deepcroft, Copperbell Mines and the Bowl of Embers use encounter timelines. The first three dungeons award equipment. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings, mechanics and test coverage.
+These duties use encounter timelines. The four duties after Ifrit have initial boss routes with simplified mechanics. The three new dungeons currently reuse the early equipment tables. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings, mechanics and test coverage.
 
 ### Dungeon treasure
 
@@ -162,6 +170,12 @@ Both attack gambits select job actions using synced level, available resources, 
 
 **Follow spacing** controls how tightly a companion follows you. **Target range** sets the preferred distance from the edge of the enemy's hitbox. Close aims for 1.8 yalms. Mid and Max aim for 2.6 and 3.5 yalms for melee jobs or 14 and 26.5 yalms for ranged jobs. Companions move closer when terrain, line of sight or action range requires it.
 
+### Preferred parties
+
+Open **Party → Lineups** and select up to three companions for Light and up to seven for Full. Your character takes the remaining place. Choices save immediately for the selected character. Both columns can include the same companion. Preferences follow slots, so replacing a companion in a selected slot changes that lineup too. Clear a column to restore automatic duty selection.
+
+Use **Say** to switch outside combat, events and duties. Calling a saved party dismisses companions outside that lineup. Duty Finder prioritizes eligible called slots from the matching column. It never summons a reserve you left at home.
+
 ### In-game companion controls
 
 Type these commands in **Say** chat. The server handles them privately. Slot numbers match the launcher, even after other companions leave.
@@ -169,6 +183,8 @@ Type these commands in **Say** chat. The server handles them privately. Slot num
 | Command | Effect |
 |---|---|
 | `!vparty` or `!vparty list` | List your companions, their slot numbers and their current status. |
+| `!vparty call light` / `!vparty call full` | Switch to a saved lineup. Short forms are `!vparty light` and `!vparty full`. |
+| `!vparty save light` / `!vparty save full` | Save your current companions in the selected column. |
 | `!vparty call` | Bring in all eligible companions, including reserves. |
 | `!vparty dismiss` | Send all companions home and continue solo. |
 | `!vparty call 2` | Call the companion in slot 2. |
@@ -182,13 +198,26 @@ Type these commands in **Say** chat. The server handles them privately. Slot num
 
 Call and dismiss accept a slot from 1 to 7, a full name without quotes, or `all`. Names ignore capitalization. Omitting the target means everyone. You can put a command such as `/say !vparty call 2` or `/say !vparty dismiss all` in an in-game macro for a hotbar button. You can also use the party menu's kick action to dismiss one companion.
 
-These changes last until logout. Your launcher lineup returns at the next login. Dismissed members keep their progress and earn no XP while absent. If you have joined a different party, leave it before calling companions.
+Calls and dismissals last until logout. Your launcher lineup returns at the next login. Saved Light and Full preferences persist until you edit them. Dismissed members keep their progress and earn no XP while absent. If you have joined a different party, leave it before calling companions.
 
 ## Local data
 
 Keep the entire `local` folder together. It contains the private database, its credentials, launcher settings and companion progress. Back it up with all services closed. The manager creates a database dump before pending Sapphire migrations. These dumps cover SQL data only. Do not share `local` or generated `server/Sapphire/bin/config/*.ini` files. The client also uses the standard FFXIV folder in Documents.
 
 New characters created through XIV Offline use profile folders beginning with `FFXIV_CHR0040FF14`. The launcher checks existing profile names and companion files at startup. Sapphire allocates the next free ID above those and the saved offline characters. Existing characters keep their original IDs and folders, including any settings they already share with another installation.
+
+### GM access
+
+New offline characters have GM rank zero. Existing character ranks are preserved. Native GM operations, server debug commands and the condition dump require GM privileges. Gameplay commands such as `!vparty` and `!loot` remain available.
+
+Close the game and let the local services stop. Look up the character ID in `local/characters.tsv` and replace 12345 in the command below. Run one command from the project directory to enable rank 90 or restore rank zero for that offline character only.
+
+~~~powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher/session.ps1 -GmCharacterId 12345 -GmAccess Enable
+powershell -NoProfile -ExecutionPolicy Bypass -File launcher/session.ps1 -GmCharacterId 12345 -GmAccess Disable
+~~~
+
+### Diagnostics
 
 **System → Open console** follows `local/server.out` in a separate window. Offline debug and developer warning messages go to the server log. Party command replies and companion level-ups remain in chat. **System → Open folder** shows the session history and individual service output. Sapphire writes more detail in `server/Sapphire/bin/log`. A partially initialized database is preserved on failure. Avoid removing it or running a second database process against it.
 

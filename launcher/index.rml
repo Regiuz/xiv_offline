@@ -64,7 +64,18 @@
 </div>
 <div class="hint">In chat &nbsp; / &nbsp; !vparty list &nbsp; &nbsp; !vparty call &nbsp; &nbsp; !vparty dismiss</div>
 <div id="creator">
-<div id="tabs"><button id="profile">Profile</button><button id="tactics">Tactics</button><button id="levels">Job levels</button><button id="gear">Gear</button></div>
+<div id="tabs"><button id="profile">Profile</button><button id="tactics">Tactics</button><button id="levels">Job levels</button><button id="gear">Gear</button><button id="lineups">Lineups</button></div>
+<div id="lineupspane">
+<div class="pickrow label"><span>Companions</span><span id="lightcount"></span><span id="fullcount"></span></div>
+<div class="pickrow"><span id="pickname0"></span><button id="light0"></button><button id="full0"></button></div>
+<div class="pickrow"><span id="pickname1"></span><button id="light1"></button><button id="full1"></button></div>
+<div class="pickrow"><span id="pickname2"></span><button id="light2"></button><button id="full2"></button></div>
+<div class="pickrow"><span id="pickname3"></span><button id="light3"></button><button id="full3"></button></div>
+<div class="pickrow"><span id="pickname4"></span><button id="light4"></button><button id="full4"></button></div>
+<div class="pickrow"><span id="pickname5"></span><button id="light5"></button><button id="full5"></button></div>
+<div class="pickrow"><span id="pickname6"></span><button id="light6"></button><button id="full6"></button></div>
+<div class="hint">Duty Finder prefers selected companions you have called, then fills missing roles. Leave a column empty for automatic selection.</div>
+</div>
 <div id="gearpane">
 <div id="gearidentity"></div><div id="gearnotice" class="hint"></div>
 <div id="gearcontent">

@@ -90,7 +90,16 @@ option[disabled] { color:#819bb0; cursor:default; }
 .identity { width:185px; white-space:nowrap; overflow:hidden; }
 .class { width:119px; color:#cfdeed; }
 .rank { width:67px; text-align:right; color:#cae8f4; }
-#tabs button { width:110px; padding:7px 0px; border:0px; border-bottom:2px #637795; margin-right:4px; }
+#lineupspane { margin-top:12px; }
+.pickrow { height:33px; line-height:29px; }
+.pickrow span { display:inline-block; width:198px; vertical-align:top; white-space:nowrap; overflow:hidden; }
+.pickrow button { width:114px; padding:4px 0px; margin-right:6px; font-size:14px; color:#bcd8e8; }
+.pickrow button.chosen { background-color:#396280; border-color:#92cfe3; color:#ffffff; }
+.pickrow button.vacant { color:#7c94ab; }
+#lightcount, #fullcount { width:122px; text-align:center; }
+#roster .pickrow.label { margin-bottom:0px; }
+#lineupspane .hint { margin-top:6px; }
+#tabs button { width:86px; padding:7px 0px; border:0px; border-bottom:2px #637795; margin-right:4px; }
 #tabs button.chosen { color:#ffffff; border-bottom-color:#9bd9ea; }
 #editor.dressing #members { width:211px; }
 #editor.dressing #members button { width:193px; padding:7px 8px; }

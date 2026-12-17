@@ -118,6 +118,7 @@ struct Launcher : Rml::EventListener {
     vector<pair<string,string>> characters;
     size_t selected=0;
     OfflineRoster::Lineup slots{};
+    OfflineRoster::Parties parties{};
     OfflineRoster::Member draft;
     size_t editing=0;
     string rosterRoot="local/party/";
@@ -178,8 +179,9 @@ struct Launcher : Rml::EventListener {
     void tab(const string& id){
         gearOpen=id=="gear";
         el("editor")->SetClass("dressing",gearOpen);
-        show("actions",!gearOpen);
-        for(string key:{"profile","tactics","levels","gear"}){
+        show("actions",!gearOpen && id!="lineups");
+        if(id=="lineups"&&!characters.empty())loadLineups();
+        for(string key:{"profile","tactics","levels","gear","lineups"}){
             el(key)->SetClass("chosen",id==key);
             show(key+"pane",id==key);
         }
@@ -497,7 +499,49 @@ struct Launcher : Rml::EventListener {
             show("tick"+to_string(i),rule.outsideCombat);
         }
     }
+    void loadLineups(){
+        auto input=snapshot(base()+".parties");
+        parties=OfflineRoster::Parties::read(input);
+        label("lightcount","LIGHT    "+to_string(OfflineRoster::Parties::count(parties.light))+" / 3");
+        label("fullcount","FULL    "+to_string(OfflineRoster::Parties::count(parties.full))+" / 7");
+        for(size_t i=0;i<slots.size();++i){
+            auto suffix=to_string(i);
+            label("pickname"+suffix,slots[i].job?slots[i].name:"Empty slot");
+            for(string size:{"light","full"}){
+                auto id=size+suffix;
+                bool chosen=(size=="light"?parties.light:parties.full)&(1u<<i);
+                auto button=el(id);
+                button->SetClass("chosen",chosen);
+                button->SetClass("vacant",!slots[i].job);
+                label(id,chosen?"Selected":slots[i].job?"Add":"-");
+            }
+        }
+    }
+    void togglePick(const string& id){
+        if(characters.empty())return;
+        const size_t slot=id.back()-'0';
+        if(slot>=slots.size())return;
+        loadLineups();
+        bool light=id.starts_with("light");
+        auto& mask=light?parties.light:parties.full;
+        const unsigned bit=1u<<slot;
+        if(!(mask&bit)){
+            if(!slots[slot].job||!available(slots[slot].job)){
+                label("status","Choose a companion with an unlocked job.");
+                return;
+            }
+            if(light&&OfflineRoster::Parties::count(mask)>=3){
+                label("status","Remove a light party member before adding another.");
+                return;
+            }
+        }
+        mask^=bit;
+        saveFile(base()+".parties",parties.write());
+        loadLineups();
+        label("status","Lineups saved. Use !vparty call light or !vparty call full in game.");
+    }
     void renderParty(bool keepDraft=false){
+        loadLineups();
         int count=1;
         for(size_t i=0;i<slots.size();i++){
             const auto& m=slots[i];
@@ -762,10 +806,11 @@ struct Launcher : Rml::EventListener {
             if(id=="logs"){ShellExecuteW(nullptr,L"open",L"local",nullptr,nullptr,SW_SHOW);return;}
             if(id=="console"){showConsole();return;}
             if(find(pages.begin(),pages.end(),id)!=pages.end()){page(id);return;}
-            if(id=="profile"||id=="tactics"||id=="levels"||id=="gear"){tab(id);return;}
+            if(id=="profile"||id=="tactics"||id=="levels"||id=="gear"||id=="lineups"){tab(id);return;}
             if(id.starts_with("worn-")||id.starts_with("bag-")||id=="bagfilter"||id=="wear"||id=="freepiece"||id=="freejob"){
                 gearEvent(id);return;
             }
+            if(id.starts_with("light")||id.starts_with("full")){togglePick(id);return;}
             if(id=="defaults"){
                 draft.rules=OfflineRoster::roleRules(draft);
                 renderTactics();
@@ -816,9 +861,11 @@ struct Launcher : Rml::EventListener {
         for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
         for(string id:{"home","settings","party","play","client","logs","refresh","commit","reserve","rules",
                        "system","console","classic","relaxed","fast","matchkills","resetrules","profile","tactics","levels",
-                       "gear","bagfilter","wear","freepiece","freejob"})
+                       "gear","lineups","bagfilter","wear","freepiece","freejob"})
             el(id)->AddEventListener(Rml::EventId::Click,this);
-        for(size_t i=0;i<slots.size();++i)el("slot"+to_string(i))->AddEventListener(Rml::EventId::Click,this);
+        for(size_t i=0;i<slots.size();++i)
+            for(string prefix:{"slot","light","full"})
+                el(prefix+to_string(i))->AddEventListener(Rml::EventId::Click,this);
         page("home");tab("profile");renderSettings();refresh();doc->Show();
         Rml::ElementList selects;
         doc->GetElementsByTagName(selects,"select");
@@ -900,6 +947,15 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             for(size_t i=0;i<app.slots.size();++i)
                 if(!app.slots[i].active || app.slots[i].job!=OfflineRoster::starters[i+1])return 7;
             if(app.slots[6].race!=6)return 8;
+            app.el("lineups")->Click();
+            for(int i:{1,3,6,0})app.el("light"+to_string(i))->Click();
+            app.el("full5")->Click();
+            app.loadParty();
+            if(app.parties.light!=74||app.parties.full!=32)return 71;
+            app.combo("owner")->SetSelection(1);
+            if(app.parties.light||app.parties.full)return 72;
+            app.combo("owner")->SetSelection(0);
+            app.el("profile")->Click();app.el("slot6")->Click();
             app.nameInput()->SetValue("edric valmont");
             app.el("commit")->Click();
             if(app.slots[6].name!="K'ara Moon")return 9;

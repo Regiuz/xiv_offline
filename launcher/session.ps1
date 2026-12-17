@@ -1,5 +1,16 @@
-param([switch]$Smoke, [switch]$Refresh)
+param(
+    [switch]$Smoke,
+    [switch]$Refresh,
+    [UInt64]$GmCharacterId,
+    [ValidateSet('Enable','Disable')][string]$GmAccess
+)
 $ErrorActionPreference = 'Stop'
+if($PSBoundParameters.ContainsKey('GmCharacterId') -or $PSBoundParameters.ContainsKey('GmAccess')){
+    if(!$GmCharacterId -or !$GmAccess -or $Smoke -or $Refresh){
+        throw 'Specify -GmCharacterId and -GmAccess Enable or Disable as a separate operation.'
+    }
+    $Refresh = $true
+}
 $root = Split-Path $PSScriptRoot
 $worldName = 'XIVOffline'
 $bin = "$root\server\Sapphire\bin"
@@ -345,6 +356,15 @@ try {
     Write-SessionLog "$(Get-Date -Format s) Loopback ports: database=$port api=$apiPort lobby=$lobbyPort world=$zonePort"
     Write-Config
     Start-Database
+    if($GmAccess){
+        # The exclusive session lock keeps a logout save from undoing the rank change.
+        $rank = if($GmAccess -eq 'Enable'){90}else{0}
+        $owner = "FROM sapphire.charainfo c JOIN sapphire.accounts a ON a.account_id=c.AccountId WHERE a.account_name='offline' AND c.CharacterId=$GmCharacterId"
+        if((Invoke-Sql "SELECT COUNT(*) $owner") -ne 1){throw 'Unknown offline character ID'}
+        Invoke-Sql "UPDATE sapphire.charainfo c JOIN sapphire.accounts a ON a.account_id=c.AccountId SET c.GMRank=$rank WHERE a.account_name='offline' AND c.CharacterId=$GmCharacterId"
+        if((Invoke-Sql "SELECT c.GMRank $owner") -ne $rank){throw 'Could not verify GM rank'}
+        Write-Output "Character $GmCharacterId now has GM rank $rank."
+    }
     Status 'Reading characters' 20
     Save-Characters
     if(!$Refresh){

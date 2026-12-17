@@ -83,7 +83,7 @@
 <div id="bagheading" class="gearlabel"></div><button id="bagfilter"></button>
 <div id="baglist" class="pieces"></div>
 <div id="itemcard"><div id="itemname"></div><div id="itemstats"></div><div id="itemhint"></div></div>
-<button id="wear" class="primary">Equip</button><button id="freepiece">Auto slot</button><button id="freejob">Auto all</button>
+<button id="wear" class="primary">Equip</button><button id="freepiece">Auto slot</button><button id="freejob" title="Resume automatic upgrades in every slot for this job">Equip recommended</button>
 </div>
 </div>
 <div id="profilepane">

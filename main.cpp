@@ -412,7 +412,14 @@ struct Launcher : Rml::EventListener {
               g.piece(n).stats.empty()?"No additional attributes":g.piece(n).stats):"This slot is unavailable for the current loadout.");
         string hint;
         if(!allowed&&n)hint=g.piece(n).level>g.level?"Requires level "+to_string(g.piece(n).level)+".":"Unavailable for this job or weapon.";
-        else if(inspecting)hint="Equip in "+gearNames[gearSlot]+" and keep this item for this job.";
+        else if(inspecting){
+            auto current=g.equipped[gearSlot];
+            if(current){
+                int delta=g.piece(n).itemLevel-g.piece(current).itemLevel;
+                hint="Equipped i"+to_string(g.piece(current).itemLevel)+"   /   "+(delta>0?"+":"")+to_string(delta)+" item levels";
+                if(g.piece(n).rank[g.job]>g.piece(current).rank[g.job])hint+="   /   Upgrade for this job";
+            }else hint="Empty "+gearNames[gearSlot]+" slot. Equip to keep for this job.";
+        }
         else if(g.pins[gearSlot]&&!fixed)hint="The saved item will return when eligible.";
         else if(fixed)hint="Kept for this job. Auto slot resumes upgrades.";
         else if(n)hint="Automatic upgrades. Keep item locks this slot.";
@@ -1098,6 +1105,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.el("worn-0")->Click();
             if(!app.el("bag-1"))return 41;
             app.el("bag-1")->Click();
+            if(app.el("itemhint")->GetInnerRML().find("Equipped i")==string::npos)return 70;
             app.el("wear")->Click();
             if(app.view->equipped[0]!=1||app.view->pins[0]!=1)return 42;
             app.el("slot0")->Click();

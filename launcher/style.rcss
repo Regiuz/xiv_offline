@@ -134,9 +134,9 @@ option[disabled] { color:#819bb0; cursor:default; }
 #itemname { color:#f0f7ff; font-size:15px; line-height:21px; white-space:nowrap; overflow:hidden; }
 #itemstats { color:#b4d7e8; font-size:13px; line-height:18px; height:37px; }
 #itemhint { color:#a6c1d5; font-size:13px; line-height:17px; }
-#wear, #freepiece, #freejob { position:absolute; top:290px; width:108px; }
-#freepiece { left:479px; }
-#freejob { right:0px; }
+#wear, #freepiece, #freejob { position:absolute; top:290px; width:82px; }
+#freepiece { left:450px; }
+#freejob { right:0px; width:165px; }
 #gearcontent button.inactive { cursor:default; color:#849bb0; border-color:#273d54; background-color:#192c42; }
 #profilepane, #levelspane { margin-top:22px; }
 .field { height:54px; line-height:38px; color:#c8d9e8; }

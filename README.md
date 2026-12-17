@@ -122,9 +122,11 @@ These duties use encounter timelines. The four duties after Ifrit have initial b
 
 ### Dungeon treasure
 
-After a qualifying encounter, open the client's Loot window and choose **Need**, **Greed** or **Pass** on any pending item. You can also use `!loot list` to check the first item and the number waiting. The chat commands below act on that first item. Both interfaces share one roll per item.
+Defeat the encounter, approach the treasure coffer and interact with it. Opening the coffer starts its own five-minute timer. Choose **Need**, **Greed** or **Pass** in the Loot window. The chat commands below act on the first pending item. Use `!loot list` to check that item and the number waiting.
 
-Roll before leaving the instance. Treasure still comes from the existing encounter tables. Physical coffers and automatic awards when the timer expires are not implemented.
+**Leaving a roll unanswered differs from passing.** Explicit Need and Greed rolls take priority. At expiry, if all companions pass, the remaining eligible player receives the item. Passing explicitly removes that chance. A full inventory or an already-owned unique item can prevent receipt. Resolve your rolls before leaving the duty.
+
+The six dungeons from Sastasha through Brayflox use 21 encounter rewards. Their route files bind each reward to a treasure layout in the installed 3.3 client. The loot tables are unchanged. Where the map has two adjacent coffer positions and the route has one reward, only one coffer appears. Side coffers without a configured reward remain inactive.
 
 | Command | Result |
 | --- | --- |

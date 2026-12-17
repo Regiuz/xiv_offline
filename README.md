@@ -23,7 +23,7 @@ In **Options**, choose **Town and field population** for the next launch. Quiet 
 
 Visitors travel between NPCs, pause at shops and follow local quest routes from the installed client data. They can accept a task, visit NPCs, inspect marked objects, hunt and report back. This is a local simulation with a separate journal for each visitor. It skips unsupported objectives, cutscenes, cross-zone quest chains and duties. Visitors need a working navigation mesh and stay out of private areas.
 
-Field adventurers use Sapphire's combat actions against nearby unclaimed monsters. They leave your target, FATEs and private encounters alone. Their kills affect the local monster population, but do not grant you quest credit, EXP or loot. Visitors never occupy party slots or keep the server awake.
+Field adventurers use Sapphire's combat actions against nearby unclaimed monsters. A hunter facing an equal or higher-level enemy can recruit a nearby traveller. Both can earn progress for participating. They leave your target, FATEs and private encounters alone. Their kills affect the local monster population, but do not grant you quest credit, EXP or loot. Visitors never occupy party slots or keep the server awake.
 
 The [adventurer roster](server/Sapphire/data/xiv_offline/adventurers.json) contains 64 identities. Visitors rotate as they travel away. Selection favors adventurers suited to nearby enemies and avoids recent arrivals. Each adventurer gains a level after 12 completed quests or independent hunts. Progress, completed quests and recent visitors are saved by character in `local/party/<character ID>.journeys`. Keep roster slot numbers stable when editing profiles.
 
@@ -34,13 +34,36 @@ Use the minus and plus buttons or the up and down arrow keys to change a multipl
 | Rule | Effect |
 |---|---|
 | Experience | Set independent rates for quest rewards, monster kills, map discovery and completion, and hunting log entries and ranks. |
-| Gathering / Crafting | These rates are saved for EXP from gathering (including fishing) and crafting actions. This Sapphire fork has no such rewards yet. Quests, kills, exploration and the hunting log use their own rates regardless of the active job. |
+| Gathering / Crafting | These rates apply to successful `!gather` and `!craft` actions. Fishing is not supported yet. Quests, kills, exploration and the hunting log use their own rates regardless of the active job. |
 | Companion kill EXP | Match the player's kill rate or enter an independent multiplier. Called companions still share the player's final quest EXP. |
 | Quest gil | Multiply the original gil reward. Quests without a gil reward still give zero. |
 | Gil per kill | Add 0–9,999 gil per credited monster kill. The default is zero. |
 | Loot rolls per kill | Roll the monster's matching Sapphire loot table 0–10 times per kill. The default is one. Monsters without a matching table drop no items. Dungeon treasure rolls separately. |
 
 **Era default**, **Relaxed** and **Fast** set the four active EXP sources to 1×, 2× and 5× respectively and link companion kills to the player. **Reset all rules** also restores gathering, crafting, gil and loot defaults. Rewards round down to whole numbers. A zero rate disables the corresponding reward.
+
+## Shroud progression
+
+The Gridania class routes include Lancer, Archer and Conjurer battles through level 30. The job introductions award the Dragoon, Bard and White Mage soul crystals. Keep space for quest rewards. Sapphire checks bag, Armoury Chest and crystal capacity before granting EXP or marking the quest complete.
+
+**Leves of Bentbranch** starts with Tierney's trial. Approach the objective in Central Shroud to spawn the anoles. Defeated targets stay credited across retries. Finishing **Simply the Hest** opens **Basic Training ? Enemy Parties** in Duty Finder. Defeat both patrols and then the elder goobbue.
+
+After the trial, use `!leve` in Central Shroud to see available repeatable hunts. Use `!leve 537` (Going Green) or `!leve 538` (Infestation Cessation) on a combat class at level 10 or higher. The command gives directions to the starting area. Repeat it there to begin. Stay within 60 yalms and finish in 20 minutes. Use `!leve cancel` to withdraw. These offline versions award EXP and gil on the final defeat and do not use the leve journal or allowances. Leaving the area, dying or logging out ends a repeatable attempt.
+
+Four boss FATEs rotate in each of East, South and North Shroud. Each area allows two active at a time. Encounter waves, timings and reward amounts are provisional.
+
+## Gathering, crafting and gear
+
+Use the following commands while alive and out of combat, outside duties and events. These activities use chat while the native gathering, synthesis, repair and melding windows remain unsupported.
+
+| Command | Effect |
+| --- | --- |
+| `!gather` | With a miner or botanist tool equipped, find the nearest supported Shroud point. At the point, list items and required levels. |
+| `!gather 5380` | Collect one maple log at the Central Shroud logging point as a level 3 or higher botanist. A point recovers a minute after four successful strikes. |
+| `!recipes 2` | Browse a page of available recipes for your current crafting class. Use `!craft` for the first page. |
+| `!craft 1008` | As a carpenter, make one maple lumber from three normal-quality maple logs and one wind shard. Basic recipes through level 30 use normal-quality materials and give normal-quality results. |
+| `!repair` | Quote the gil cost of repairing all equipped gear. Confirm with `!repair all`. A knockout costs one percent durability. |
+| `!meld 0 5604` | Meld materia item 5604 from your bags into a free socket in equipped slot 0 (main hand). Slots run from 0 to 12. This consumes one materia. Only guaranteed sockets are supported. |
 
 ## Party
 

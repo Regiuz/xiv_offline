@@ -25,7 +25,7 @@
 </div>
 <div class="rates" id="sources"><div class="category">Experience</div><div id="sourcerows"></div></div>
 <div class="rates" id="professions"><div class="category">Gathering / Crafting</div><div id="jobrows"></div>
-<div class="hint">Saved but inactive. Sapphire does not yet award EXP for gathering, fishing or crafting.</div></div>
+<div class="hint">Applies to successful !gather and !craft actions. Quest EXP uses the quest rate.</div></div>
 <div class="rates" id="rewards"><div class="category">Gil &amp; loot</div><div id="rewardrows"></div>
 <div class="hint">Each kill awards a flat amount of gil and rolls the loot table separately.</div></div>
 <div id="companionrates"><div id="partyrows"></div><button id="matchkills">Match player</button>

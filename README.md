@@ -61,7 +61,9 @@ Use these commands while alive and out of combat, outside duties and events. The
 
 | Command | Effect |
 | --- | --- |
-| `!gather` | With a miner or botanist tool equipped, find the nearest supported Shroud point. At the point, list items and required levels. |
+| `!gather` | With a miner or botanist tool equipped, find the nearest supported point in the Shroud, Thanalan or La Noscea. At the point, list items and required levels. |
+| `!gather 5106` | Mine copper ore at Hammerlea (26.6, 25.6) or Spineless Basin (19.1, 25.6). |
+| `!gather 5599` | Gather grade 1 carbonized matter at level 20 as a miner at Three-malm Bend (15.6, 9.9) or a botanist at Skull Valley (27.1, 24.0). |
 | `!gather 5380` | Collect one maple log at the Central Shroud logging point as a level 3 or higher botanist. A point recovers a minute after four successful strikes. |
 | `!recipes 2` | Browse a page of available recipes for your current crafting class. Use `!craft` for the first page. |
 | `!craft 1008` | As a carpenter, make one maple lumber from three normal-quality maple logs and one wind shard. Basic recipes through level 50 use normal-quality materials and give normal-quality results. |
@@ -69,7 +71,7 @@ Use these commands while alive and out of combat, outside duties and events. The
 | `!cancelcraft` | Stop a batch and keep finished items. |
 | `!repair self` | Use dark matter for eligible equipped items. The corresponding crafting class must be unlocked and within ten levels of the gear requirement. |
 | `!repair` | Quote the gil cost of repairing all equipped gear. Confirm with `!repair all`. A knockout costs one percent durability. |
-| `!meld 0 5604` | Meld materia item 5604 from your bags into a free socket in equipped slot 0 (main hand). Slots run from 0 to 12. This consumes one materia. Only guaranteed sockets are supported. |
+| `!meld 0 5604` | Meld materia item 5604 from your bags into a free socket in equipped slot 0 (main hand). Slots run from 0 to 12. Complete Waking the Spirit first. The repair class must reach the equipment level. Each guaranteed meld consumes one materia and one fragment of carbonized matter of the same or higher grade. Advanced melding is still unavailable. |
 
 ## Party
 
@@ -162,9 +164,13 @@ Select a companion and open **Tactics**. New companions start with editable gamb
 
 | Role | Default gambits in priority order |
 |---|---|
-| Tank | Guard the leader below 60% HP when ready, otherwise attack the party target with enmity combos and auto-attacks. |
+| Tank | Guard the leader below 60% HP when ready, otherwise pick up loose enemies and maintain enmity. |
 | Damage | Auto-attack an enemy below 25% HP first. Otherwise guard the leader below 35% HP when ready, then auto-attack the party target. |
 | Healer | Heal the party member with the lowest HP percentage below 70%, including between fights. Otherwise attack during combat. |
+
+Tanks pick up engaged enemies one at a time, prioritizing those attacking healers. Two tanks can split a pull. They avoid competing with another active tank, including you, and reinforce their weakest enmity lead once the group is under control. A tank can take over if the other tank falls or a duty mechanic holds them captive.
+
+Tanks use Provoke when available to recover lost enmity. At range they can use Shield Lob, Tomahawk or Unmend according to their job, synced level and cooldowns. A level 15 Gladiator can use Shield Lob in Sastasha.
 
 Gambits can check the companion's MP, a dispellable debuff on the companion, enemy casting, three or more engaged enemies, or a priority duty target. Melee companions use the next skill's flank or rear bonus when choosing reachable positions. Avoiding an incoming attack takes priority.
 

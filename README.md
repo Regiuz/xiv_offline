@@ -197,7 +197,8 @@ Type these commands in **Say** chat. The server handles them privately. Slot num
 | Command | Effect |
 |---|---|
 | `!vparty` or `!vparty list` | List your companions, their slot numbers and their current status. |
-| `!vparty call light` / `!vparty call full` | Switch to a saved lineup. Short forms are `!vparty light` and `!vparty full`. |
+| `!vparty switch` | Toggle between two distinct saved lineups. If your current group matches neither, choose a lineup explicitly. |
+| `!vparty switch light` / `!vparty switch full` | Switch to a saved lineup. The shortcuts `!vparty light` and `!vparty full` and the existing `call light` and `call full` commands also work. |
 | `!vparty save light` / `!vparty save full` | Save your current companions in the selected column. |
 | `!vparty call` | Bring in all eligible companions, including reserves. |
 | `!vparty dismiss` | Send all companions home and continue solo. |

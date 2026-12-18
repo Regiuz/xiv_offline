@@ -101,7 +101,7 @@
 <div class="pickrow"><span class="pickinfo" id="pickname4"></span><button id="light4"></button><button id="full4"></button></div>
 <div class="pickrow"><span class="pickinfo" id="pickname5"></span><button id="light5"></button><button id="full5"></button></div>
 <div class="pickrow"><span class="pickinfo" id="pickname6"></span><button id="light6"></button><button id="full6"></button></div>
-<div class="hint">Click to add or remove. Choices save immediately. Leave a column empty for automatic duty selection.<br/>In chat &nbsp; / &nbsp; !vparty call light &nbsp; &nbsp; !vparty call full</div>
+<div class="hint">Click to add or remove. Choices save immediately. Leave a column empty for automatic duty selection.<br/>In Say chat, use !vparty switch to toggle, or choose !vparty light or !vparty full.</div>
 </div>
 <div id="gearpane">
 <div id="gearidentity"></div><div id="gearnotice" class="hint"></div>

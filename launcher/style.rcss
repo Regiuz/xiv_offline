@@ -75,7 +75,6 @@ option[disabled] { color:#819bb0; cursor:default; }
 .stepper span { display:inline-block; width:15px; text-align:right; color:#a2cadf; }
 .rates .hint { margin-top:8px; line-height:19px; }
 #companionheading { margin-top:5px; padding-top:4px; border-top:1px #91b9d23d; }
-#matchkills { display:block; width:256px; padding:0px; height:28px; line-height:28px; margin-top:3px; font-size:14px; }
 #ratehint { position:absolute; left:26px; bottom:14px; }
 #ratehint.error { color:#ffb6c4; }
 #systempage .label { margin:16px 0px 8px; }
@@ -119,7 +118,7 @@ option[disabled] { color:#819bb0; cursor:default; }
 .symbol.healer { background-color:#257465; color:#ddfff2; }
 .symbol.damage { background-color:#8e405a; color:#ffedf1; }
 #members .symbol { vertical-align:top; margin-top:1px; }
-#job .symbol, .jobrow .symbol, .pickinfo .symbol { width:23px; height:23px; font-size:19px; line-height:23px; }
+#job .symbol, .pickinfo .symbol { width:23px; height:23px; font-size:19px; line-height:23px; }
 #job .jobtype { float:right; color:#b6cfe1; font-size:13px; margin-right:12px; }
 #job selectvalue .jobtype { display:none; }
 #job selectbox { max-height:238px; }
@@ -141,7 +140,7 @@ option[disabled] { color:#819bb0; cursor:default; }
 .pickrow button.vacant { color:#90a4b9; background-color:#18283b; border-color:#273d54; cursor:default; }
 #lightcount, #fullcount { width:189px; text-align:center; }
 #lineupspane .hint { margin-top:7px; line-height:19px; }
-#tabs button { width:86px; padding:7px 0px; border:0px; border-bottom:2px #637795; margin-right:4px; }
+#tabs button { width:108px; padding:7px 0px; border:0px; border-bottom:2px #637795; margin-right:4px; }
 #tabs button.chosen { color:#ffffff; border-bottom-color:#9bd9ea; }
 #editor.dressing #members { width:211px; }
 #editor.dressing #members button { width:193px; height:34px; padding:4px 8px; }
@@ -182,16 +181,15 @@ option[disabled] { color:#819bb0; cursor:default; }
 #freejob { right:0px; width:165px; }
 #gearcontent button.inactive { cursor:default; color:#849bb0; border-color:#273d54; background-color:#192c42; }
 #profilepane { margin-top:19px; }
-#leveltitle { margin:13px 0px 10px; font-size:15px; color:#c3dfec; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .field { height:54px; line-height:38px; color:#c8d9e8; }
 .field select, #companion { float:right; }
 .field select { width:332px; }
 #companion { display:inline-block; width:308px; height:22px; line-height:22px; padding:7px 12px; font-size:16px; color:#eff7ff; background-color:#0a1527; border:1px #7896ad; cursor:text; }
 #companion:focus { border-color:#a5dbed; }
 #companion selection { background-color:#426687; color:#ffffff; }
-#progress, #rolehint, .hint { font-size:14px; color:#b8d0e4; }
+#jobrole, #rolehint, .hint { font-size:14px; color:#b8d0e4; }
 #profilehint { margin-top:8px; }
-#progress { color:#d5eff8; font-size:16px; }
+#jobrole { color:#d5eff8; font-size:16px; }
 #editor > .hint { position:absolute; left:26px; bottom:21px; }
 #actions { position:absolute; bottom:0px; width:454px; }
 #commit, #reserve { width:214px; padding:11px 0px; line-height:20px; font-size:17px; }
@@ -217,23 +215,6 @@ option[disabled] { color:#819bb0; cursor:default; }
 .rule input:disabled { border-color:#3a4e65; cursor:default; }
 .rule span { position:absolute; top:8px; left:412px; width:5px; height:10px; border-bottom:2px #122238; border-right:2px #122238; transform:rotate(45deg); pointer-events:none; }
 #tacticspane .hint { margin-top:3px; font-size:13px; }
-#joblist { width:454px; height:160px; overflow-y:auto; }
-#leveltools { margin-top:9px; }
-#targetlevel { width:103px; height:32px; line-height:32px; }
-#leveltools button { margin-left:9px; vertical-align:middle; padding:6px 0px; line-height:20px; font-size:15px; }
-#setlevel { width:123px; }
-#synclevel { width:202px; }
-#levelhint { margin-top:5px; font-size:13px; }
-.jobrow { display:block; width:100%; padding:0px; border:0px; border-bottom:1px #8799b544; height:31px; line-height:31px; text-align:left; background-color:#192c43; font-size:15px; }
-.jobrow.chosen { background-color:#31536d; border-bottom-color:#a1dbed; }
-.jobrow:hover, .jobrow:focus { background-color:#365677; }
-.jobrow .symbol { margin-left:8px; }
-.jobrow span { display:inline-block; vertical-align:top; }
-.jobrow .jobname { width:137px; }
-.jobrow .joblevel { width:55px; color:#c2e6f4; }
-.jobrow .earned { width:118px; text-align:right; font-size:14px; }
-.jobrow .symbol { vertical-align:middle; }
-.jobrow span:nth-child(3) { width:71px; font-size:14px; }
 scrollbarvertical { width:12px; background-color:#233a54; }
 scrollbarvertical sliderbar { background-color:#87aec7; }
 #signal { width:9px; height:9px; top:680px; left:41px; background-color:#82d8c8; transform:rotate(45deg); }

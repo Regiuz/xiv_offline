@@ -29,8 +29,7 @@
 <div class="rates left"><div class="category">Experience</div><div id="sourcerows"></div></div>
 <div class="rates middle"><div class="category">Gathering / Crafting</div><div id="jobrows"></div>
 <div class="category" id="companionheading">Companions</div>
-<div id="partyrows"></div><button id="matchkills">Match player</button>
-<div class="hint">Quest and FATE EXP use the rates in the Experience column.</div></div>
+<div class="hint">Companions automatically match your character’s level. All combat jobs are available from the start.</div></div>
 <div class="rates right"><div class="category">Gil &amp; loot</div><div id="rewardrows"></div></div>
 </div>
 <div id="livingpane">
@@ -90,7 +89,7 @@
 </div>
 <div class="hint">In chat &nbsp; / &nbsp; !vparty list &nbsp; &nbsp; !vparty call &nbsp; &nbsp; !vparty dismiss</div>
 <div id="creator">
-<div id="tabs"><button id="profile">Profile</button><button id="tactics">Tactics</button><button id="levels">Job levels</button><button id="gear">Gear</button><button id="lineups">Lineups</button></div>
+<div id="tabs"><button id="profile">Profile</button><button id="tactics">Tactics</button><button id="gear">Gear</button><button id="lineups">Lineups</button></div>
 <div id="lineupspane">
 <div id="lineuptitle">Preferred lineups</div>
 <div class="pickrow pickhead"><span class="pickinfo">Companion</span><span id="lightcount"></span><span id="fullcount"></span></div>
@@ -118,7 +117,7 @@
 <div class="field">Name<input id="companion" type="text" maxlength="20"/></div>
 <div class="field">Race<select id="race"></select></div>
 <div class="field">Class / job<select id="job"></select></div>
-<div id="progress"></div><div id="profilehint" class="hint"></div>
+<div id="jobrole"></div><div id="profilehint" class="hint">All combat jobs are available. Companions follow your current level and duty sync automatically.</div>
 </div>
 <div id="tacticspane">
 <div id="traits"><div>Role<select id="role"></select></div><div>Follow spacing<select id="spacing"></select></div><div>Target range<select id="targetrange"></select></div></div>
@@ -129,9 +128,6 @@
 <div class="rule">3<select id="when2"></select><select id="then2"></select><input id="outside2" type="checkbox"/><span id="tick2"></span></div>
 <div class="hint">First usable gambit wins. Checked rows can also run between fights.</div>
 </div>
-<div id="levelspane"><div id="leveltitle"></div><div id="joblist"></div>
-<div id="leveltools"><select id="targetlevel"></select><button id="setlevel">Set level</button><button id="synclevel" title="Match this job to your character's last played level">Sync to character</button></div>
-<div id="levelhint" class="hint"></div></div>
 <div id="actions"><button id="commit" class="primary"></button><button id="reserve"></button></div>
 </div>
 </div>

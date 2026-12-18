@@ -35,7 +35,7 @@ static void saveFile(fs::path path,const string& data) {
     throw runtime_error("Unable to save settings. Check the local folder.");
 }
 static istringstream snapshot(const fs::path& path) {
-    // Allow atomic replacement of character, unlock and progress snapshots on Windows.
+    // Allow atomic replacement of character and party snapshots on Windows.
     HANDLE file=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE,
                             nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
     if(file==INVALID_HANDLE_VALUE)return istringstream{};
@@ -105,7 +105,7 @@ static const vector<Rate> rates{
     {"questgil","Quest gil","rewardrows"},{"killgil","Gil per kill","rewardrows",0,9999,1},
     {"lootrolls","Loot rolls per kill","rewardrows",1,10,1},{"levegil","Battle leve gil","rewardrows"},
     {"fategil","FATE gil","rewardrows"},{"fateseals","FATE seals","rewardrows"},
-    {"partyxp","Kill EXP","partyrows"},{"towncount","In towns","visitorrows",5,7,1},
+    {"towncount","In towns","visitorrows",5,7,1},
     {"fieldcount","In the field","visitorrows",5,7,1}
 };
 static const map<string,string> visitorDefaults{
@@ -121,7 +121,7 @@ struct Launcher : Rml::EventListener {
     fs::path characterList="local/characters.tsv";
     int loadingPercent=-1;
     string lastStatus;
-    map<string,string> cfg{{"client","F:\\client3.3"},{"dx","11"},{"language","1"},{"opening","true"},{"partyxp","match"}};
+    map<string,string> cfg{{"client","F:\\client3.3"},{"dx","11"},{"language","1"},{"opening","true"}};
     int currentPage=0;
     const array<string,5> pages{"home","rules","party","settings","system"};
     map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"opening",{"true","false"}},
@@ -143,7 +143,6 @@ struct Launcher : Rml::EventListener {
     fs::path settingsPath="local/settings.txt";
     vector<int> jobs;
     bool syncing=false;
-    bool revealJob=false;
     const map<int,string> names{{0,"Empty"},{1,"Gladiator"},{2,"Pugilist"},{3,"Marauder"},{4,"Lancer"},{5,"Archer"},{6,"Conjurer"},{7,"Thaumaturge"},{19,"Paladin"},{20,"Monk"},{21,"Warrior"},{22,"Dragoon"},{23,"Bard"},{24,"White Mage"},{25,"Black Mage"},{26,"Arcanist"},{27,"Summoner"},{28,"Scholar"},{29,"Rogue"},{30,"Ninja"},{31,"Machinist"},{32,"Dark Knight"},{33,"Astrologian"}};
     Rml::Element* el(const string& id){return doc->GetElementById(id);}
     Rml::ElementFormControlSelect* combo(const string& id){
@@ -176,7 +175,6 @@ struct Launcher : Rml::EventListener {
             for(auto title:titles)menu->Add(Rml::StringUtilities::EncodeRml(title),to_string(first++));
         };
         addOptions("race",OfflineRoster::races,1);
-        for(int level=1;level<=60;++level)combo("targetlevel")->Add("Lv. "+to_string(level),to_string(level));
         addOptions("role",OfflineRoster::roles);
         addOptions("spacing",OfflineRoster::spacing);
         addOptions("targetrange",OfflineRoster::ranges);
@@ -203,12 +201,11 @@ struct Launcher : Rml::EventListener {
         el("editor")->SetClass("picking",id=="lineups");
         show("actions",!gearOpen && id!="lineups");
         if(id=="lineups"&&!characters.empty())loadLineups();
-        for(string key:{"profile","tactics","levels","gear","lineups"}){
+        for(string key:{"profile","tactics","gear","lineups"}){
             el(key)->SetClass("chosen",id==key);
             show(key+"pane",id==key);
         }
         if(gearOpen)loadGear(true);
-        if(id=="levels"&&!characters.empty())renderJob();
     }
     void showConsole(){
         wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
@@ -237,10 +234,9 @@ struct Launcher : Rml::EventListener {
             if(r.key=="levexp")fallback=load("questxp",old,2000);
             else if(r.key=="levegil")fallback=load("questgil",100,2000);
             else if(r.presetExp()&&r.key!="fatexp")fallback=old;
-            else if(r.key=="partyxp")fallback=-1;
             else if(r.group=="visitorrows")fallback=load("population",r.initial,r.limit);
             int value=load(r.key,fallback,r.limit);
-            cfg[r.key]=value<0?"match":to_string(value);
+            cfg[r.key]=to_string(value);
             groups[r.group]+="<div class='rate'>"+Rml::StringUtilities::EncodeRml(r.title)+
                 "<div class='stepper'><button id='less-"+r.key+"'>−</button>"+
                 "<input type='text' id='value-"+r.key+"'/><button id='more-"+r.key+"'>+</button>"+
@@ -254,8 +250,7 @@ struct Launcher : Rml::EventListener {
         }
     }
     int rateValue(const Rate& r) const {
-        auto& value=cfg.at(r.key);
-        return stoi(value=="match"?cfg.at("killxp"):value);
+        return stoi(cfg.at(r.key));
     }
     void rateHint(const string& error={}){
         el("ratehint")->SetClass("error",!error.empty());
@@ -289,7 +284,7 @@ struct Launcher : Rml::EventListener {
         }
     }
     void renderRates(){
-        bool uniform=true,matched=cfg["partyxp"]=="match";
+        bool uniform=true;
         for(const auto& r:rates){
             int n=rateValue(r);
             auto input=rateInput(r.key);
@@ -303,11 +298,9 @@ struct Launcher : Rml::EventListener {
             if(r.presetExp()&&cfg[r.key]!=cfg["killxp"])uniform=false;
         }
         renderVisitors();
-        el("matchkills")->SetClass("chosen",matched);
-        label("matchkills",matched?"Matching player":"Match player");
-        el("classic")->SetClass("chosen",uniform&&matched&&cfg["killxp"]=="100");
-        el("relaxed")->SetClass("chosen",uniform&&matched&&cfg["killxp"]=="200");
-        el("fast")->SetClass("chosen",uniform&&matched&&cfg["killxp"]=="500");
+        el("classic")->SetClass("chosen",uniform&&cfg["killxp"]=="100");
+        el("relaxed")->SetClass("chosen",uniform&&cfg["killxp"]=="200");
+        el("fast")->SetClass("chosen",uniform&&cfg["killxp"]=="500");
         rateHint();
     }
     void rateEvent(Rml::Event& e,const string& id){
@@ -373,17 +366,11 @@ struct Launcher : Rml::EventListener {
         member.job=job;
         return OfflineRoster::effectiveRole(member);
     }
-    string jobOption(int job,bool locked=false){
+    string jobOption(int job){
         auto role=jobRole(job);
-        return symbol(job,role)+names.at(job)+"<span class='jobtype'>"+(locked?"Locked":roleName(role))+"</span>";
+        return symbol(job,role)+names.at(job)+"<span class='jobtype'>"+roleName(role)+"</span>";
     }
     bool available(int job){return find(jobs.begin(),jobs.end(),job)!=jobs.end();}
-    pair<int,unsigned> progress(size_t index,int job){
-        int level=1; unsigned xp=0;
-        auto file=snapshot(base()+"-"+to_string(index)+"-"+to_string(job)+".progress");
-        if(!(file>>level>>xp))return {1,0};
-        return {level,xp};
-    }
     OfflineGear::Catalogue equipment;
     unique_ptr<GearView> view;
     bool gearOpen=false,allItems=true;
@@ -406,7 +393,7 @@ struct Launcher : Rml::EventListener {
             force=true;
         }
         auto inventory=snapshot(inventoryPath()),choices=snapshot(outfitPath());
-        int level=progress(editing,draft.job).first;
+        int level=lastPlayedLevel();
         string input=to_string(ready)+" "+to_string(level)+" "+inventory.str()+"|"+choices.str();
         if(!force && view && input==gearInput)return;
         view.reset();
@@ -429,9 +416,7 @@ struct Launcher : Rml::EventListener {
             label("gearnotice","Could not read the inventory or outfit. The saved files have been left untouched.");
             return;
         }
-        el("gearidentity")->SetInnerRML(symbol(member.job,OfflineRoster::effectiveRole(member))+names.at(member.job)+
-            (next->level<level?"   Sync ":"   Lv. ")+to_string(next->level));
-        if(member.active&&available(member.job))label("rank"+to_string(editing),"Lv. "+to_string(level));
+        el("gearidentity")->SetInnerRML(symbol(member.job,OfflineRoster::effectiveRole(member))+names.at(member.job));
         if(inspecting>next->items.size()||next->worn(inspecting))inspecting=0;
         gearInput=input;
         view=move(next);
@@ -466,7 +451,7 @@ struct Launcher : Rml::EventListener {
             bag+=row("bag-"+to_string(i),slot,i,inspecting==i,false,g.fits(i,slot));
         }
         if(!shown)bag=string("<div class='bagempty'>")+(spare?"No spare items for this slot. Choose All items to browse the bag.":
-            "No spare gear yet. Replaced items will appear here as this companion levels up.")+"</div>";
+            "No spare gear yet. Replaced items will appear here as your character levels up.")+"</div>";
         auto list=[&](string id,const string& html){
             auto list=el(id);
             auto scroll=list->GetScrollTop();
@@ -539,20 +524,6 @@ struct Launcher : Rml::EventListener {
         if(gearOpen)loadGear(true);
         selectValue("race",to_string(draft.race));
         renderTactics();
-        auto list=el("joblist");
-        list->SetInnerRML("");
-        for(auto job:jobs){
-            auto [lv,earned]=progress(editing,job);
-            auto role=jobRole(job);
-            auto button=doc->CreateElement("button");
-            button->SetId("job-"+to_string(job));
-            button->SetClass("jobrow",true);
-            button->SetInnerRML(symbol(job,role)+"<span class='jobname'>"+names.at(job)+"</span><span class='"+
-                roleClass(role)+"'>"+roleName(role)+"</span><span class='joblevel'>Lv. "+to_string(lv)+
-                "</span><span class='earned'>"+to_string(earned)+" XP</span>");
-            button->AddEventListener(Rml::EventId::Click,this);
-            list->AppendChild(move(button));
-        }
         renderJob();
     }
     int lastPlayedLevel(){
@@ -560,35 +531,10 @@ struct Launcher : Rml::EventListener {
         auto file=snapshot(base()+".level");
         return (file>>level)&&level>=1&&level<=60?level:0;
     }
-    void setJobLevel(bool matchOwner){
-        if(characters.empty()||!available(draft.job))return;
-        if(worker){label("status","Close the game before editing saved job levels.");return;}
-        if(!slots[editing].job){label("status","Create this companion before editing job levels.");return;}
-        const int level=matchOwner?lastPlayedLevel():combo("targetlevel")->GetSelection()+1;
-        if(level<1||level>60){label("status","Play this character once to enable level sync.");return;}
-        if(progress(editing,draft.job).first==level){label("status","Already at this level. Saved XP kept.");return;}
-        saveFile(base()+"-"+to_string(editing)+"-"+to_string(draft.job)+".progress",to_string(level)+" 0\n");
-        label("status",slots[editing].name+"   /   "+names.at(draft.job)+" saved at level "+to_string(level)+".");
-        renderParty(true);
-    }
     void renderJob(){
-        revealJob=true;
         selectValue("job",to_string(draft.job));
-        for(auto job:jobs)el("job-"+to_string(job))->SetClass("chosen",job==draft.job);
         auto role=OfflineRoster::effectiveRole(draft);
-        auto [level,xp]=progress(editing,draft.job);
-        selectValue("targetlevel",to_string(level));
-        int ownerLevel=lastPlayedLevel();
-        label("synclevel",ownerLevel?"Sync to character (Lv. "+to_string(ownerLevel)+")":"Sync to character");
-        combo("targetlevel")->SetDisabled(worker||!slots[editing].job||!available(draft.job));
-        label("levelhint",worker?"Close the game to change levels.":!slots[editing].job?"Create this companion before editing levels.":
-            !available(draft.job)?"Choose an unlocked job.":
-            "Changing a level saves immediately and resets XP for this job only.");
-        label("progress",available(draft.job)?roleName(role)+(draft.role?" (set in Tactics)":"")+
-            "   /   Level "+to_string(level)+"   /   "+to_string(xp)+" XP":
-            "Locked for this character. Choose another job.");
-        label("profilehint",!slots[editing].job?"New companions start at level 1. Set their behaviour in Tactics.":
-            "Each class and job keeps its own level and experience.");
+        label("jobrole",roleName(role)+(draft.role?" (set in Tactics)":""));
     }
     void changeRoleOrJob(const string& id,int choice){
         using namespace OfflineRoster;
@@ -635,13 +581,13 @@ struct Launcher : Rml::EventListener {
             auto suffix=to_string(i);
             const auto& member=slots[i];
             auto role=OfflineRoster::effectiveRole(member);
-            bool ready=member.job&&available(member.job);
+            bool ready=member.job!=0;
             auto cell=el("pickname"+suffix);
             string row="<span class='number'>0"+to_string(i+1)+"</span>";
             if(member.job){
                 row+=symbol(member.job,role)+"<span class='picktitle'>"+Rml::StringUtilities::EncodeRml(member.name)+
                      "</span><span class='pickjob'>"+names.at(member.job)+"</span><span class='pickrole "+roleClass(role)+
-                     "'>"+roleName(role)+"</span>"+(!ready?"Locked":!member.active?"Reserve":"Lv. "+to_string(progress(i,member.job).first));
+                     "'>"+roleName(role)+"</span>"+(member.active?"Active":"Reserve");
             }else row+="Empty slot";
             cell->SetInnerRML(row);
             for(string size:{"light","full"}){
@@ -664,8 +610,8 @@ struct Launcher : Rml::EventListener {
         auto& mask=light?parties.light:parties.full;
         const unsigned bit=1u<<slot;
         if(!(mask&bit)){
-            if(!slots[slot].job||!available(slots[slot].job)){
-                label("status","Choose a companion with an unlocked job.");
+            if(!slots[slot].job){
+                label("status","Choose a companion first.");
                 return;
             }
             if(light&&OfflineRoster::Parties::count(mask)>=3){
@@ -687,13 +633,12 @@ struct Launcher : Rml::EventListener {
             auto row=el("slot"+to_string(i));
             row->SetClass("chosen",i==editing);
             row->SetClass("vacant",!m.job);
-            row->SetClass("resting",m.job&&(!m.active||!available(m.job)));
+            row->SetClass("resting",m.job&&!m.active);
             string content="<span class='number'>0"+to_string(i+1)+"</span>";
             if(m.job){
                 int role=OfflineRoster::effectiveRole(m);
-                bool unlocked=available(m.job);
-                if(m.active&&unlocked){++count;++totals[role];}
-                string rank=!unlocked?"Locked":!m.active?"Reserve":"Lv. "+to_string(progress(i,m.job).first);
+                if(m.active){++count;++totals[role];}
+                string rank=m.active?"Active":"Reserve";
                 content+=symbol(m.job,role)+"<span class='identity'>"+Rml::StringUtilities::EncodeRml(m.name)+"</span>"
                          "<span class='class'>"+names.at(m.job)+"</span><span class='rank' id='rank"+to_string(i)+"'>"+rank+"</span>";
             }else content+="+    Add companion";
@@ -717,7 +662,6 @@ struct Launcher : Rml::EventListener {
             nameInput()->SetValue(draft.name);
         }
         label("caption",string(create?"NEW COMPANION":"EDIT COMPANION")+"    /    0"+to_string(editing+1));
-        label("leveltitle",create?"Choose a starting class or job":"Choose a class or job for "+slots[editing].name);
         label("commit",create?"Create companion":"Save changes");
         label("reserve",create?"Reset":draft.active?"To reserve":"Rejoin party");
         renderDraft();
@@ -812,9 +756,8 @@ struct Launcher : Rml::EventListener {
         show("empty",characters.empty());show("editor",!characters.empty());
         if(characters.empty())return;
         jobs.assign(OfflineRoster::starters.begin(),OfflineRoster::starters.end());
-        int job;
-        auto unlocked=snapshot(base()+".jobs");
-        while(unlocked>>job)if(names.count(job)&&job&&!available(job))jobs.push_back(job);
+        for(const auto& [id,title]:names)
+            if(id&&!OfflineRoster::starter(id))jobs.push_back(id);
         auto active=snapshot(base()+".party");
         auto oldSlots=slots;
         slots=OfflineRoster::read(active);
@@ -823,10 +766,6 @@ struct Launcher : Rml::EventListener {
         syncing=true;
         menu->RemoveAll();
         for(int id:jobs)menu->Add(jobOption(id),to_string(id));
-        // A saved companion may have a job that the owner no longer has unlocked.
-        for(const auto& [id,title]:names)
-            if(id && !available(id) && any_of(slots.begin(),slots.end(),[id](const auto& m){return m.job==id;}))
-                menu->Add(jobOption(id,true),to_string(id),-1,false);
         syncing=false;
         if(!preserve)editing=0;
         renderParty(preserve && available(draft.job) && OfflineRoster::write(oldSlots)==OfflineRoster::write(slots));
@@ -901,7 +840,7 @@ struct Launcher : Rml::EventListener {
         refreshDeadline=0;
         label("refresh","Refresh characters");
         if(done)refresh();else renderAccess();
-        label("status",done?"Characters and party progress refreshed.":"Character refresh failed. Try again or check the session log.");
+        label("status",done?"Characters and party refreshed.":"Character refresh failed. Try again or check the session log.");
     }
     void setSessionControls(){
         renderAccess(true);
@@ -986,7 +925,7 @@ struct Launcher : Rml::EventListener {
         }
     }
     void changeChoice(const string& id,const string& value){
-        if(syncing || value.empty() || id=="targetlevel")return;
+        if(syncing || value.empty())return;
         if(choices.count(id)){
             if(!worker&&cfg.at(id)!=value){cfg[id]=value;save();}
             return;
@@ -1045,23 +984,11 @@ struct Launcher : Rml::EventListener {
                 rulePage(id!="rewardtab");
                 return;
             }
-            if(id=="profile"||id=="tactics"||id=="levels"||id=="gear"||id=="lineups"){tab(id);return;}
+            if(id=="profile"||id=="tactics"||id=="gear"||id=="lineups"){tab(id);return;}
             if(id.starts_with("worn-")||id.starts_with("bag-")||id=="bagfilter"||id=="wear"||id=="freepiece"||id=="freejob"){
                 gearEvent(id);return;
             }
             if(id.starts_with("light")||id.starts_with("full")){togglePick(id);return;}
-            if(id=="setlevel"||id=="synclevel"){setJobLevel(id=="synclevel");return;}
-            if(id.starts_with("job-")){
-                if(!characters.empty()){
-                    int job=stoi(id.substr(4));
-                    if(available(job)){
-                        changeRoleOrJob("job",job);
-                        renderTactics();
-                        label("status",names.at(job)+" selected. "+(slots[editing].job?"Save changes to switch jobs.":"Create the companion to confirm."));
-                    }
-                }
-                return;
-            }
             if(id=="defaults"){
                 draft.rules=OfflineRoster::roleRules(draft);
                 renderTactics();
@@ -1095,15 +1022,13 @@ struct Launcher : Rml::EventListener {
             if(id.starts_with("crowd-")){
                 cfg["towncount"]=cfg["fieldcount"]=id.substr(6);
                 save();
-            }else if(id=="matchkills"){
-                cfg["partyxp"]=cfg["partyxp"]=="match"?cfg["killxp"]:"match";save();
             }else if(id=="classic"||id=="relaxed"||id=="fast"||id=="resetrules"){
                 for(const auto& r:rates){
                     if(r.presetExp())cfg[r.key]=id=="relaxed"?"200":id=="fast"?"500":"100";
                     else if(id=="resetrules")cfg[r.key]=to_string(r.initial);
                 }
                 if(id=="resetrules")for(const auto& [key,initial]:visitorDefaults)cfg[key]=initial;
-                cfg["partyxp"]="match";save();
+                save();
             }else if(id=="client"){
                 auto path=pickFolder();if(!path.empty()){cfg[id]=path;save();}
             }
@@ -1129,8 +1054,8 @@ struct Launcher : Rml::EventListener {
         for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
         for(string id:{"home","settings","party","play","client","logs","refresh","commit","reserve","rules",
                        "livingtab","rewardtab","worldoptions","crowd-0","crowd-3","crowd-5","crowd-7",
-                       "system","console","gmrefresh","gmapply","classic","relaxed","fast","matchkills","resetrules","profile","tactics","levels",
-                       "gear","lineups","bagfilter","wear","freepiece","freejob","setlevel","synclevel"})
+                       "system","console","gmrefresh","gmapply","classic","relaxed","fast","resetrules","profile","tactics",
+                       "gear","lineups","bagfilter","wear","freepiece","freejob"})
             el(id)->AddEventListener(Rml::EventId::Click,this);
         for(size_t i=0;i<slots.size();++i)
             for(string prefix:{"slot","light","full"})
@@ -1286,17 +1211,8 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.worker=nullptr;app.workerId=0;app.setSessionControls();
         }
         if(preview && frame==10){
-            saveFile(app.base()+".level","16");
-            app.tab("levels");
-            const auto job=app.draft.job;
-            app.combo("targetlevel")->SetSelection(14);
-            app.el("setlevel")->Click();
-            if(app.progress(6,job)!=make_pair(15,0u))return 91;
-            app.el("synclevel")->Click();
-            if(app.progress(6,job)!=make_pair(16,0u))return 92;
-            saveFile(app.base()+"-6-"+to_string(job)+".progress","16 75");
-            app.el("synclevel")->Click();
-            if(app.progress(6,job)!=make_pair(16,75u))return 93;
+            if(app.jobs.size()!=22 || app.el("levels") || app.el("matchkills"))return 91;
+            for(const auto& [id,title]:app.names)if(id&&!app.available(id))return 92;
             app.renderParty(true);
         }
         if(preview && frame==12){app.page("rules");app.label("status","Ready to play");}
@@ -1324,17 +1240,14 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.combo("when0")->GetOption(3)->Click();
             if(app.draft.rules[0].condition!=3 || app.slots[6].rules[0].condition!=1)return 16;
             app.page("rules");app.el("relaxed")->Click();
-            if(app.cfg["questxp"]!="200"||app.cfg["partyxp"]!="match"||app.cfg["levexp"]!="200"||app.cfg["fatexp"]!="200")return 17;
+            if(app.cfg["questxp"]!="200"||app.cfg["levexp"]!="200"||app.cfg["fatexp"]!="200")return 17;
             app.el("more-killxp")->Click();
-            if(app.cfg["killxp"]!="225" || app.rateInput("partyxp")->GetValue()!="2.25")return 24;
-            app.el("less-partyxp")->Click();
-            if(app.cfg["partyxp"]!="200" || app.cfg["killxp"]!="225")return 18;
-            app.el("matchkills")->Click();
+            if(app.cfg["killxp"]!="225" || app.rateInput("killxp")->GetValue()!="2.25")return 24;
             auto input=app.rateInput("questxp");
             input->Focus();input->Select();ctx->ProcessTextInput("3,75");
             ctx->ProcessKeyDown(Rml::Input::KI_RETURN,0);
             ctx->ProcessKeyUp(Rml::Input::KI_RETURN,0);
-            if(app.cfg["questxp"]!="375" || app.cfg["partyxp"]!="match")return 25;
+            if(app.cfg["questxp"]!="375")return 25;
             app.el("more-gatherxp")->Click();
             app.el("less-craftxp")->Click();
             app.el("more-lootrolls")->Click();
@@ -1386,7 +1299,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             ctx->Update();
             if(!app.el("play")->IsVisible() || app.el("startup")->IsVisible())return 23;
             app.page("party");app.el("slot6")->Click();
-            saveFile(app.base()+"-6-"+to_string(app.draft.job)+".progress","30 100");
+            saveFile(app.base()+".level","30");
             app.el("gear")->Click();
             if(!app.view||app.view->level!=30||app.view->equipped[0]==1)return 40;
         }
@@ -1419,24 +1332,19 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.el("lineups")->Click();
         }
         if(preview && frame==42){
-            app.el("levels")->Click();
-            app.el("job-6")->Click();
-            if(app.draft.job!=6||app.slots[0].job==6||!app.el("job-6")->IsClassSet("chosen"))return 87;
+            app.el("profile")->Click();
+            app.combo("job")->SetSelection(5);
+            if(app.draft.job!=6||app.slots[0].job==6)return 87;
         }
         if(preview && frame==44){
             app.el("tactics")->Click();
             ctx->Update();
             if(app.gearOpen||!app.el("actions")->IsVisible())return 48;
-            string unlocked;
-            for(const auto& [id,title]:app.names)if(id)unlocked+=to_string(id)+" ";
-            saveFile(app.base()+".jobs",unlocked);
-            app.loadParty();app.el("levels")->Click();
-            for(auto job:app.jobs)if(!app.el("job-"+to_string(job)))return 88;
-            app.el("job-33")->Click();
+            app.loadParty();app.el("profile")->Click();
+            app.combo("job")->SetSelection(int(app.jobs.size())-1);
             if(app.draft.job!=33||app.combo("job")->GetValue()!="33")return 89;
         }
         if(preview && frame==46){
-            if(app.el("joblist")->GetScrollTop()<=0)return 91;
             app.el("profile")->Click();
             app.combo("job")->Click();
         }
@@ -1462,12 +1370,6 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
         }
         if(frame%2==0)app.poll();
         ctx->Update();
-        // Rows have their final bounds only after RmlUi has laid out the visible tab.
-        if(app.revealJob&&app.el("joblist")->IsVisible()){
-            if(auto row=app.el("job-"+to_string(app.draft.job)))
-                row->ScrollIntoView(Rml::ScrollIntoViewOptions(Rml::ScrollAlignment::Nearest));
-            app.revealJob=false;
-        }
         Backend::BeginFrame();
         auto size=ctx->GetDimensions();
         artwork::paint(size.x,size.y,app.currentPage?city:banner,!app.currentPage,app.currentPage);

@@ -23,7 +23,7 @@ The [Sapphire enum](../server/Sapphire/src/common/Common.h) follows the 3.3 Perm
 | 24, 25 | Quest or custom talk, quest territory entry | DX9 `0x9093CC`, `0x957301` and `0x957226`. Quest event type 15 selects 25. Client scripts can supply other IDs. Sapphire implements the defaults. |
 | 26 | Bound by duty | Set on entry to an instance or quest battle, released on director cleanup. The distinct variant at 48 is reserved for a separately verified trigger. |
 | 27 | Occupied during a scene | Scene flag `0x400` sets 27 at DX9 `0x91DCF0` and DX11 `0x140651EA5`. Local event cleanup checks 27 at DX9 `0x94C73B`. Server events retain occupation through nested scenes and release it on scene change or completion. |
-| 37 | Between areas | Held during a territory transfer. The world sends a full condition snapshot after loading. |
+| 37 | Between areas | Set on login and territory transfers. On login, SetLanguage enables actor visibility. FINISH_LOADING clears the flag and sends updated conditions even though login has no queued warp. |
 | 50, 70 | Watching a cutscene | Both denial messages identify cutscenes. Their distinct activation rules remain unverified. Duty readiness and companion behaviour respect either flag as well as 27. |
 
 ## Diagnostics

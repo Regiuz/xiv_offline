@@ -37,13 +37,12 @@ Use the minus and plus buttons or the up and down arrow keys to change a multipl
 |---|---|
 | Experience | Set independent rates for quest rewards, monster kills, map discovery and completion, hunting log entries and ranks, FATEs and repeatable battle leves. |
 | Gathering / Crafting | These rates apply to successful `!gather` and `!craft` actions. Fishing is not supported yet. Quests, kills, exploration and the hunting log use their own rates regardless of the active job. |
-| Companion kill EXP | Match the player's kill rate or enter an independent multiplier. Called companions still share the player's final quest EXP. |
 | Quest gil and battle leve gil | Scale each source separately. Quests without a gil reward still give zero. |
-| FATE gil and seals | Scale the gil and company seals earned for your participation rank. Seals still require Grand Company membership. Eligible companions share the scaled FATE EXP. |
+| FATE gil and seals | Scale the gil and company seals earned for your participation rank. Seals still require Grand Company membership. |
 | Gil per kill | Add 0–9,999 gil per credited monster kill. The default is zero. |
 | Loot rolls per kill | Roll the monster's matching Sapphire loot table 0–10 times per kill. The default is one. Monsters without a matching table drop no items. Dungeon treasure rolls separately. |
 
-**Era default**, **Relaxed** and **Fast** set the six rates in the Experience column to 1×, 2× and 5× respectively and link companion kills to the player. **Reset all rules** also restores gathering, crafting, currency, loot and Living world defaults. Rewards round down to whole numbers. A zero rate disables the corresponding reward.
+**Era default**, **Relaxed** and **Fast** set the six rates in the Experience column to 1×, 2× and 5× respectively. **Reset all rules** also restores gathering, crafting, currency, loot and Living world defaults. Rewards round down to whole numbers. A zero rate disables the corresponding reward.
 
 ## Shroud progression
 
@@ -75,27 +74,21 @@ Use these commands while alive and out of combat, outside duties and events. The
 
 ## Party
 
-Open **Party** before or during play. After creating a character in the game, click **Refresh characters** to load the new character, job unlocks and current party progress. During play the running session reads the list from its database. You can reopen the launcher while playing. Refresh keeps the selected character and companion slot when they still exist.
+Open **Party** before or during play. After creating a character in the game, click **Refresh characters** to load the new character and party lineup. During play the running session reads the list from its database. You can reopen the launcher while playing. Refresh keeps the selected character and companion slot when they still exist.
 
 Choose the character whose roster you want to edit. Select **Add companion**, enter a unique name, pick a race and job from the dropdowns, and click **Create companion**. Repeat to fill up to seven slots alongside your character. The client still handles character selection.
 
 Sapphire checks for saved changes every half second while your character is in the world. Tactics and spacing update in place. Name, race and job edits refresh the companion's appearance. **To reserve** dismisses a companion and **Rejoin party** calls them. Editing another slot leaves in-game calls and dismissals alone. Changes for other characters load when they enter the world. The usual restrictions for private areas, cities and parties with other players still apply.
 
-All six 3.3 races and eight starting combat classes are available immediately. Choose Gladiator, Pugilist, Marauder, Lancer, Archer, Conjurer, Thaumaturge or Arcanist. Rogue and advanced jobs require an unlock on the owner. After unlocking a job, allow a couple of seconds for Sapphire to update the list, then click **Refresh characters**. Names take 2–20 English letters and may include single spaces, apostrophes or hyphens between letters.
+All six 3.3 races and all 22 combat classes and jobs are available immediately. Your character's job unlocks and soul crystals don't restrict companions. Names take 2–20 English letters and may include single spaces, apostrophes or hyphens between letters.
 
-Select an existing member to edit their name, race or job and click **Save changes**. **To reserve** and **Rejoin party** save the current edits and change whether the companion joins you. Original three-slot lineups load automatically. Renaming a companion, changing race and sending them to reserve all preserve progress.
+Select an existing member to edit their name, race or job and click **Save changes**. **To reserve** and **Rejoin party** save the current edits and change whether the companion joins you. Original three-slot lineups load automatically.
 
-The server checks class levels and available soul crystals, and accepts the current equipped combat job. New slot and job combinations begin at level 1. Progress saves per character, companion slot and job after each award. **Job levels** shows saved progress for available jobs. Select a row to preview that job and click **Save changes** to apply it.
+Companions always match your current job's effective level, including duty and FATE caps. Leveling up, switching jobs or leaving a level sync refreshes their stats and equipment in place. Reserves use your current level when called. Only your character earns EXP. Older companion progress files are left untouched and ignored.
 
-With the game closed, select a saved companion (active or in reserve) and a row in **Job levels**. Choose 1–60 and click **Set level**, or click **Sync to character** to copy the level of your character's last played job once. Log in with that character at least once after updating to enable sync. Both buttons save immediately. Changing the level resets XP within that job. Choosing the current level preserves XP. Other slots and jobs keep their progress. Duty level caps still apply.
-
-Blue icons indicate tanks, green icons indicate healers and rose icons indicate DPS. The job picker shows the default role for each job. The roster, gear view and lineups reflect any role overrides you set in **Tactics**. The roster counts active, unlocked companions and excludes your player character.
-
-Companions above your current job level sync down to match it. Their stats and combat actions use the synced level. They keep earning EXP toward their saved job level, even while synced. As you level up or switch jobs, each companion recovers up to their earned level. Use `!vparty list` to see both levels while synced.
+Blue icons indicate tanks, green icons indicate healers and rose icons indicate DPS. The job picker shows the default role for each job. The roster, gear view and lineups reflect any role overrides you set in **Tactics**. The roster counts active companions and excludes your player character.
 
 In cities, companions wait at the district's main aetheryte plaza. Districts without a main crystal use the nearest local aethernet shard or, if none is available, your zone entry point. Companions stay outside inns, private residences and solo story areas. Use `!vparty list` to see who is waiting. Called members automatically rejoin you in the field and in party duties.
-
-Every companion called when you receive quest EXP earns the same amount, even while waiting outside. Dismissed and reserve companions earn nothing. For enemy kills, living companions must be following you in the same territory within 30 units. Healers and guards qualify even when the fight ends before their first action. Exploration and hunting log bonuses stay with the player.
 
 Companions use the first clan and a preset appearance for each race. Sapphire calculates stats from clan, job, effective level and equipped items. Monsters engaged with you can target companions, hit them with area attacks and knock them out. Damage and healing generate enmity through Sapphire's player combat system. Duty eligibility and completion depend on Sapphire content.
 
@@ -154,7 +147,7 @@ Open **Party**, select a companion and choose **Gear**. The first world startup 
 
 Select an equipment slot to see its spare items, or choose **All items** to browse the whole bag. Select a piece to see its item number, level and attributes. Choose **Equip** to wear it and keep it through future upgrades. To choose a ring for the second hand, select **Ring 2** first. **Keep item** locks the current piece. An asterisk marks a saved choice. **Auto slot** releases one choice and **Auto all** releases every choice for the current job.
 
-Gear buttons save immediately. **Pending** means the world has yet to apply your saved choices. A called companion updates outside combat and casting. Reserve companions apply changes on their next call. The tab also picks up changes made in chat. **Sync** shows the last effective level recorded by the world.
+Gear buttons save immediately. **Pending** means the world has yet to apply your saved choices. A called companion updates outside combat and casting. Reserve companions apply changes on their next call. The tab also picks up changes made in chat.
 
 Each companion has a separate gear bag saved in `local/party/<character ID>-<zero-based slot>.gear`. Calling an existing companion creates their first set automatically. The set includes armor, a belt, accessories, two rings, a weapon, a shield when compatible and a soul crystal for jobs that use one. The three expansion jobs use their level 30 starting weapons with reduced stats below level 30.
 
@@ -225,7 +218,7 @@ Calls and dismissals last until logout. Your launcher lineup returns at the next
 
 ## Local data
 
-Keep the entire `local` folder together. It contains the private database, its credentials, launcher settings and companion progress. Back it up with all services closed. The manager creates a database dump before pending Sapphire migrations. These dumps cover SQL data only. Do not share `local` or generated `server/Sapphire/bin/config/*.ini` files. The client also uses the standard FFXIV folder in Documents.
+Keep the entire `local` folder together. It contains the private database, its credentials, launcher settings, party lineups and companion gear. Back it up with all services closed. The manager creates a database dump before pending Sapphire migrations. These dumps cover SQL data only. Do not share `local` or generated `server/Sapphire/bin/config/*.ini` files. The client also uses the standard FFXIV folder in Documents.
 
 New characters created through XIV Offline use profile folders beginning with `FFXIV_CHR0040FF14`. The launcher checks existing profile names and companion files at startup. Sapphire allocates the next free ID above those and the saved offline characters. Existing characters keep their original IDs and folders, including any settings they already share with another installation.
 
@@ -244,7 +237,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File launcher/session.ps1 -GmChar
 
 ### Diagnostics
 
-**System → Open console** follows `local/server.out` in a separate window. Offline debug and developer warning messages go to the server log. Party command replies and companion level-ups remain in chat. **System → Open folder** shows the session history and individual service output. Sapphire writes more detail in `server/Sapphire/bin/log`. A partially initialized database is preserved on failure. Avoid removing it or running a second database process against it.
+**System → Open console** follows `local/server.out` in a separate window. Offline debug and developer warning messages go to the server log. Party command replies remain in chat. **System → Open folder** shows the session history and individual service output. Sapphire writes more detail in `server/Sapphire/bin/log`. A partially initialized database is preserved on failure. Avoid removing it or running a second database process against it.
 
 ## Development
 

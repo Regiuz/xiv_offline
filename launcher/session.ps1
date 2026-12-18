@@ -200,7 +200,7 @@ $ruleLimits = @{questxp=2000;killxp=2000;mapxp=2000;logxp=2000;craftxp=2000;gath
                 fatexp=2000;fategil=2000;fateseals=2000;levexp=2000;levegil=2000;towncount=7;fieldcount=7}
 $visitorFlags = @('greetings','visitorquests','visitorduties','visitorcombat','visitorpairs','visitorfates','visitorgrowth')
 function Read-Settings {
-    $s = @{client='F:\client3.3';dx='11';xp='100';partyxp='match';language='1';opening='true';population='5';greetseconds='90'}
+    $s = @{client='F:\client3.3';dx='11';xp='100';language='1';opening='true';population='5';greetseconds='90'}
     foreach($key in $visitorFlags){$s[$key]='true'}
     $s.greetings='false'
     foreach($key in $ruleLimits.Keys){$s[$key]=$null}
@@ -234,7 +234,6 @@ function Read-Settings {
         }
         if($s[$key] -notmatch '^[0-9]{1,4}$' -or [int]$s[$key] -gt $ruleLimits[$key]){throw "Invalid rule $key"}
     }
-    if($s.partyxp -ne 'match' -and ($s.partyxp -notmatch '^[0-9]{1,4}$' -or [int]$s.partyxp -gt 2000)){throw 'Invalid companion EXP'}
     $s
 }
 function Write-Config {
@@ -393,7 +392,6 @@ try {
         foreach($key in $ruleLimits.Keys){
             [Environment]::SetEnvironmentVariable("XIV_OFFLINE_$($key.ToUpperInvariant())",$settings[$key])
         }
-        $env:XIV_OFFLINE_PARTY_XP=$settings.partyxp
         foreach($key in $visitorFlags){
             [Environment]::SetEnvironmentVariable("XIV_OFFLINE_$($key.ToUpperInvariant())",$settings[$key])
         }

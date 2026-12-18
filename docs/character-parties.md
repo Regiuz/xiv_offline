@@ -1,6 +1,6 @@
 # Play and character parties
 
-**First implementation available.** The server self-test covers party creation, unlock checks, per-member XP, persistence and owner isolation. Companion gameplay in duties still needs a live test.
+**First implementation available.** The server self-test covers party creation, job selection, level sync, persistence and owner isolation. Companion gameplay in duties still needs a live test.
 
 Play starts the local database, API, lobby and world. The launcher waits for all four services before opening the client. The world simulation sleeps through the title and character selection screens until a player connects.
 
@@ -8,15 +8,14 @@ The launcher's Party page lets the player choose an existing character and edit 
 
 ## Companion progression
 
-- Every new companion starts at level 1 with zero XP, regardless of the owner's level or the chosen job's usual starting level. The launcher offers no starting-level control. Sapphire sets the initial values on creation.
+- Companions match their owner's effective level on call and whenever it changes. This includes job switches, duty caps and FATE sync.
 - Each owner has seven named companion slots. The player and seven active companions fill the eight-member party. Each companion has a race, a job and a unique name. Reserve members keep their slot.
-- The eight starting classes are always available. Rogue and advanced jobs depend on the character being edited. Sapphire verifies the owner's unlocks at world entry. Unlocks on another character in the same account do not count.
-- A credited party kill awards XP to living, visible companions within 30 units of their owner in the same territory. An individual hit is unnecessary. Reserve companions, solo activity, offline time and background simulation grant no companion XP. The independent companion percentage overrides the player rate when configured.
-- Persist earned progression across logout and lineup changes. Level synchronization must never grant permanent levels or copy the owner's progression.
+- All 22 combat classes and jobs are available from the start, regardless of the owner's personal unlocks.
+- Companions have no independent EXP. Sapphire ignores legacy job progress files and keeps the existing gear and tactics settings.
 
 ### Open world and party content
 
-Companions can accompany their owner in both the open world and party content. Shared open-world battles count as group content from level 1, so a new companion can earn its first levels before qualifying for a dungeon. The same participation rules apply in both settings.
+Companions can accompany their owner in both the open world and party content. Level changes refresh equipment and stats in place, preserving party slots and action cooldowns.
 
 ## Launcher behavior
 
@@ -24,13 +23,13 @@ Companions can accompany their owner in both the open world and party content. S
 - Read the local character list on startup and after closing the client. During play, Refresh characters signals the running session to query its database and replace the character list. A newly opened launcher can reconnect to that session. When offline, a refresh starts only the database.
 - Save the lineup and companion settings under the local world's identity and the owner's Sapphire content ID. Scope reads and writes to characters belonging to the current account. Names and character slots can change or be reused.
 - On world entry, load only the active character's saved party. Start with an empty party if there is no saved setup. Clear active companions on logout while retaining their saved configuration.
-- Apply saved edits for the logged-in character on the next roster check, every half second. Load other characters' edits when they enter the world. Each slot stores its role, follow spacing, target range and three ordered gambits with individual outside-of-combat flags. Older lineups receive role defaults where no gambits were configured. Exact XIVPARTY4 and XIVPARTY5 presets upgrade to the new defaults. Custom gambits keep their saved actions and flags. Saving writes XIVPARTY6 and retains the original XP paths.
+- Apply saved edits for the logged-in character on the next roster check, every half second. Load other characters' edits when they enter the world. Each slot stores its role, follow spacing, target range and three ordered gambits with individual outside-of-combat flags. Older lineups receive role defaults where no gambits were configured. Exact XIVPARTY4 and XIVPARTY5 presets upgrade to the new defaults. Custom gambits keep their saved actions and flags. Saving writes XIVPARTY6.
 
 ## In-session changes
 
-The launcher can add, edit and reserve companions while playing. Sapphire keeps the same actor for profile and job changes, reloads earned progress when switching jobs, and preserves cooldowns. Only a change to the saved membership flag overrides a session call or dismissal. Editing tactics leaves party membership untouched.
+The launcher can add, edit and reserve companions while playing. Sapphire keeps the same actor for profile and job changes, uses the owner's level for the new job and preserves cooldowns. Only a change to the saved membership flag overrides a session call or dismissal. Editing tactics leaves party membership untouched.
 
-The launcher sets the default lineup on login. During play, `!vparty list` lists the roster. `!vparty call` and `!vparty dismiss` operate on all companions by default, or on one launcher slot or full name. Calling all includes eligible reserves. Dismissal removes the party entry and visible actor, clears participation credit, and preserves earned XP. Changes survive territory transitions and reset to the saved lineup on the next login.
+The launcher sets the default lineup on login. During play, `!vparty list` lists the roster. `!vparty call` and `!vparty dismiss` operate on all companions by default, or on one launcher slot or full name. Calling all includes eligible reserves. Dismissal removes the party entry and visible actor. Recalled companions rejoin at the owner's current effective level. Changes survive territory transitions and reset to the saved lineup on the next login.
 
 ## Acceptance checks
 
@@ -43,8 +42,8 @@ The server smoke test uses the New Gridania (`f1t1`) and Central Shroud (`f1f1`)
 1. Create A through the normal client flow. Refresh the launcher, save A's party, and verify it persists after restarting the world.
 2. Leave A selected in the editor and choose B in the client. Verify B starts without A's companions. Save a different lineup for B and switch back to A to verify both remain independent.
 3. Rename A while retaining the same content ID and verify the party follows A. Create a new character with a different ID in a previously occupied slot and verify it starts empty.
-4. Create a companion for a high-level owner. Verify it starts at level 1 with zero XP even if the request supplies a higher level.
-5. Unlock an advanced job on A alone. Verify B cannot assign it through the launcher or a direct server request. Unlock it on B and refresh the editor to verify it becomes available.
-6. Fight alongside a level 1 companion in the open world with another in reserve. Verify only the participant earns XP. Repeat in a dungeon once eligible. Log out and back in to verify earned XP persists and no offline XP accrues.
+4. Call a companion for a high-level owner. Check that the levels match even with older progress files present.
+5. Assign an advanced job to a companion on both A and B before unlocking it on either character. Verify the player characters' unlocks stay unchanged.
+6. Level up with one companion in the field and another in reserve. Verify equipment refreshes and the reserve joins at the new level. Enter and leave a capped duty and verify the party follows the owner's effective level both ways.
 7. Fill all seven slots on a fresh owner. Verify that the player and seven companions appear in the party, that the chosen names and races appear in the world and that a ninth member cannot join.
 8. Use `!vparty dismiss 2`, verify the actor disappears, then recall by name. Repeat using the party menu's kick action. Dismiss the whole party, cross a zone boundary and call it back. Verify that logging out while solo preserves the launcher lineup.

@@ -4,7 +4,7 @@ function Invoke-ServerTests {
     if(!(Test-Path -LiteralPath $runner)){throw 'Missing Sapphire test runner. Run test.cmd to build and run the tests.'}
     Status 'Running Sapphire tests' 22
     # Distinct rates catch swapped settings. The session restores the saved rates before starting services.
-    $fixture = @{questxp='175';killxp='250';mapxp='125';logxp='300';craftxp='200';gatherxp='50';party_xp='75';questgil='225';killgil='23';lootrolls='2'
+    $fixture = @{questxp='175';killxp='250';mapxp='125';logxp='300';craftxp='200';gatherxp='50';questgil='225';killgil='23';lootrolls='2'
                  fatexp='50';fategil='125';fateseals='150';levexp='80';levegil='120'
                  towncount='6';fieldcount='2';visitorquests='false';visitorduties='true';visitorcombat='false'
                  visitorpairs='false';visitorfates='false';visitorgrowth='false';greetings='true';greetseconds='180'}

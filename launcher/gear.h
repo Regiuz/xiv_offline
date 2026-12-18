@@ -23,8 +23,8 @@ struct GearView {
         if(starter[slot]==items[number-1])return true;
         return item.level<=level && (item.jobs&(1ULL<<job));
     }
-    bool load(std::istream& inventory,std::istream& choices,int current,int race,int gender,int earned){
-        job=current;level=std::clamp(earned,1,60);
+    bool load(std::istream& inventory,std::istream& choices,int current,int race,int gender,int ownerLevel){
+        job=current;level=std::clamp(ownerLevel,1,60);
         std::string header;
         if(inventory>>header){
             size_t count=0,records=0;
@@ -33,7 +33,7 @@ struct GearView {
             if(header=="XIVGEAR2"){
                 int lastJob=0,effective=0;
                 if(!(inventory>>lastJob>>effective)||effective<1||effective>60)return false;
-                if(lastJob==job)level=std::min(effective,level);
+                if(!ownerLevel&&lastJob==job)level=effective;
             }
             for(size_t i=0;i<count;++i){
                 uint32_t id=0;

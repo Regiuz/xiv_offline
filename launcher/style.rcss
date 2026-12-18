@@ -217,8 +217,14 @@ option[disabled] { color:#819bb0; cursor:default; }
 .rule input:disabled { border-color:#3a4e65; cursor:default; }
 .rule span { position:absolute; top:8px; left:412px; width:5px; height:10px; border-bottom:2px #122238; border-right:2px #122238; transform:rotate(45deg); pointer-events:none; }
 #tacticspane .hint { margin-top:3px; font-size:13px; }
-#joblist { width:454px; height:216px; overflow-y:auto; }
-.jobrow { display:block; width:100%; padding:0px; border:0px; border-bottom:1px #8799b544; height:35px; line-height:35px; text-align:left; background-color:#192c43; font-size:15px; }
+#joblist { width:454px; height:160px; overflow-y:auto; }
+#leveltools { margin-top:9px; }
+#targetlevel { width:103px; height:32px; line-height:32px; }
+#leveltools button { margin-left:9px; vertical-align:middle; padding:6px 0px; line-height:20px; font-size:15px; }
+#setlevel { width:123px; }
+#synclevel { width:202px; }
+#levelhint { margin-top:5px; font-size:13px; }
+.jobrow { display:block; width:100%; padding:0px; border:0px; border-bottom:1px #8799b544; height:31px; line-height:31px; text-align:left; background-color:#192c43; font-size:15px; }
 .jobrow.chosen { background-color:#31536d; border-bottom-color:#a1dbed; }
 .jobrow:hover, .jobrow:focus { background-color:#365677; }
 .jobrow .symbol { margin-left:8px; }

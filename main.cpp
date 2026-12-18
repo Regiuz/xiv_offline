@@ -176,6 +176,7 @@ struct Launcher : Rml::EventListener {
             for(auto title:titles)menu->Add(Rml::StringUtilities::EncodeRml(title),to_string(first++));
         };
         addOptions("race",OfflineRoster::races,1);
+        for(int level=1;level<=60;++level)combo("targetlevel")->Add("Lv. "+to_string(level),to_string(level));
         addOptions("role",OfflineRoster::roles);
         addOptions("spacing",OfflineRoster::spacing);
         addOptions("targetrange",OfflineRoster::ranges);
@@ -207,7 +208,7 @@ struct Launcher : Rml::EventListener {
             show(key+"pane",id==key);
         }
         if(gearOpen)loadGear(true);
-        if(id=="levels")revealJob=true;
+        if(id=="levels"&&!characters.empty())renderJob();
     }
     void showConsole(){
         wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
@@ -554,12 +555,35 @@ struct Launcher : Rml::EventListener {
         }
         renderJob();
     }
+    int lastPlayedLevel(){
+        int level=0;
+        auto file=snapshot(base()+".level");
+        return (file>>level)&&level>=1&&level<=60?level:0;
+    }
+    void setJobLevel(bool matchOwner){
+        if(characters.empty()||!available(draft.job))return;
+        if(worker){label("status","Close the game before editing saved job levels.");return;}
+        if(!slots[editing].job){label("status","Create this companion before editing job levels.");return;}
+        const int level=matchOwner?lastPlayedLevel():combo("targetlevel")->GetSelection()+1;
+        if(level<1||level>60){label("status","Play this character once to enable level sync.");return;}
+        if(progress(editing,draft.job).first==level){label("status","Already at this level. Saved XP kept.");return;}
+        saveFile(base()+"-"+to_string(editing)+"-"+to_string(draft.job)+".progress",to_string(level)+" 0\n");
+        label("status",slots[editing].name+"   /   "+names.at(draft.job)+" saved at level "+to_string(level)+".");
+        renderParty(true);
+    }
     void renderJob(){
         revealJob=true;
         selectValue("job",to_string(draft.job));
         for(auto job:jobs)el("job-"+to_string(job))->SetClass("chosen",job==draft.job);
         auto role=OfflineRoster::effectiveRole(draft);
         auto [level,xp]=progress(editing,draft.job);
+        selectValue("targetlevel",to_string(level));
+        int ownerLevel=lastPlayedLevel();
+        label("synclevel",ownerLevel?"Sync to character (Lv. "+to_string(ownerLevel)+")":"Sync to character");
+        combo("targetlevel")->SetDisabled(worker||!slots[editing].job||!available(draft.job));
+        label("levelhint",worker?"Close the game to change levels.":!slots[editing].job?"Create this companion before editing levels.":
+            !available(draft.job)?"Choose an unlocked job.":
+            "Changing a level saves immediately and resets XP for this job only.");
         label("progress",available(draft.job)?roleName(role)+(draft.role?" (set in Tactics)":"")+
             "   /   Level "+to_string(level)+"   /   "+to_string(xp)+" XP":
             "Locked for this character. Choose another job.");
@@ -719,6 +743,7 @@ struct Launcher : Rml::EventListener {
         saveFile(base()+".party",OfflineRoster::write(updated));
         slots=updated;
         label("status",candidate.name+(candidate.active?" saved to the party.":" saved in reserve."));
+        if(worker&&toggle)label("status","Roster saved. If you're in a duty, changes apply after you leave.");
         renderParty();
     }
     const Character* gmCharacter(){
@@ -880,6 +905,7 @@ struct Launcher : Rml::EventListener {
     }
     void setSessionControls(){
         renderAccess(true);
+        if(!characters.empty())renderJob();
         for(const auto& [id,values]:choices)combo(id)->SetDisabled(worker!=nullptr);
         renderRates();
         label("play",!worker?"P L A Y":refreshing?"Refreshing":"In session");
@@ -960,7 +986,7 @@ struct Launcher : Rml::EventListener {
         }
     }
     void changeChoice(const string& id,const string& value){
-        if(syncing || value.empty())return;
+        if(syncing || value.empty() || id=="targetlevel")return;
         if(choices.count(id)){
             if(!worker&&cfg.at(id)!=value){cfg[id]=value;save();}
             return;
@@ -1024,6 +1050,7 @@ struct Launcher : Rml::EventListener {
                 gearEvent(id);return;
             }
             if(id.starts_with("light")||id.starts_with("full")){togglePick(id);return;}
+            if(id=="setlevel"||id=="synclevel"){setJobLevel(id=="synclevel");return;}
             if(id.starts_with("job-")){
                 if(!characters.empty()){
                     int job=stoi(id.substr(4));
@@ -1103,7 +1130,7 @@ struct Launcher : Rml::EventListener {
         for(string id:{"home","settings","party","play","client","logs","refresh","commit","reserve","rules",
                        "livingtab","rewardtab","worldoptions","crowd-0","crowd-3","crowd-5","crowd-7",
                        "system","console","gmrefresh","gmapply","classic","relaxed","fast","matchkills","resetrules","profile","tactics","levels",
-                       "gear","lineups","bagfilter","wear","freepiece","freejob"})
+                       "gear","lineups","bagfilter","wear","freepiece","freejob","setlevel","synclevel"})
             el(id)->AddEventListener(Rml::EventId::Click,this);
         for(size_t i=0;i<slots.size();++i)
             for(string prefix:{"slot","light","full"})
@@ -1258,7 +1285,20 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             if(!app.combo("gmrole")->IsDisabled()||app.requestedRank()!=-1)return 82;
             app.worker=nullptr;app.workerId=0;app.setSessionControls();
         }
-        if(preview && frame==10)app.tab("levels");
+        if(preview && frame==10){
+            saveFile(app.base()+".level","16");
+            app.tab("levels");
+            const auto job=app.draft.job;
+            app.combo("targetlevel")->SetSelection(14);
+            app.el("setlevel")->Click();
+            if(app.progress(6,job)!=make_pair(15,0u))return 91;
+            app.el("synclevel")->Click();
+            if(app.progress(6,job)!=make_pair(16,0u))return 92;
+            saveFile(app.base()+"-6-"+to_string(job)+".progress","16 75");
+            app.el("synclevel")->Click();
+            if(app.progress(6,job)!=make_pair(16,75u))return 93;
+            app.renderParty(true);
+        }
         if(preview && frame==12){app.page("rules");app.label("status","Ready to play");}
         if(preview && frame==14){
             app.page("system");

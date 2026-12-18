@@ -129,7 +129,9 @@
 <div class="rule">3<select id="when2"></select><select id="then2"></select><input id="outside2" type="checkbox"/><span id="tick2"></span></div>
 <div class="hint">First usable gambit wins. Checked rows can also run between fights.</div>
 </div>
-<div id="levelspane"><div id="leveltitle"></div><div id="joblist"></div></div>
+<div id="levelspane"><div id="leveltitle"></div><div id="joblist"></div>
+<div id="leveltools"><select id="targetlevel"></select><button id="setlevel">Set level</button><button id="synclevel" title="Match this job to your character's last played level">Sync to character</button></div>
+<div id="levelhint" class="hint"></div></div>
 <div id="actions"><button id="commit" class="primary"></button><button id="reserve"></button></div>
 </div>
 </div>

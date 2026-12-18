@@ -87,6 +87,8 @@ Select an existing member to edit their name, race or job and click **Save chang
 
 The server checks class levels and available soul crystals, and accepts the current equipped combat job. New slot and job combinations begin at level 1. Progress saves per character, companion slot and job after each award. **Job levels** shows saved progress for available jobs. Select a row to preview that job and click **Save changes** to apply it.
 
+With the game closed, select a saved companion (active or in reserve) and a row in **Job levels**. Choose 1–60 and click **Set level**, or click **Sync to character** to copy the level of your character's last played job once. Log in with that character at least once after updating to enable sync. Both buttons save immediately. Changing the level resets XP within that job. Choosing the current level preserves XP. Other slots and jobs keep their progress. Duty level caps still apply.
+
 Blue icons indicate tanks, green icons indicate healers and rose icons indicate DPS. The job picker shows the default role for each job. The roster, gear view and lineups reflect any role overrides you set in **Tactics**. The roster counts active, unlocked companions and excludes your player character.
 
 Companions above your current job level sync down to match it. Their stats and combat actions use the synced level. They keep earning EXP toward their saved job level, even while synced. As you level up or switch jobs, each companion recovers up to their earned level. Use `!vparty list` to see both levels while synced.
@@ -126,7 +128,7 @@ These are light parties. Your job fills one of the four places. Sapphire priorit
 
 For a smaller group or a solo run, select **Undersized Party**. This relaxes the party size and role checks. This implementation keeps the level requirement and sync cap. If the client blocks registration for a large party, dismiss the extra slots before registering.
 
-During a knockout, use `!vparty raise` to accept a companion's resurrection offer. A wipe returns the party to the entrance. Leaving early grants no clear. The first clear advances the matching quest objective and awards the configured first-clear EXP and gil. Returning characters recover unlocks and clears from their quest progress.
+During a knockout, use `!vparty raise` to accept a companion's resurrection offer. A wipe restores the lineup admitted to the duty at your entrance or checkpoint. Reserve changes take effect after exit. Leaving early grants no clear. The first clear advances the matching quest objective and awards the configured first-clear EXP and gil. Returning characters recover unlocks and clears from their quest progress.
 
 These duties use encounter timelines. The routes after Ifrit include timed objectives, rescue targets and boss reinforcements. Some mechanics and timings are approximate. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings, mechanics and test coverage.
 

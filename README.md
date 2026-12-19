@@ -5,9 +5,10 @@ Run **XIV_OFFLINE.exe** in this folder on Windows. The launcher defaults to the 
 ## Playing
 
 1. Use **Options** for language, DirectX, opening behavior and the game folder. Choose experience rates and rewards under **Rules**. Changes apply to the next game session.
-2. Click Play. The launcher shows progress while it prepares the database, signs in through the API, starts the lobby and loads XIVOffline. On first use it also creates an isolated MariaDB data directory and a local Sapphire account.
-3. Before opening the game, the launcher waits for the world to finish loading, verifies that each service owns its port, checks the API session and character list, and requires a keepalive reply from both the world and lobby. A failed response triggers a retry. If the checks still fail, the game stays closed and the status bar identifies the service. Choose Start on the title screen to reach character selection.
-4. Closing the game ends the session. Allow the status bar to return to Ready before relaunching. Closing the launcher alone leaves the session manager responsible for cleanup after the game exits.
+2. With the game closed, choose **Options → Build navigation**. The first run can take a while. Wait for navigation verification to finish. Until then, Home shows **Set up** instead of **Play**.
+3. Click Play. The launcher shows progress while it prepares the database, signs in through the API, starts the lobby and loads XIVOffline. On first use it also creates an isolated MariaDB data directory and a local Sapphire account.
+4. Before opening the game, the launcher waits for the world to finish loading, verifies that each service owns its port, checks the API session and character list, and requires a keepalive reply from both the world and lobby. A failed response triggers a retry. If the checks still fail, the game stays closed and the status bar identifies the service. Choose Start on the title screen to reach character selection.
+5. Closing the game ends the session. Allow the status bar to return to Ready before relaunching. Closing the launcher alone leaves the session manager responsible for cleanup after the game exits.
 
 While the launcher is idle no services are needed. During character selection MariaDB, the API, lobby and world listen on loopback. The world stays in memory until the game exits. Its simulation sleeps on a condition variable when the session list is empty. The network listener stays available for reentry. A dropped connection can take about 20 seconds to expire.
 
@@ -318,7 +319,11 @@ The runner uses the configured local database for startup, temporary reward rate
 
 ## Navigation
 
-Navigation meshes are generated separately from the local game client. On a fresh checkout, build the exporter with `cmake --build build/server --target nav_export` after running `build.cmd`.
+`build.cmd` builds the navigation exporter. For an existing configured build without `nav_export.exe`, run `cmake --build build/server --target nav_export` in the x64 developer prompt.
+
+Select the client folder and choose **Options → Build navigation** with the game closed. The launcher lists the maps in the selected client, checks existing navigation, and generates only missing or invalid maps. Progress appears in Options and on Home. Setup uses a temporary folder under `build`, installs the three runtime files per map in `server/Sapphire/bin/navi`, and verifies the entire set without starting the database or game. If interrupted, retry to reuse completed maps. Closing the launcher does not stop the worker; reopen it to see progress.
+
+Play (including `--play`) requires successful verification. `local/navigation.tsv` records the selected client, map count, file sizes and modification times for fast checks on subsequent launches. Changing the client or losing a file requires setup again. Use **Verify and repair** to recheck the actual map data. For failures, see `local/session.log`, `local/navigation.out` and `local/navigation.err`.
 
 Companions use the territory's navmesh with their own Detour crowd. They steer around nearby monsters without pushing them. Sapphire checks the original collision triangles for the closest floor within 1.25 game units of the route. On slopes where that search misses, companions check for a continuation of the previous floor within walking distance. They limit vertical movement across small gaps in the collision data. Companions wait in the party when a zone has no mesh and reappear on entering a mapped area.
 
@@ -332,7 +337,7 @@ Pop-Location
 
 Each row shows the map code, walkable polygon count and how many polygon centres matched collision ground. The check fails for missing or invalid maps, including maps with no matches. Use `--list` to see which territory IDs share each map and whether the client contains its level file.
 
-The bundled exporter accepts zone names after the worker count. Run it from a scratch directory with the game closed, for example from the project's `build` directory in PowerShell.
+For manual troubleshooting only, the exporter accepts territory names after the worker count. Run it from a scratch directory with the game closed, for example from the project's `build` directory in PowerShell. Use the launcher setup afterwards to verify the installed maps and unlock Play.
 
 ```powershell
 ..\server\Sapphire\bin\tools\nav_export.exe 'F:\client3.3\game\sqpack' 4 f1f4

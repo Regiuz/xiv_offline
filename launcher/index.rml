@@ -12,7 +12,7 @@
 <button id="play" class="primary">P L A Y</button>
 <div id="playhint">Choose your character in the game</div>
 <div id="startup">
-<div class="label">STARTING SAPPHIRE</div>
+<div id="tasktitle" class="label">STARTING SAPPHIRE</div>
 <div id="stage"></div><div id="percent"></div>
 <div id="track"><div id="fill"></div></div>
 </div>
@@ -61,7 +61,8 @@
 <div class="row">Language<select id="language"></select></div>
 <div class="row">Skip opening<select id="opening"></select></div>
 <div class="row">Simulated adventurers<button id="worldoptions">Living world rules</button></div>
-<div class="copy">Settings save automatically for the next launch.</div>
+<div class="row">Navigation maps<button id="buildnav">Build navigation</button></div>
+<div id="navhint" class="copy"></div>
 </div>
 <div id="systempage" class="panel">
 <div class="heading">System</div><button id="gmrefresh">Refresh characters</button>

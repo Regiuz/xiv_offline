@@ -48,9 +48,17 @@ Use the minus and plus buttons or the up and down arrow keys to change a multipl
 
 The Gridania class routes include Lancer, Archer and Conjurer battles through level 30. The job introductions award the Dragoon, Bard and White Mage soul crystals. Keep space for quest rewards. Sapphire checks bag, Armoury Chest and crystal capacity before granting EXP or marking the quest complete.
 
-**Leves of Bentbranch** starts with Tierney's trial. Approach the objective in Central Shroud to spawn the anoles. Defeated targets stay credited across retries. Finishing **Simply the Hest** opens **Basic Training ? Enemy Parties** in Duty Finder. Defeat both patrols and then the elder goobbue.
+**Leves of Bentbranch** starts with Tierney's trial, **Too Close to Home**. Head northwest from Bentbranch Meadows to **Central Shroud (X 18.8, Y 19.3)** on a level 10 or higher combat class. The trial starts automatically within 12 yalms when you are out of combat. You can also use `!leve 546` within 40 yalms. Defeat three trial anoles and return to Tierney for your reward. Your companion party's kills count toward the trial.
 
-After the trial, use `!leve` in Central Shroud to see available repeatable hunts. Use `!leve 537` (Going Green) or `!leve 538` (Infestation Cessation) on a combat class at level 10 or higher. The command gives directions to the starting area. Repeat it there to begin. Stay within 60 yalms and finish in 20 minutes. Use `!leve cancel` to withdraw. These offline versions award EXP and gil on the final defeat and do not use the leve journal or allowances. Leaving the area, dying or logging out ends a repeatable attempt.
+Open **Journal → Levequests** to see your trial and current allowances. Use **Initiate** within 40 yalms of the site to choose a difficulty. Talk to Tierney or use `!leve` for directions, progress and remaining time. Trials are free. If you use `!leve cancel` or time runs out, your trial kills are saved. Leave the starting point and return or type `!leve 546` to resume. Older saves with an active trial regain the entry on login.
+
+The journal holds 16 levequests per character. Your first trial grants three allowances. You gain three more at midnight and noon UTC, including while offline, up to 100. Accepting a repeatable leve or retrying a failed one costs one allowance. Initiating an accepted leve costs nothing extra. Abandoning a leve removes it without a refund.
+
+Finish **Simply the Hest** in any starting region to open **Basic Training — Enemy Parties** in Duty Finder. Clear each guildhest to unlock the next one through **Stinging Back**. The first six cover levels 10, 15 and 20. Returning characters recover their next unlock on login.
+
+After turning in the trial, speak to **Tierney** again at Bentbranch Meadows on a level 10 or higher combat class. Choose **Battlecraft Leves**, select **Going Green** or **Infestation Cessation**, and click **Accept**. You can accept both hunts before leaving. Open **Journal → Levequests** at the site and choose **Initiate**. Tierney's battlecraft hunts are the only repeatable offers currently implemented.
+
+Stay within 60 yalms and finish in 20 minutes. The final defeat awards EXP and gil. Leaving the area, dying, logging out or using `!leve cancel` ends a running hunt and leaves it available for retry. The optional shortcuts `!leve 537` and `!leve 538` give directions from afar and accept or retry the hunt at the site.
 
 Four boss FATEs rotate in each of East, South and North Shroud. Each area allows two active at a time. Encounter waves, timings and reward amounts are provisional.
 
@@ -184,6 +192,8 @@ Both attack gambits select job actions using synced level, available resources, 
 **Resurrection** is automatic for healer-role companions with a healing gambit. Enable **Outside of combat** on a healing row for recovery between pulls. Conjurers and White Mages learn Raise at 12 and can cast it in combat at 28. Astrologians learn Ascend at 12 and can cast it in combat at 20. Arcanists, Scholars and Summoners learn Resurrection at 22. Companions accept immediately. If you fall, use `!vparty raise` within 60 seconds of the offer to get back up in place. Returning to your home point cancels the offer.
 
 **Follow spacing** controls how tightly a companion follows you. **Target range** sets the preferred distance from the edge of the enemy's hitbox. Close aims for 1.8 yalms. Mid and Max aim for 2.6 and 3.5 yalms for melee jobs or 14 and 26.5 yalms for ranged jobs. Companions move closer when terrain, line of sight or action range requires it.
+
+In the field and in party duties, a companion who falls more than 30 yalms behind teleports to safe ground near you, even during combat. Nearby companions keep their positions. Companions waiting in town stay at their meeting point.
 
 ### Preferred parties
 

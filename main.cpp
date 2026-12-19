@@ -46,6 +46,26 @@ static istringstream snapshot(const fs::path& path) {
     erase(data,'\r');
     return istringstream(move(data));
 }
+// The session worker publishes this receipt only after nav_export --verify.
+// Mirror its inexpensive file check for the Home button, never run the exporter on the UI thread.
+static int verifiedMaps(const string& client) {
+    auto in=snapshot("local/navigation.tsv");
+    string source,map;
+    int count=0;
+    if(!getline(in,source)||source!=client||!(in>>count)||count<1)return 0;
+    for(int i=0;i<count;++i){
+        if(!(in>>map)||map.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")!=string::npos)return 0;
+        for(const char* ext:{".nav",".ground",".navmesh_cache"}){
+            auto path=fs::path("server/Sapphire/bin/navi")/map/(map+ext);
+            WIN32_FILE_ATTRIBUTE_DATA file{};
+            uint64_t size,stamp;
+            if(!(in>>size>>stamp)||!size||!GetFileAttributesExW(path.c_str(),GetFileExInfoStandard,&file))return 0;
+            if(size!=((uint64_t(file.nFileSizeHigh)<<32)|file.nFileSizeLow) ||
+               stamp!=((uint64_t(file.ftLastWriteTime.dwHighDateTime)<<32)|file.ftLastWriteTime.dwLowDateTime))return 0;
+        }
+    }
+    return (in>>map)?0:count;
+}
 static string pickFolder() {
     IFileOpenDialog* dlg=nullptr;
     if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg))))return {};
@@ -116,7 +136,9 @@ struct Launcher : Rml::EventListener {
     Rml::ElementDocument* doc;
     HANDLE worker=nullptr;
     DWORD workerId=0;
-    bool refreshing=false;
+    enum class Task { Play, Refresh, Navigation };
+    Task task=Task::Play;
+    int mapCount=0;
     ULONGLONG refreshDeadline=0;
     fs::path characterList="local/characters.tsv";
     int loadingPercent=-1;
@@ -709,11 +731,11 @@ struct Launcher : Rml::EventListener {
         bool known=character&&character->gmRank>=0;
         if(reset&&pendingGmId.empty())
             selectValue("gmrole",!known?"":character->gmRank>0?"gm":"player");
-        combo("gmcharacter")->SetDisabled(characters.empty()||refreshing);
+        combo("gmcharacter")->SetDisabled(characters.empty()||task==Task::Refresh);
         combo("gmrole")->SetDisabled(!known||worker);
         el("gmapply")->SetClass("inactive",requestedRank()<0);
-        el("gmrefresh")->SetClass("inactive",refreshing||refreshDeadline);
-        label("gmrefresh",refreshing||refreshDeadline?"Refreshing...":"Refresh characters");
+        el("gmrefresh")->SetClass("inactive",task!=Task::Play||refreshDeadline);
+        label("gmrefresh",task==Task::Refresh||refreshDeadline?"Refreshing...":"Refresh characters");
         if(!pendingGmId.empty()){
             label("gmhint","Saving character access...");
         }else if(!character){
@@ -791,7 +813,8 @@ struct Launcher : Rml::EventListener {
         refreshOwners(previous);
     }
     void renderStatusLine(){
-        if(loadingPercent<0 || refreshing)label("status",lastStatus);
+        if(loadingPercent<0 || task==Task::Refresh)label("status",lastStatus);
+        else if(task==Task::Navigation)label("status",lastStatus+"   /   "+to_string(loadingPercent)+"%");
         else if(currentPage)label("status",lastStatus+"   /   "+to_string(loadingPercent)+"%");
         else label("status","The game will open automatically when Sapphire is ready.");
     }
@@ -799,7 +822,8 @@ struct Launcher : Rml::EventListener {
         if(percent==loadingPercent && message==lastStatus)return;
         lastStatus=message;
         loadingPercent=percent;
-        bool loading=percent>=0 && !refreshing;
+        bool loading=percent>=0 && task!=Task::Refresh;
+        if(task==Task::Navigation && loading)label("navhint",message+"   /   "+to_string(percent)+"%");
         show("startup",loading);
         show("play",!loading);
         show("playhint",!loading);
@@ -821,7 +845,7 @@ struct Launcher : Rml::EventListener {
         return ready;
     }
     void requestRefresh(){
-        if(refreshDeadline||refreshing)return;
+        if(refreshDeadline||task!=Task::Play)return;
         HANDLE signal=OpenEventW(EVENT_MODIFY_STATE,FALSE,signalName(L"refresh").c_str());
         if(!signal){label("status","Character refresh is available once the game opens.");return;}
         takeSignal(L"done");takeSignal(L"error");
@@ -842,31 +866,54 @@ struct Launcher : Rml::EventListener {
         if(done)refresh();else renderAccess();
         label("status",done?"Characters and party refreshed.":"Character refresh failed. Try again or check the session log.");
     }
+    void renderNavigation(){
+        if(!worker)mapCount=verifiedMaps(cfg.at("client"));
+        const bool building=task==Task::Navigation;
+        label("tasktitle",building?"BUILDING NAVIGATION":"STARTING SAPPHIRE");
+        label("buildnav",building?"Building...":mapCount?"Verify and repair":"Build navigation");
+        el("buildnav")->SetClass("inactive",worker!=nullptr);
+        el("client")->SetClass("inactive",worker!=nullptr);
+        label("navhint",building?"Preparing navigation...":mapCount?to_string(mapCount)+" maps verified for this client.":
+            "Required before Play. Building all maps from your game files can take a while. You can retry to resume.");
+        label("play",worker?(building?"Building":task==Task::Refresh?"Refreshing":"In session"):(mapCount?"P L A Y":"Set up"));
+        label("playhint",!worker&&!mapCount?"Open Options to build navigation":"Choose your character in the game");
+    }
     void setSessionControls(){
         renderAccess(true);
         if(!characters.empty())renderJob();
         for(const auto& [id,values]:choices)combo(id)->SetDisabled(worker!=nullptr);
         renderRates();
-        label("play",!worker?"P L A Y":refreshing?"Refreshing":"In session");
+        renderNavigation();
     }
     void reconnect(){
-        // The PowerShell session outlives the launcher. Only reattach to its named refresh event.
+        // Both long-running workers can outlive the launcher. Require their named event.
         ifstream file("local/status.txt");
         string status;int percent;
         if(!getline(file,status)||!(file>>workerId>>percent))return;
-        HANDLE signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(L"refresh").c_str());
+        HANDLE signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(L"navigation").c_str());
+        bool building=signal!=nullptr;
+        if(!signal)signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(L"refresh").c_str());
         if(!signal)return;
         CloseHandle(signal);
         worker=OpenProcess(SYNCHRONIZE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,workerId);
         if(!worker)return;
+        task=building?Task::Navigation:Task::Play;
         setSessionControls();
         displayStatus(status,percent);
     }
-    void launch(bool refreshOnly,int rank=-1){
+    void launch(Task action,int rank=-1){
         const auto character=gmCharacter();
         if(worker)return;
+        if(action==Task::Play){
+            renderNavigation();
+            if(!mapCount){
+                page("settings");
+                label("status","Choose Build navigation before playing.");
+                return;
+            }
+        }
         if(rank>=0){
-            if(!refreshOnly||rank!=requestedRank()||!character)return;
+            if(action!=Task::Refresh||rank!=requestedRank()||!character)return;
         }else save();
         wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
         wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
@@ -875,7 +922,8 @@ struct Launcher : Rml::EventListener {
             // The ID comes from the numeric column of the snapshot. Never pass a display name to PowerShell.
             cmd+=L" -GmCharacterId "+wstring(character->id.begin(),character->id.end());
             cmd+=rank==90?L" -GmAccess Enable":L" -GmAccess Disable";
-        }else if(refreshOnly)cmd+=L" -Refresh";
+        }else if(action==Task::Refresh)cmd+=L" -Refresh";
+        else if(action==Task::Navigation)cmd+=L" -BuildNavigation";
         STARTUPINFOW si{sizeof(si)};PROCESS_INFORMATION pi{};
         if(!CreateProcessW(shell.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi))
             throw runtime_error("Unable to start the service manager.");
@@ -884,9 +932,10 @@ struct Launcher : Rml::EventListener {
             pendingGmId=character->id;
             pendingGmRank=rank;
         }
-        refreshing=refreshOnly;
+        task=action;
         setSessionControls();
-        displayStatus(rank>=0?"Saving GM access":refreshOnly?"Refreshing characters":"Preparing Sapphire",0);
+        displayStatus(task==Task::Navigation?"Preparing navigation":rank>=0?"Saving GM access":
+                      task==Task::Refresh?"Refreshing characters":"Preparing Sapphire",0);
     }
     void poll(){
         if(currentPage==2&&gearOpen&&GetTickCount64()>=nextGearCheck){
@@ -903,14 +952,17 @@ struct Launcher : Rml::EventListener {
         if(finished){
             DWORD result=0;GetExitCodeProcess(worker,&result);
             CloseHandle(worker);worker=nullptr;
-            refreshing=false;
+            const bool built=task==Task::Navigation;
+            task=Task::Play;
             refreshDeadline=0;
             label("refresh","Refresh characters");
             const auto savedId=move(pendingGmId);
             pendingGmId.clear();
             refresh();
             setSessionControls();
-            if(!valid || percent>=0)status=result?"Startup failed. See local logs.":"Offline. Ready to play.";
+            if(!valid || percent>=0)status=result?"Startup failed. See local logs.":"Offline.";
+            if(built && (!valid||percent>=0||(!result&&!mapCount)))
+                status="Navigation not confirmed. See local/session.log and retry.";
             if(!savedId.empty()){
                 const auto character=gmCharacter();
                 if(!result&&character&&character->id==savedId&&character->gmRank==pendingGmRank)
@@ -996,12 +1048,12 @@ struct Launcher : Rml::EventListener {
             }
             if(id=="gmapply"){
                 int rank=requestedRank();
-                if(rank>=0)launch(true,rank);
+                if(rank>=0)launch(Task::Refresh,rank);
                 return;
             }
             if(id=="refresh"||id=="gmrefresh"){
                 if(worker)requestRefresh();
-                else launch(true);
+                else launch(Task::Refresh);
                 return;
             }
             if(id.starts_with("slot")||id=="commit"||id=="reserve"){
@@ -1018,7 +1070,8 @@ struct Launcher : Rml::EventListener {
                 if(loadingPercent<0)label("status","Close the game before changing this setting.");
                 return;
             }
-            if(id=="play"){launch(false);return;}
+            if(id=="play"){launch(Task::Play);return;}
+            if(id=="buildnav"){launch(Task::Navigation);return;}
             if(id.starts_with("crowd-")){
                 cfg["towncount"]=cfg["fieldcount"]=id.substr(6);
                 save();
@@ -1030,7 +1083,11 @@ struct Launcher : Rml::EventListener {
                 if(id=="resetrules")for(const auto& [key,initial]:visitorDefaults)cfg[key]=initial;
                 save();
             }else if(id=="client"){
-                auto path=pickFolder();if(!path.empty()){cfg[id]=path;save();}
+                auto path=pickFolder();
+                if(!path.empty()){
+                    cfg[id]=path;save();renderNavigation();
+                    label("status",mapCount?"Ready to play":"Build navigation for this client before playing.");
+                }
             }
         } catch(const exception& x){label("status",x.what());}
     }
@@ -1052,7 +1109,7 @@ struct Launcher : Rml::EventListener {
         populateMenus();
         el("defaults")->AddEventListener(Rml::EventId::Click,this);
         for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
-        for(string id:{"home","settings","party","play","client","logs","refresh","commit","reserve","rules",
+        for(string id:{"home","settings","party","play","client","buildnav","logs","refresh","commit","reserve","rules",
                        "livingtab","rewardtab","worldoptions","crowd-0","crowd-3","crowd-5","crowd-7",
                        "system","console","gmrefresh","gmapply","classic","relaxed","fast","resetrules","profile","tactics",
                        "gear","lineups","bagfilter","wear","freepiece","freejob"})
@@ -1060,7 +1117,9 @@ struct Launcher : Rml::EventListener {
         for(size_t i=0;i<slots.size();++i)
             for(string prefix:{"slot","light","full"})
                 el(prefix+to_string(i))->AddEventListener(Rml::EventId::Click,this);
-        page("home");tab("profile");rulePage(false);renderSettings();refresh();doc->Show();
+        page("home");tab("profile");rulePage(false);renderSettings();refresh();renderNavigation();
+        if(!mapCount)label("status","Navigation required. Open Options to build maps.");
+        doc->Show();
         Rml::ElementList selects;
         doc->GetElementsByTagName(selects,"select");
         for(auto element:selects){

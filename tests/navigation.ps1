@@ -1,0 +1,58 @@
+# No game or database required. Substitute only the exporter and the game process check.
+$ErrorActionPreference = 'Stop'
+$root = Join-Path ([IO.Path]::GetTempPath()) ("xiv-nav-" + [guid]::NewGuid())
+$save = "$root\local"
+$bin = "$root\server\Sapphire\bin"
+$settings = @{client='E:\Example Client'}
+$exports = [Collections.Generic.List[string]]::new()
+$broken = $true
+function Status($message,$percent) {}
+function Get-Secret { [guid]::NewGuid().ToString('N') }
+function Get-Process { return $null }
+function Write-Text($path,$value) { [IO.File]::WriteAllText($path,$value) }
+. "$PSScriptRoot\..\launcher\navigation.ps1"
+function Invoke-NavExport($directory,$action) {
+    $log = "$save\navigation.out"
+    if($action -eq '--list'){
+        Write-Text $log ( @("1`tf1f1`tex/level/f1f1`tavailable", "2`talias`tex/level/f1f1`tavailable",
+                            "3`tother_1`tex/level/z2`tavailable", "4`tskip`tex/level/skip`tmissing") -join "`n" )
+        return 0
+    }
+    if($action -eq '--verify'){
+        $rows = @(foreach($map in 'f1f1','z2'){
+            if($broken -and $map -eq 'z2'){continue}
+            try { $null = Get-MapStamp $map; "$map`t100`t99" } catch {}
+        })
+        Write-Text $log (($rows + "Verified $($rows.Count) of 2 maps for 3 available territories.") -join "`n")
+        return [int]($rows.Count -ne 2)
+    }
+    $exports.Add($action)
+    $map = if($action -eq 'other_1'){'z2'}else{$action}
+    $dir = "$directory\navi\$map"
+    [IO.Directory]::CreateDirectory($dir) | Out-Null
+    foreach($ext in 'nav','ground','navmesh_cache','obj'){Write-Text "$dir\$map.$ext" 'test'}
+    return 0
+}
+try {
+    [IO.Directory]::CreateDirectory($save) | Out-Null
+    [IO.Directory]::CreateDirectory("$bin\tools") | Out-Null
+    Write-Text "$bin\tools\nav_export.exe" 'stub'
+    if(Test-NavigationReady){throw 'Empty setup passed'}
+    try {Build-Navigation; throw 'Failed verification was accepted'}
+    catch {if($_.Exception.Message -notlike 'Map z2 failed verification*'){throw}}
+    if((Test-NavigationReady) -or ($exports -join ',') -ne 'f1f1,other_1'){throw 'Incorrect coverage or verification'}
+    Remove-Item "$navRoot\z2\z2.ground"
+    $broken = $false
+    Build-Navigation
+    Build-Navigation
+    if(!(Test-NavigationReady) -or ($exports -join ',') -ne 'f1f1,other_1,other_1'){throw 'Did not reuse verified maps'}
+    $settings.client = 'C:\Other'
+    if(Test-NavigationReady){throw 'Client change passed'}
+    $settings.client = 'E:\Example Client'
+    Write-Text "$navRoot\z2\z2.nav" 'changed'
+    if(Test-NavigationReady){throw 'Modified map passed'}
+    Remove-Item "$navRoot\f1f1\f1f1.ground"
+    if(Test-NavigationReady){throw 'Missing file passed'}
+    if(Get-ChildItem "$root\build" -Force){throw 'Leftover working files'}
+    Write-Output 'Navigation tests passed.'
+} finally { Remove-Item -LiteralPath $root -Recurse -Force }

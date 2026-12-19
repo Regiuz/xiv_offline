@@ -1,6 +1,7 @@
 param(
     [switch]$Smoke,
     [switch]$Refresh,
+    [switch]$BuildNavigation,
     [UInt64]$GmCharacterId,
     [ValidateSet('Enable','Disable')][string]$GmAccess
 )
@@ -11,6 +12,7 @@ if($PSBoundParameters.ContainsKey('GmCharacterId') -or $PSBoundParameters.Contai
     }
     $Refresh = $true
 }
+if($BuildNavigation -and ($Smoke -or $Refresh)){throw 'Build navigation as a separate operation.'}
 $root = Split-Path $PSScriptRoot
 $worldName = 'XIVOffline'
 $bin = "$root\server\Sapphire\bin"
@@ -352,12 +354,23 @@ function Update-CharacterList {
 }
 $failed=$null
 try {
-    Status 'Checking game files' 2
+    . "$PSScriptRoot\navigation.ps1"
+    if($BuildNavigation){
+        $navSignal = [Threading.EventWaitHandle]::new($false,'ManualReset',"Local\XIVOffline.$PID.navigation")
+    }
+    Status 'Checking game files' 0
     $settings = Read-Settings
     $game = Join-Path $settings.client 'game'
     $exe = if($settings.dx -eq '11'){"$game\ffxiv_dx11.exe"}else{"$game\ffxiv.exe"}
     if(!(Test-Path -LiteralPath $exe) -or !(Test-Path -LiteralPath "$game\sqpack\ex1") -or
        !(Test-Path -LiteralPath "$game\sqpack\ffxiv") -or (Get-Content -LiteralPath "$game\ffxivgame.ver" -Raw).Trim() -ne '2016.07.05.0000.0001'){throw 'Select the 3.3 client folder containing game and expansion data.'}
+    if($BuildNavigation){
+        Build-Navigation
+        return
+    }
+    if(!$Refresh -and !$Smoke -and !(Test-NavigationReady)){
+        throw 'Navigation required. Choose Options > Build navigation before playing.'
+    }
     if(!(Test-Path "$save\keys.json")){
         if(Test-Path $data){throw 'Missing database credentials. Existing world preserved.'}
         Write-Text "$save\keys.json" (@{root=Get-Secret;app=Get-Secret;secret=Get-Secret;account=Get-Secret} | ConvertTo-Json)
@@ -448,7 +461,7 @@ try {
     Write-SessionLog "$_ $($_.ScriptStackTrace)"
 } finally {
     foreach($signal in $refreshRequest,$refreshDone,$refreshError){if($signal){$signal.Dispose()}}
-    Status 'Closing local services'
+    if(!$BuildNavigation){Status 'Closing local services'}
     if($stop){$stop.Set() | Out-Null}
     if($world -and !$world.WaitForExit(15000)){$world.Kill(); $failed='World shutdown timed out. Check logs.'}
     foreach($child in $lobby,$api){if($child -and !$child.HasExited){$child.Kill();$child.WaitForExit()}}
@@ -464,7 +477,11 @@ try {
             else{$failed='Database still running. Check local/database.log.'}
         }
     }
-    if($failed){Status $failed}else{Status 'Offline. Ready to play.'}
+    if($failed){Status $failed}
+    elseif($BuildNavigation){Status 'Navigation verified. Ready to play.'}
+    elseif($Refresh -or $Smoke){Status 'Offline.'}
+    else{Status 'Offline. Ready to play.'}
+    if($navSignal){$navSignal.Dispose()}
     $lock.Dispose()
 }
 if($failed){exit 1}

@@ -55,7 +55,12 @@ function Get-VerifiedMaps($total) {
     return $valid
 }
 function Build-Navigation {
-    if(Get-Process -Name ffxiv,ffxiv_dx11 -ErrorAction SilentlyContinue){throw 'Close the game before building navigation.'}
+    $running = Get-Process -Name ffxiv,ffxiv_dx11 -ErrorAction SilentlyContinue
+    if(!$running -and $settings.clientexe -and [IO.File]::Exists($settings.clientexe)){
+        $name = [WildcardPattern]::Escape([IO.Path]::GetFileNameWithoutExtension($settings.clientexe))
+        $running = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $settings.clientexe }
+    }
+    if($running){throw 'Close the game before building navigation.'}
     if(![IO.File]::Exists("$bin\tools\nav_export.exe")){throw 'Missing nav_export.exe. Run build.cmd with the launcher closed.'}
     Status 'Reading client maps' 1
     [IO.Directory]::CreateDirectory($navRoot) | Out-Null

@@ -40,14 +40,16 @@ option[disabled] { color:#819bb0; cursor:default; }
 .heading { font-family:Georgia; color:#eef5fc; font-size:31px; margin-bottom:13px; }
 .row { height:60px; line-height:60px; border-top:1px #9fb3d134; }
 .row button { float:right; width:231px; line-height:21px; margin-top:10px; white-space:nowrap; overflow:hidden; }
-#options { top:90px; height:432px; }
+#options { top:74px; height:468px; padding:19px 30px; }
 #options .row { height:46px; line-height:46px; }
+#clientexe { text-overflow:ellipsis; }
+#resetexe { width:60px; margin:4px 0px 0px 8px; }
 #navhint { margin-top:9px; font-size:15px; line-height:21px; color:#b7deed; }
-#buildnav.inactive, #client.inactive { background-color:#192c42; border-color:#30445b; color:#849bb0; cursor:default; }
+#buildnav.inactive, #client.inactive, #clientexe.inactive, #resetexe.inactive { background-color:#192c42; border-color:#30445b; color:#849bb0; cursor:default; }
 #options .row select { margin-top:4px; }
 #client { display:block; text-align:left; margin:9px 0px 13px; width:566px; white-space:nowrap; overflow:hidden; }
 #rulespage { top:84px; left:40px; width:946px; height:438px; padding:21px 26px; }
-#worldoptions, #buildnav { margin-top:4px; width:231px; }
+#worldoptions, #buildnav, #clientexe { margin-top:4px; width:231px; }
 #ruletabs { position:absolute; top:21px; left:260px; }
 #ruletabs button { width:139px; padding:0px; line-height:36px; border:0px; border-bottom:2px #627793; margin-right:4px; }
 #resetrules { position:absolute; right:26px; top:23px; width:142px; padding:0px; line-height:34px; background-color:transparent; }

@@ -66,11 +66,24 @@ static int verifiedMaps(const string& client) {
     }
     return (in>>map)?0:count;
 }
-static string pickFolder() {
+enum class ClientPath { Folder, Executable };
+static string pickClientPath(ClientPath type,const string& client) {
     IFileOpenDialog* dlg=nullptr;
     if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg))))return {};
-    dlg->SetOptions(FOS_PICKFOLDERS|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST);
-    dlg->SetTitle(L"Select the client folder containing game");
+    const bool executable=type==ClientPath::Executable;
+    dlg->SetOptions(FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST|FOS_NOCHANGEDIR|
+                    (executable?FOS_FILEMUSTEXIST:FOS_PICKFOLDERS));
+    dlg->SetTitle(executable?L"Select the game client executable":L"Select the client folder containing game");
+    if(executable){
+        const COMDLG_FILTERSPEC filter{L"Game executable (*.exe)",L"*.exe"};
+        dlg->SetFileTypes(1,&filter);
+        IShellItem* folder=nullptr;
+        auto game=fs::u8path(client)/"game";
+        if(SUCCEEDED(SHCreateItemFromParsingName(game.c_str(),nullptr,IID_PPV_ARGS(&folder)))){
+            dlg->SetFolder(folder);
+            folder->Release();
+        }
+    }
     IShellItem* item=nullptr;
     string result;
     if(SUCCEEDED(dlg->Show(GetActiveWindow())) && SUCCEEDED(dlg->GetResult(&item))){
@@ -143,7 +156,7 @@ struct Launcher : Rml::EventListener {
     fs::path characterList="local/characters.tsv";
     int loadingPercent=-1;
     string lastStatus;
-    map<string,string> cfg{{"client","F:\\client3.3"},{"dx","11"},{"language","1"},{"opening","true"}};
+    map<string,string> cfg{{"client","F:\\client3.3"},{"clientexe",""},{"dx","11"},{"language","1"},{"opening","true"}};
     int currentPage=0;
     const array<string,5> pages{"home","rules","party","settings","system"};
     map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"opening",{"true","false"}},
@@ -358,9 +371,19 @@ struct Launcher : Rml::EventListener {
             save();
         }else input->SetValue(r.format(old));
     }
+    void renderClient(){
+        const auto& exe=cfg.at("clientexe");
+        const bool custom=!exe.empty();
+        label("client",cfg.at("client"));
+        label("clientexe",custom?exe.substr(exe.find_last_of("\\/")+1):"Choose .exe...");
+        label("graphicslabel",custom?"Graphics (set by executable)":"Graphics");
+        show("resetexe",custom);
+        for(const char* id:{"client","clientexe","resetexe"})el(id)->SetClass("inactive",worker!=nullptr);
+        combo("dx")->SetDisabled(worker||custom);
+    }
     void renderSettings(){
-        label("client",cfg["client"]);
         for(const auto& [id,values]:choices)selectValue(id,cfg.at(id));
+        renderClient();
         renderRates();
     }
     void save(){
@@ -872,7 +895,6 @@ struct Launcher : Rml::EventListener {
         label("tasktitle",building?"BUILDING NAVIGATION":"STARTING SAPPHIRE");
         label("buildnav",building?"Building...":mapCount?"Verify and repair":"Build navigation");
         el("buildnav")->SetClass("inactive",worker!=nullptr);
-        el("client")->SetClass("inactive",worker!=nullptr);
         label("navhint",building?"Preparing navigation...":mapCount?to_string(mapCount)+" maps verified for this client.":
             "Required before Play. Building all maps from your game files can take a while. You can retry to resume.");
         label("play",worker?(building?"Building":task==Task::Refresh?"Refreshing":"In session"):(mapCount?"P L A Y":"Set up"));
@@ -882,6 +904,7 @@ struct Launcher : Rml::EventListener {
         renderAccess(true);
         if(!characters.empty())renderJob();
         for(const auto& [id,values]:choices)combo(id)->SetDisabled(worker!=nullptr);
+        renderClient();
         renderRates();
         renderNavigation();
     }
@@ -1082,8 +1105,19 @@ struct Launcher : Rml::EventListener {
                 }
                 if(id=="resetrules")for(const auto& [key,initial]:visitorDefaults)cfg[key]=initial;
                 save();
+            }else if(id=="clientexe"){
+                auto path=pickClientPath(ClientPath::Executable,cfg.at("client"));
+                if(path.empty())return;
+                if(path.size()<7 || path[1]!=':' || path[2]!='\\' || _stricmp(path.c_str()+path.size()-4,".exe")!=0 ||
+                   path.find_first_of("\r\n")!=string::npos)
+                    throw runtime_error("Select a local game executable (.exe).");
+                cfg[id]=path;save();
+                label("status","Client executable: "+path);
+            }else if(id=="resetexe"){
+                cfg["clientexe"].clear();save();
+                label("status","Client executable now follows the Graphics setting.");
             }else if(id=="client"){
-                auto path=pickFolder();
+                auto path=pickClientPath(ClientPath::Folder,cfg.at("client"));
                 if(!path.empty()){
                     cfg[id]=path;save();renderNavigation();
                     label("status",mapCount?"Ready to play":"Build navigation for this client before playing.");
@@ -1103,13 +1137,13 @@ struct Launcher : Rml::EventListener {
             auto split=line.find('=');if(split==string::npos)continue;
             string k=line.substr(0,split),v=line.substr(split+1);
             stored[k]=v;
-            if(k=="client" || (choices.count(k)&&find(choices[k].begin(),choices[k].end(),v)!=choices[k].end()))cfg[k]=v;
+            if(k=="client" || k=="clientexe" || (choices.count(k)&&find(choices[k].begin(),choices[k].end(),v)!=choices[k].end()))cfg[k]=v;
         }
         initRates(stored);
         populateMenus();
         el("defaults")->AddEventListener(Rml::EventId::Click,this);
         for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
-        for(string id:{"home","settings","party","play","client","buildnav","logs","refresh","commit","reserve","rules",
+        for(string id:{"home","settings","party","play","client","clientexe","resetexe","buildnav","logs","refresh","commit","reserve","rules",
                        "livingtab","rewardtab","worldoptions","crowd-0","crowd-3","crowd-5","crowd-7",
                        "system","console","gmrefresh","gmapply","classic","relaxed","fast","resetrules","profile","tactics",
                        "gear","lineups","bagfilter","wear","freepiece","freejob"})
@@ -1161,7 +1195,10 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     Rml::LoadFontFace("launcher/jobs.ttf");
     auto ctx=Rml::CreateContext("main",{1080,704});
     auto doc=ctx->LoadDocument("launcher/index.rml");
-    if(!doc)return 4;
+    if(!doc || !doc->GetElementById("clientexe") || !doc->GetElementById("buildnav")){
+        MessageBoxW(nullptr,L"Missing or outdated launcher files. Update the launcher folder and executable together.",L"XIV Offline",MB_ICONERROR);
+        return 4;
+    }
     Launcher app;app.init(doc);
     if(!preview)app.reconnect();
     auto banner=artwork::load(L"launcher/patch33.jpg");
@@ -1175,6 +1212,12 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.rosterRoot="build/preview-party-"+to_string(GetTickCount64())+"/";
             fs::create_directories(app.rosterRoot);
             app.settingsPath=app.rosterRoot+"settings.txt";
+            const auto graphics=app.cfg.at("dx");
+            app.cfg["clientexe"]="C:\\Test client\\custom.exe";
+            app.save();ctx->Update();
+            if(!app.combo("dx")->IsDisabled()||!app.el("resetexe")->IsVisible())return 97;
+            app.el("resetexe")->Click();ctx->Update();
+            if(!app.cfg.at("clientexe").empty()||app.combo("dx")->IsDisabled()||app.cfg.at("dx")!=graphics)return 98;
             app.characters={{"1","Alden Frost"},{"2","Cora Vale"}};
             app.refreshOwners();app.page("party");
             if(!app.combo("gmrole")->IsDisabled()||!app.combo("gmrole")->GetValue().empty()||app.requestedRank()!=-1)return 81;

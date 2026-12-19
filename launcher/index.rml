@@ -57,7 +57,8 @@
 <div class="heading">Game options</div>
 <div class="copy">Choose the client folder containing the game directory.</div>
 <button id="client"></button>
-<div class="row">Graphics<select id="dx"></select></div>
+<div class="row">Client executable<button id="resetexe">Reset</button><button id="clientexe">Choose .exe...</button></div>
+<div class="row"><span id="graphicslabel">Graphics</span><select id="dx"></select></div>
 <div class="row">Language<select id="language"></select></div>
 <div class="row">Skip opening<select id="opening"></select></div>
 <div class="row">Simulated adventurers<button id="worldoptions">Living world rules</button></div>

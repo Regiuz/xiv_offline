@@ -202,7 +202,7 @@ $ruleLimits = @{questxp=2000;killxp=2000;mapxp=2000;logxp=2000;craftxp=2000;gath
                 fatexp=2000;fategil=2000;fateseals=2000;levexp=2000;levegil=2000;towncount=7;fieldcount=7}
 $visitorFlags = @('greetings','visitorquests','visitorduties','visitorcombat','visitorpairs','visitorfates','visitorgrowth')
 function Read-Settings {
-    $s = @{client='F:\client3.3';dx='11';xp='100';language='1';opening='true';population='5';greetseconds='90'}
+    $s = @{client='F:\client3.3';clientexe='';dx='11';xp='100';language='1';opening='true';population='5';greetseconds='90'}
     foreach($key in $visitorFlags){$s[$key]='true'}
     $s.greetings='false'
     foreach($key in $ruleLimits.Keys){$s[$key]=$null}
@@ -361,15 +361,24 @@ try {
     Status 'Checking game files' 0
     $settings = Read-Settings
     $game = Join-Path $settings.client 'game'
-    $exe = if($settings.dx -eq '11'){"$game\ffxiv_dx11.exe"}else{"$game\ffxiv.exe"}
-    if(!(Test-Path -LiteralPath $exe) -or !(Test-Path -LiteralPath "$game\sqpack\ex1") -or
+    if(!(Test-Path -LiteralPath "$game\sqpack\ex1") -or
        !(Test-Path -LiteralPath "$game\sqpack\ffxiv") -or (Get-Content -LiteralPath "$game\ffxivgame.ver" -Raw).Trim() -ne '2016.07.05.0000.0001'){throw 'Select the 3.3 client folder containing game and expansion data.'}
     if($BuildNavigation){
         Build-Navigation
         return
     }
-    if(!$Refresh -and !$Smoke -and !(Test-NavigationReady)){
-        throw 'Navigation required. Choose Options > Build navigation before playing.'
+    if(!$Refresh -and !$Smoke){
+        # Only Play needs an executable. Game data and the working directory stay under the selected client.
+        if($settings.clientexe){
+            $exe = $settings.clientexe
+            if($exe -notmatch '^[A-Za-z]:[\\/]' -or [IO.Path]::GetExtension($exe) -ine '.exe' -or ![IO.File]::Exists($exe)){
+                throw 'Invalid client executable. In Options, choose an existing local .exe or click Reset.'
+            }
+        } else {
+            $exe = if($settings.dx -eq '11'){"$game\ffxiv_dx11.exe"}else{"$game\ffxiv.exe"}
+            if(![IO.File]::Exists($exe)){throw 'Client executable not found. Check Graphics or choose a client executable in Options.'}
+        }
+        if(!(Test-NavigationReady)){throw 'Navigation required. Choose Options > Build navigation before playing.'}
     }
     if(!(Test-Path "$save\keys.json")){
         if(Test-Path $data){throw 'Missing database credentials. Existing world preserved.'}

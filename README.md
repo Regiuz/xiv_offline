@@ -2,6 +2,8 @@
 
 Run **XIV_OFFLINE.exe** in this folder on Windows. The launcher defaults to the 3.3 installation at `F:\client3.3`. Select the parent of `game` in Options to use a different installation. The launcher checks the base version and expansion folder. It deliberately ignores the older expansion text marker.
 
+**Optional client executable:** In **Options → Client executable**, choose a trusted local `.exe` to launch instead of `ffxiv_dx11.exe` or `ffxiv.exe`. **Reset** restores automatic selection using your previous Graphics setting. The override is saved as `clientexe` in `local/settings.txt`. It changes only the program launched: game data, navigation and the working directory still come from the selected installation's `game` folder. Changing the executable alone does not require rebuilding navigation.
+
 ## Playing
 
 1. Use **Options** for language, DirectX, opening behavior and the game folder. Choose experience rates and rewards under **Rules**. Changes apply to the next game session.

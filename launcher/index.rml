@@ -117,7 +117,7 @@
 <div class="field">Name<input id="companion" type="text" maxlength="20"/></div>
 <div class="field">Race<select id="race"></select></div>
 <div class="field">Class / job<select id="job"></select></div>
-<div id="jobrole"></div><div id="profilehint" class="hint">All combat jobs are available. Companions follow your current level and duty sync automatically.</div>
+<div id="jobrole"></div><div id="profilehint" class="hint">You start solo. Type !vparty call in Say to summon everyone.<br/>Use !vparty help for all commands.</div>
 </div>
 <div id="tacticspane">
 <div id="traits"><div>Role<select id="role"></select></div><div>Follow spacing<select id="spacing"></select></div><div>Target range<select id="targetrange"></select></div></div>

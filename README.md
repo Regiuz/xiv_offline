@@ -84,6 +84,8 @@ Use these commands while alive and out of combat, outside duties and events. The
 
 ## Party
 
+You start each session solo. In **Say**, type `!vparty call` to summon all companions, including reserves, or use `!vparty light` or `!vparty full` for a saved lineup. Use `!vparty list` to see slots and `!vparty help` for all commands. If you have no companions yet, the login message directs you to the launcher's **Party** page.
+
 Open **Party** before or during play. After creating a character in the game, click **Refresh characters** to load the new character and party lineup. During play the running session reads the list from its database. You can reopen the launcher while playing. Refresh keeps the selected character and companion slot when they still exist.
 
 Choose the character whose roster you want to edit. Select **Add companion**, enter a unique name, pick a race and job from the dropdowns, and click **Create companion**. Repeat to fill up to seven slots alongside your character. The client still handles character selection.
@@ -92,7 +94,7 @@ Sapphire checks for saved changes every half second while your character is in t
 
 All six 3.3 races and all 22 combat classes and jobs are available immediately. Your character's job unlocks and soul crystals don't restrict companions. Names take 2–20 English letters and may include single spaces, apostrophes or hyphens between letters.
 
-Select an existing member to edit their name, race or job and click **Save changes**. **To reserve** and **Rejoin party** save the current edits and change whether the companion joins you. Original three-slot lineups load automatically.
+Select an existing member to edit their name, race or job and click **Save changes**. **To reserve** and **Rejoin party** save the current edits and update your party during play. Original three-slot lineups are also available to call manually.
 
 Companions always match your current job's effective level, including duty and FATE caps. Leveling up, switching jobs or leaving a level sync refreshes their stats and equipment in place. Reserves use your current level when called. Only your character earns EXP. Older companion progress files are left untouched and ignored.
 

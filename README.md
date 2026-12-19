@@ -57,7 +57,7 @@ Use `!leve` for directions, progress and remaining time. `!leve 546` starts the 
 
 The journal holds 16 levequests per character. The first offer grants three allowances. You gain three more at midnight and noon UTC, including while offline, up to 100. Accepting **Too Close to Home**, accepting a repeatable leve or retrying a failed repeatable costs one allowance. Initiating an accepted leve costs nothing extra. Abandoning a leve removes it without a refund.
 
-Finish **Simply the Hest** in any starting region to open **Basic Training — Enemy Parties** in Duty Finder. Clear each guildhest to unlock the next one through **Stinging Back**. The first six cover levels 10, 15 and 20. Returning characters recover their next unlock on login.
+Finish **Simply the Hest** in any starting region to open **Basic Training — Enemy Parties** in Duty Finder. Clear each guildhest to unlock the next one through **Flicking Sticks and Taking Names**. The first eight cover levels 10, 15, 20 and 25. Returning characters recover their next unlock on login.
 
 After turning in the trial, speak to **Tierney** again at Bentbranch Meadows on a level 10 or higher combat class. Choose **Battlecraft Leves**, select **Going Green** or **Infestation Cessation**, and click **Accept**. You can accept both hunts before leaving. Open **Journal → Levequests** at the site and choose **Initiate**. Tierney's battlecraft hunts are the only repeatable offers currently implemented.
 

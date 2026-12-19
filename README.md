@@ -48,11 +48,13 @@ Use the minus and plus buttons or the up and down arrow keys to change a multipl
 
 The Gridania class routes include Lancer, Archer and Conjurer battles through level 30. The job introductions award the Dragoon, Bard and White Mage soul crystals. Keep space for quest rewards. Sapphire checks bag, Armoury Chest and crystal capacity before granting EXP or marking the quest complete.
 
-**Leves of Bentbranch** starts with Tierney's trial, **Too Close to Home**. Head northwest from Bentbranch Meadows to **Central Shroud (X 18.8, Y 19.3)** on a level 10 or higher combat class. The trial starts automatically within 12 yalms when you are out of combat. You can also use `!leve 546` within 40 yalms. Defeat three trial anoles and return to Tierney for your reward. Your companion party's kills count toward the trial.
+For **Leves of Bentbranch**, talk to Tierney and accept **Too Close to Home** from her battlecraft list. If the trial is already in your journal, continue from there. Travel northwest to **Central Shroud (X 18.8, Y 19.3)** on a level 10 or higher combat class. Within 40 yalms of the site and out of combat, open **Journal → Levequests → Too Close to Home → Initiate**. Pick a difficulty from +0 to +4. You can lower it during the hunt.
 
-Open **Journal → Levequests** to see your trial and current allowances. Use **Initiate** within 40 yalms of the site to choose a difficulty. Talk to Tierney or use `!leve` for directions, progress and remaining time. Trials are free. If you use `!leve cancel` or time runs out, your trial kills are saved. Leave the starting point and return or type `!leve 546` to resume. Older saves with an active trial regain the entry on login.
+Defeat three Anole Stalkers within 20 minutes. Dodge Frost Breath and pursue the last wounded Stalker. Companion kills count. Use the return prompt or walk back to Tierney. Collect the leve reward first, then select your **Leves of Bentbranch** quest reward. If you cancel the second window, talking to Tierney resumes that choice.
 
-The journal holds 16 levequests per character. Your first trial grants three allowances. You gain three more at midnight and noon UTC, including while offline, up to 100. Accepting a repeatable leve or retrying a failed one costs one allowance. Initiating an accepted leve costs nothing extra. Abandoning a leve removes it without a refund.
+Use `!leve` for directions, progress and remaining time. `!leve 546` starts the accepted trial at base difficulty near the site. Retiring with `!leve cancel`, timing out or disconnecting preserves the trial kills. Select **Initiate** to resume. Abandoning the trial in the journal clears its progress.
+
+The journal holds 16 levequests per character. The first offer grants three allowances. You gain three more at midnight and noon UTC, including while offline, up to 100. Accepting **Too Close to Home**, accepting a repeatable leve or retrying a failed repeatable costs one allowance. Initiating an accepted leve costs nothing extra. Abandoning a leve removes it without a refund.
 
 Finish **Simply the Hest** in any starting region to open **Basic Training — Enemy Parties** in Duty Finder. Clear each guildhest to unlock the next one through **Stinging Back**. The first six cover levels 10, 15 and 20. Returning characters recover their next unlock on login.
 
@@ -132,6 +134,18 @@ For a smaller group or a solo run, select **Undersized Party**. This relaxes the
 During a knockout, use `!vparty raise` to accept a companion's resurrection offer. A wipe restores the lineup admitted to the duty at your entrance or checkpoint. Reserve changes take effect after exit. Leaving early grants no clear. The first clear advances the matching quest objective and awards the configured first-clear EXP and gil. Returning characters recover unlocks and clears from their quest progress.
 
 These duties use encounter timelines. The routes after Ifrit include timed objectives, rescue targets and boss reinforcements. Some mechanics and timings are approximate. See the [Sapphire duty notes](server/Sapphire/docs/duties.md) for the client mappings, mechanics and test coverage.
+
+### Copperbell boss testing
+
+Enter Copperbell Mines through Duty Finder with your usual party. Once the duty starts, type `!boss` in Say before pulling the first group. You and your companions will move to Gyges's entrance.
+
+| Say command | Start at |
+| --- | --- |
+| `!boss 1` or `!boss kottos` | Kottos and the opening waves |
+| `!boss 2` or `!boss ire` | Ichorous Ire, with the first pinch of firesand |
+| `!boss`, `!boss 3` or `!boss gyges` | Gyges the Great |
+
+Use `!boss list` to see the choices. Each fresh run allows one jump. Wipes return the party to the selected checkpoint until you reach a later one. Skipped bosses give no EXP or treasure. Kills, loot and duty completion still count for your character.
 
 ### Dungeon treasure
 

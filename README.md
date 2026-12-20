@@ -214,6 +214,8 @@ Both attack gambits select job actions using synced level, available resources, 
 
 In the field and in party duties, a companion who falls more than 30 yalms behind teleports to safe ground near you, even during combat. Nearby companions keep their positions. Companions waiting in town stay at their meeting point.
 
+When you ride your Company Chocobo in the field, active companions ride their own chocobos and dismount with you. Companions called along the way arrive mounted. Attacks and support actions pause while riding.
+
 ### Preferred parties
 
 Open **Party → Lineups** and select up to three companions for Light and up to seven for Full. Your character takes the remaining place. Choices save immediately for the selected character. Both columns can include the same companion. Preferences follow slots, so replacing a companion in a selected slot changes that lineup too. Clear a column to restore automatic duty selection.

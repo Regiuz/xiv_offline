@@ -27,10 +27,13 @@ function Invoke-NavExport($directory,$action) {
         return [int]($rows.Count -ne 2)
     }
     $exports.Add($action)
-    $map = if($action -eq 'other_1'){'z2'}else{$action}
+    $zone = $action -replace '^--visibility ', ''
+    $map = if($zone -eq 'other_1'){'z2'}else{$zone}
     $dir = "$directory\navi\$map"
     [IO.Directory]::CreateDirectory($dir) | Out-Null
-    foreach($ext in 'nav','ground','navmesh_cache','obj'){Write-Text "$dir\$map.$ext" 'test'}
+    $exts = @('visibility','obj')
+    if($action -eq $zone){$exts += 'nav','ground','navmesh_cache'}
+    foreach($ext in $exts){Write-Text "$dir\$map.$ext" 'test'}
     return 0
 }
 try {
@@ -46,6 +49,12 @@ try {
     Build-Navigation
     Build-Navigation
     if(!(Test-NavigationReady) -or ($exports -join ',') -ne 'f1f1,other_1,other_1'){throw 'Did not reuse verified maps'}
+    $stamp = Get-MapStamp 'z2'
+    Remove-Item -LiteralPath "$navRoot\z2\z2.visibility"
+    if(!(Test-NavigationReady)){throw 'Legacy navigation receipt was invalidated'}
+    Build-Navigation
+    if($exports[-1] -ne '--visibility other_1' -or (Get-MapStamp 'z2') -ne $stamp -or
+       ![IO.File]::Exists("$navRoot\z2\z2.visibility")){throw 'Visibility-only upgrade failed'}
     $settings.client = 'C:\Other'
     if(Test-NavigationReady){throw 'Client change passed'}
     $settings.client = 'E:\Example Client'

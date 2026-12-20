@@ -80,7 +80,8 @@ function Build-Navigation {
     [IO.File]::Delete($navReceipt)
     Status "Checking $total maps" 2
     $valid = Get-VerifiedMaps $total
-    $pending = @($maps | Where-Object {!$valid.ContainsKey($_)})
+    # Keep old navigation receipts playable. Upgrade sight data on an explicit build.
+    $pending = @($maps | Where-Object {!$valid.ContainsKey($_) -or ![IO.File]::Exists("$navRoot\$_\$_.visibility")})
     if($pending.Count){
         # Bound temporary disk usage to one OBJ. Keep completed maps across retries.
         $work = "$root\build\navigation-$(Get-Secret)"
@@ -89,10 +90,17 @@ function Build-Navigation {
             $done = $total - $pending.Count
             foreach($map in $pending){
                 Status "Building $map ($($done+1)/$total)" (3 + [int](92*$done/$total))
-                $null = Invoke-NavExport $work $zones[$map]
-                $null = Get-MapStamp $map "$work\navi"
+                $extensions = @('visibility')
+                if($valid.ContainsKey($map)){
+                    $null = Invoke-NavExport $work "--visibility $($zones[$map])"
+                } else {
+                    $null = Invoke-NavExport $work $zones[$map]
+                    $null = Get-MapStamp $map "$work\navi"
+                    $extensions += $navExtensions
+                }
+                if(![IO.FileInfo]::new("$work\navi\$map\$map.visibility").Length){throw "Missing $map.visibility"}
                 [IO.Directory]::CreateDirectory("$navRoot\$map") | Out-Null
-                foreach($ext in $navExtensions){
+                foreach($ext in $extensions){
                     $source = "$work\navi\$map\$map.$ext"
                     $dest = "$navRoot\$map\$map.$ext"
                     if([IO.File]::Exists($dest)){[IO.File]::Replace($source,$dest,[System.Management.Automation.Language.NullString]::Value)}

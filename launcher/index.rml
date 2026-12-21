@@ -49,7 +49,7 @@
 <div class="visitor">Fight monsters<select id="visitorcombat"></select></div>
 <div class="visitor">Hunt in pairs<select id="visitorpairs"></select></div>
 <div class="visitor">Join FATEs<select id="visitorfates"></select></div>
-<div class="hint">Visitors can team up against tougher enemies and join your active FATEs. With combat off, they skip quests that require fighting.</div></div>
+<div class="hint">Visitors can hunt in pairs and join nearby FATEs on their own. Contribute to their fights for quest credit. With combat off, they skip quests that require fighting.</div></div>
 </div>
 <div id="ratehint" class="hint"></div>
 </div>

@@ -44,12 +44,12 @@
 <div class="visitor">Quest routes<select id="visitorquests"></select></div>
 <div class="visitor">Duty entrance trips<select id="visitorduties"></select></div>
 <div class="visitor">Level progression<select id="visitorgrowth"></select></div>
-<div class="hint">Visitors can follow local quests and meet at dungeon entrances. They gain a level after 12 quests or hunts. Pausing progression keeps earned levels.</div></div>
+<div class="hint">Visitors have individual schedules, interests and friends. They gain a level every 12 journeys. Pausing progression keeps earned levels.</div></div>
 <div class="rates right"><div class="category">Field combat</div>
 <div class="visitor">Fight monsters<select id="visitorcombat"></select></div>
-<div class="visitor">Hunt in pairs<select id="visitorpairs"></select></div>
+<div class="visitor">Hunt in groups<select id="visitorpairs"></select></div>
 <div class="visitor">Join FATEs<select id="visitorfates"></select></div>
-<div class="hint">Visitors can hunt in pairs and join nearby FATEs on their own. Contribute to their fights for quest credit. With combat off, they skip quests that require fighting.</div></div>
+<div class="hint">Visitors can form groups, heal allies and seek nearby FATEs. Use !vparty match in Say to meet adventurers through Duty Finder.</div></div>
 </div>
 <div id="ratehint" class="hint"></div>
 </div>

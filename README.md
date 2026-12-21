@@ -24,15 +24,17 @@ Each game service check opens a short connection that appears in `local/lobby.ou
 
 Open **Rules ? Living world** or follow **Living world rules** from Options. Choose a population preset or enter separate town and field limits from 0 to 7. Both start at 5. Zero turns visitors off in that kind of area. Existing installations inherit the previous population setting in both areas.
 
-**Greetings** enables occasional waves and local Say messages. It starts off. The minimum interval applies across nearby visitors in the area. **Quest routes** and **Duty entrance trips** control whether visitors take local quests and meet at dungeon entrances. **Level progression** can pause future gains without changing earned levels.
+**Greetings** enables occasional waves and short Say conversations. It starts off. The interval applies to the start of each exchange across all nearby visitors. **Quest routes** and **Duty entrance trips** control local errands and gatherings outside dungeons. **Level progression** pauses future level gains while preserving earned levels.
 
-Visitors travel between NPCs, pause at shops and follow local quest routes from the installed client data. They can accept a task, visit NPCs, inspect marked objects, hunt and report back. This is a local simulation with a separate journal for each visitor. It skips unsupported objectives, cutscenes, cross-zone quest chains and duties. Visitors need a working navigation mesh and stay out of private areas.
+Visitors have individual schedules, preferred activities and familiar travelling companions. Look for shoppers around market boards and summoning bells, adventurers resting near aetherytes, or crafters working by merchants. Crafting, gathering and harp motions are visual. They don't create items or play live music. Visitors use the local navigation mesh, travel by chocobo on longer outdoor trips from level 20 and stay out of private areas.
 
 Field adventurers start hunts against unclaimed monsters and stay out of private encounters. They keep fighting when you select or attack their target. Contribute to the fight to earn normal kill rewards and progress eligible quest objectives, even if a visitor lands the final blow. Selecting a monster alone gives no credit.
 
-**Join FATEs** lets passing adventurers fight nearby active FATE enemies independently. They can help finish the event before you join. Your personal rewards still depend on your participation. **Hunt in pairs** lets a hunter recruit another traveller for tougher field enemies. Turning off **Fight monsters** disables both behaviours and skips quests with combat objectives. Other errands remain available. Visitors never occupy party slots or keep the server awake.
+**Join FATEs** lets visitors travel towards nearby active FATEs and participate independently. **Hunt in groups** lets them team up in groups of up to four. Visitors may dodge, retreat, use a potion or stop to heal or raise someone nearby. Use `!vparty raise` to accept a raise. Turning off **Fight monsters** disables field combat, combat assistance and combat errands.
 
-The [adventurer roster](server/Sapphire/data/xiv_offline/adventurers.json) contains 64 identities. Visitors rotate as they travel away. Selection favors adventurers suited to nearby enemies and avoids recent arrivals. Each adventurer gains a level after 12 completed quests or independent hunts. Progress, completed quests and recent visitors are saved by character in `local/party/<character ID>.journeys`. Keep roster slot numbers stable when editing profiles.
+The roster contains 256 identities. The [roster file](server/Sapphire/data/xiv_offline/adventurers.json) defines the first 64 and can override any generated slot from 65 to 256. Keep slot numbers stable. A visitor gains one level per 12 journeys and can advance from a class to a job at level 30. Company tags represent simulated groups.
+
+The server reads old journey files and saves each character's visitor history in `local/party/<character ID>.journeys`. Keep a backup before downgrading. Nearby visitors use real local routes. Away from the player, previously encountered visitors make abstract trips and follow ARR story prerequisites, with up to six trips processed when you return. They never run private scenes or earn rewards for you. The simulation does not keep the server awake.
 
 ## World rules
 
@@ -122,6 +124,8 @@ After Ifrit, choose one of the three companies. Complete its recruitment battle 
 ### Duty Finder
 
 Advance the main story to the dungeon objective, then open Duty Finder on the same character. The server checks the unlock, your combat job, level, equipment and the companions you have called. Accept the invitation within 45 seconds. Declining leaves your party unchanged.
+
+For a temporary party, type `!vparty match` in Say while solo and queue normally for a single-party duty with fixed roles. Visitors you helped or travelled with have priority. They join when you accept and leave on exit. Your saved lineup, companion inventories and loot stay separate. Withdrawing leaves matching enabled for a retry. Type `!vparty match off` to cancel. Undersized queues and parties you call manually work as before.
 
 | Duty | Minimum level | Synced cap |
 | --- | ---: | ---: |

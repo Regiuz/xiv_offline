@@ -32,9 +32,35 @@ Field adventurers start hunts against unclaimed monsters and stay out of private
 
 **Join FATEs** lets visitors travel towards nearby active FATEs and participate independently. **Hunt in groups** lets them team up in groups of up to four. Visitors may dodge, retreat, use a potion or stop to heal or raise someone nearby. Use `!vparty raise` to accept a raise. Turning off **Fight monsters** disables field combat, combat assistance and combat errands.
 
-The roster contains 256 identities. The [roster file](server/Sapphire/data/xiv_offline/adventurers.json) defines the first 64 and can override any generated slot from 65 to 256. Keep slot numbers stable. A visitor gains one level per 12 journeys and can advance from a class to a job at level 30. Company tags represent simulated groups.
+The roster contains 256 identities. The [roster file](server/Sapphire/data/xiv_offline/adventurers.json) defines the first 64 and can override any generated slot from 65 to 256. Keep slot numbers stable. A visitor gains one level per 12 journeys and can advance from a class to a job at level 30. The [company roster](server/Sapphire/data/xiv_offline/companies.json) defines six shared Free Companies. Examine a visitor or matched duty guest to see their company and personal Grand Company rank.
+
+Each Free Company's `members` list uses the same slot numbers as the adventurer roster. The first member is the master. Leave a slot out of every list for no membership. Keep each company key stable when renaming it. Use tags of up to five bytes and names of up to 21 bytes.
+
+Personal Grand Companies are independent of Free Company membership. By default adventurers enlist at a starting level of 20 or higher. In `enlistments` you can set a slot explicitly with `{"slot": 42, "gc": 2, "rank": 3}`. Company numbers 1 through 3 stand for Maelstrom, Order of the Twin Adder and Immortal Flames. Use ranks 1 through 9 or set both values to zero to leave the character unaffiliated. Rebuild and restart the server after editing the source data.
 
 The server reads old journey files and saves each character's visitor history in `local/party/<character ID>.journeys`. Keep a backup before downgrading. Nearby visitors use real local routes. Away from the player, previously encountered visitors make abstract trips and follow ARR story prerequisites, with up to six trips processed when you return. They never run private scenes or earn rewards for you. The simulation does not keep the server awake.
+
+## Free Companies
+
+The first member of each simulated company is its master, the next two are officers, and the rest are members. WISP favours exploration, PINE dungeons, RILL crafting, DUSK hunting, LARK mentoring and COVE general activities. Company members can greet each other, team up and help one another in the field. Schedules use UTC. Try `!fc info WISP` or `!fc history WISP`. History keeps up to 24 recent activities per observer.
+
+To found a company, reach level 25 and join a Grand Company. Outside a duty, use `!fc create STAR Evening Star` to open a petition. Summon three saved party companions and use `!fc sign First Last` once for each, substituting their actual names. Matched visitors are ineligible. Check `!fc status`, then use `!fc submit 15000` to pay the registration fee. Each saved companion's membership follows its roster slot. Real players must accept an invitation themselves. Native registrar and company windows are experimental.
+
+| Command | Description |
+|---|---|
+| `!fc info <TAG>` | Show a simulated company's focus, leaders and active hours. |
+| `!fc history <TAG>` | Show recently observed meetings, hunts and duties. |
+| `!fc create <TAG> <Name>` | Start a petition to create a free company. |
+| `!fc sign <First Last>` | Ask a summoned saved companion to sign. |
+| `!fc submit 15000` | Submit a petition. Requires 3 signatures and 15,000 gil. |
+| `!fc status` | Show your company's status, member count, and credits. |
+| `!fc members` | List members of your company. |
+| `!fc invite <First Last>` | Invite a companion to your company. |
+| `!fc kick <First Last>` | (Master only) Remove a member. |
+| `!fc name <Name>` or `!fc tag <TAG>` | Change your company name or tag as master. |
+| `!fc leave confirm` | Leave your current company. |
+| `!fc cancel confirm` | Cancel a pending petition. |
+| `!fc disband confirm` | (Master only) Disband your company. |
 
 ## World rules
 
@@ -77,6 +103,10 @@ Use these commands while alive and out of combat, outside duties and events. The
 
 | Command | Effect |
 | --- | --- |
+| `!frontline` | Queue solo on a level 50+ combat job after joining a Grand Company. In the four-minute offline Secure simulation, hold a point for four seconds, then switch points. Two, three or four captures pay 300, 450 or 600 Wolf Marks respectively. Secure returns you to your starting location about 10 seconds after the payout. |
+| `!cactpot buy` | After Scratch It Rich, talk to the Mini Cactpot Broker in the Gold Saucer to play in the native window. This command uses the same tickets. The three daily tickets cost 100, 200 and 300 MGP and reset at 15:00 UTC. |
+| Jumbo Cactpot | After Hitting the Cactpot, visit the Jumbo Cactpot Broker in the Gold Saucer to buy one four-digit ticket for 100 MGP per week. Drawings take place on Saturdays at 19:00 UTC. The public countdown starts one minute earlier in the Gold Saucer. The last digit is revealed first. Choose **View past results** at the broker to see the latest 20 jackpot winners. Match the last digits to win. Collect your prize at the Cactpot Cashier before the next drawing for a payout, with a 10% bonus in the first hour. |
+| `!cactpot` | Show the current board. Use `!cactpot pick 5` to reveal a cell numbered 1-9 in reading order. Make three picks, then use `!cactpot line 1` with a row (1-3), column (4-6) or diagonal (7-8). |
 | `!gather` | With a miner or botanist tool equipped, find the nearest supported point in the Shroud, Thanalan or La Noscea. At the point, list items and required levels. |
 | `!gather 5106` | Mine copper ore at Hammerlea (26.6, 25.6) or Spineless Basin (19.1, 25.6). |
 | `!gather 5599` | Gather grade 1 carbonized matter at level 20 as a miner at Three-malm Bend (15.6, 9.9) or a botanist at Skull Valley (27.1, 24.0). |

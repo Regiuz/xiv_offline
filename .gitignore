@@ -3,5 +3,6 @@
 /build/
 /local/
 /runtime/
+/tools/astra/node_modules/
 /XIV_OFFLINE.exe
 /XIV_OFFLINE.pdb

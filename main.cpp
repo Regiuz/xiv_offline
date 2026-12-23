@@ -192,8 +192,8 @@ struct Launcher : Rml::EventListener {
         menu->SetValue(value);
         syncing=previous;
     }
+    static constexpr const char* languages[]={"Japanese","English","German","French"};
     void populateMenus(){
-        const string languages[]={"Japanese","English","German","French"};
         for(const auto& [id,values]:choices){
             for(const auto& value:values){
                 string title;
@@ -291,8 +291,8 @@ struct Launcher : Rml::EventListener {
         el("ratehint")->SetClass("error",!error.empty());
         if(!error.empty())label("ratehint",error);
         else if(worker)label("ratehint","Close the game to change world rules.");
-        else label("ratehint",livingPage?"Only affects simulated adventurers outside your party. Changes apply on your next launch.":
-            "Type a value or use the buttons. Multipliers accept 0 to 20 in hundredths. Zero disables that reward.");
+        else label("ratehint",livingPage?"Applies to adventurers outside your party on the next launch.":
+            "Multipliers range from 0 to 20 with up to two decimals. Set a reward to 0 to disable it.");
     }
     void rulePage(bool living){
         livingPage=living;
@@ -371,11 +371,27 @@ struct Launcher : Rml::EventListener {
             save();
         }else input->SetValue(r.format(old));
     }
+    // Keep both the drive or file prefix and the final folder or extension visible.
+    void pathLabel(const string& id,const string& path,int width){
+        auto button=el(id);
+        auto fits=[&](const string& text){return Rml::ElementUtilities::GetStringWidth(button,text)<=width;};
+        if(fits(path)){label(id,path);return;}
+        auto length=Rml::StringUtilities::LengthUTF8(path);
+        for(int n=int(min<size_t>(length/2,64));n>0;--n){
+            auto left=Rml::StringUtilities::ConvertCharacterOffsetToByteOffset(path,n);
+            auto right=Rml::StringUtilities::ConvertCharacterOffsetToByteOffset(path,int(length)-n);
+            auto text=path.substr(0,left)+"…"+path.substr(right);
+            if(fits(text)){label(id,text);return;}
+        }
+        label(id,"…");
+    }
     void renderClient(){
         const auto& exe=cfg.at("clientexe");
         const bool custom=!exe.empty();
-        label("client",cfg.at("client"));
-        label("clientexe",custom?exe.substr(exe.find_last_of("\\/")+1):"Choose .exe...");
+        pathLabel("client",cfg.at("client"),612);
+        label("renderer",custom?"Custom .exe":"DirectX "+cfg.at("dx"));
+        label("locale",languages[stoi(cfg.at("language"))]);
+        pathLabel("clientexe",custom?exe.substr(exe.find_last_of("\\/")+1):"Choose .exe...",244);
         label("graphicslabel",custom?"Graphics (set by executable)":"Graphics");
         show("resetexe",custom);
         for(const char* id:{"client","clientexe","resetexe"})el(id)->SetClass("inactive",worker!=nullptr);
@@ -579,7 +595,7 @@ struct Launcher : Rml::EventListener {
     void renderJob(){
         selectValue("job",to_string(draft.job));
         auto role=OfflineRoster::effectiveRole(draft);
-        label("jobrole",roleName(role)+(draft.role?" (set in Tactics)":""));
+        label("jobrole",roleName(role)+(draft.role?" (custom)":""));
     }
     void changeRoleOrJob(const string& id,int choice){
         using namespace OfflineRoster;
@@ -632,8 +648,8 @@ struct Launcher : Rml::EventListener {
             if(member.job){
                 row+=symbol(member.job,role)+"<span class='picktitle'>"+Rml::StringUtilities::EncodeRml(member.name)+
                      "</span><span class='pickjob'>"+names.at(member.job)+"</span><span class='pickrole "+roleClass(role)+
-                     "'>"+roleName(role)+"</span>"+(member.active?"Active":"Reserve");
-            }else row+="Empty slot";
+                     "'>"+roleName(role)+"</span>"+(member.active?"":"Reserve");
+            }else row+="—";
             cell->SetInnerRML(row);
             for(string size:{"light","full"}){
                 auto id=size+suffix;
@@ -683,13 +699,13 @@ struct Launcher : Rml::EventListener {
             if(m.job){
                 int role=OfflineRoster::effectiveRole(m);
                 if(m.active){++count;++totals[role];}
-                string rank=m.active?"Active":"Reserve";
+                string rank=m.active?"":"Reserve";
                 content+=symbol(m.job,role)+"<span class='identity'>"+Rml::StringUtilities::EncodeRml(m.name)+"</span>"
                          "<span class='class'>"+names.at(m.job)+"</span><span class='rank' id='rank"+to_string(i)+"'>"+rank+"</span>";
-            }else content+="+    Add companion";
+            }else content+=i==editing?"+   New companion":"+";
             row->SetInnerRML(content);
         }
-        label("count","COMPANIONS   "+to_string(count)+" / 7");
+        label("count","ACTIVE   "+to_string(count)+" / 7");
         string summary;
         for(int role:{OfflineRoster::Tank,OfflineRoster::Healer,OfflineRoster::Damage}){
             string title=roleName(role);
@@ -706,7 +722,7 @@ struct Launcher : Rml::EventListener {
             }
             nameInput()->SetValue(draft.name);
         }
-        label("caption",string(create?"NEW COMPANION":"EDIT COMPANION")+"    /    0"+to_string(editing+1));
+        label("caption","SLOT  0"+to_string(editing+1));
         label("commit",create?"Create companion":"Save changes");
         label("reserve",create?"Reset":draft.active?"To reserve":"Rejoin party");
         renderDraft();
@@ -764,13 +780,13 @@ struct Launcher : Rml::EventListener {
         }else if(!character){
             label("gmhint","Create a character in the game, then refresh the character list.");
         }else if(!known){
-            label("gmhint","Refresh characters to load the current GM rank.");
+            label("gmhint","Refresh to check this character's rank.");
         }else{
             string hint="Current rank "+to_string(character->gmRank)+". ";
             if(worker)hint+="Close the game before changing GM access.";
             else if(requestedRank()==90)hint+="Apply to grant "+character->name+" GM commands and server tools (rank 90).";
             else if(requestedRank()==0)hint+="Apply to remove GM access from "+character->name+" (rank 0).";
-            else hint+="Game Masters can use GM commands and server tools.";
+            else hint+="Game Masters have access to server tools.";
             label("gmhint",hint);
         }
     }
@@ -837,9 +853,9 @@ struct Launcher : Rml::EventListener {
     }
     void renderStatusLine(){
         if(loadingPercent<0 || task==Task::Refresh)label("status",lastStatus);
-        else if(task==Task::Navigation)label("status",lastStatus+"   /   "+to_string(loadingPercent)+"%");
+        else if(task==Task::Navigation && pages[currentPage]=="settings")label("status","Keep the launcher open until the build finishes.");
         else if(currentPage)label("status",lastStatus+"   /   "+to_string(loadingPercent)+"%");
-        else label("status","The game will open automatically when Sapphire is ready.");
+        else label("status",task==Task::Navigation?"Building maps from the game files.":"The game will open automatically.");
     }
     void displayStatus(const string& message,int percent){
         if(percent==loadingPercent && message==lastStatus)return;
@@ -849,7 +865,7 @@ struct Launcher : Rml::EventListener {
         if(task==Task::Navigation && loading)label("navhint",message+"   /   "+to_string(percent)+"%");
         show("startup",loading);
         show("play",!loading);
-        show("playhint",!loading);
+        show("summary",!loading);
         if(loading){
             label("stage",message);
             label("percent",to_string(percent)+"%");
@@ -895,10 +911,11 @@ struct Launcher : Rml::EventListener {
         label("tasktitle",building?"BUILDING NAVIGATION":"STARTING SAPPHIRE");
         label("buildnav",building?"Building...":mapCount?"Verify and repair":"Build navigation");
         el("buildnav")->SetClass("inactive",worker!=nullptr);
-        label("navhint",building?"Preparing navigation...":mapCount?to_string(mapCount)+" maps verified for this client.":
-            "Required before Play. Building all maps from your game files can take a while. You can retry to resume.");
-        label("play",worker?(building?"Building":task==Task::Refresh?"Refreshing":"In session"):(mapCount?"P L A Y":"Set up"));
-        label("playhint",!worker&&!mapCount?"Open Options to build navigation":"Choose your character in the game");
+        label("navhint",building?"Preparing navigation...":mapCount?to_string(mapCount)+" maps verified.":
+            "Build maps before playing. You can resume an interrupted build.");
+        label("play",worker?(building?"Building":task==Task::Refresh?"Refreshing":"In session"):(mapCount?"Play":"Set up"));
+        label("mapstate",mapCount?to_string(mapCount)+" maps":"No maps");
+        el("mapstate")->SetClass("missing",!mapCount);
     }
     void setSessionControls(){
         renderAccess(true);
@@ -931,7 +948,7 @@ struct Launcher : Rml::EventListener {
             renderNavigation();
             if(!mapCount){
                 page("settings");
-                label("status","Choose Build navigation before playing.");
+                label("status","Check the client folder, then choose Build navigation.");
                 return;
             }
         }
@@ -1152,7 +1169,7 @@ struct Launcher : Rml::EventListener {
             for(string prefix:{"slot","light","full"})
                 el(prefix+to_string(i))->AddEventListener(Rml::EventId::Click,this);
         page("home");tab("profile");rulePage(false);renderSettings();refresh();renderNavigation();
-        if(!mapCount)label("status","Navigation required. Open Options to build maps.");
+        if(!mapCount)label("status","Build navigation before your first launch.");
         doc->Show();
         Rml::ElementList selects;
         doc->GetElementsByTagName(selects,"select");
@@ -1195,7 +1212,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     Rml::LoadFontFace("launcher/jobs.ttf");
     auto ctx=Rml::CreateContext("main",{1080,704});
     auto doc=ctx->LoadDocument("launcher/index.rml");
-    if(!doc || !doc->GetElementById("clientexe") || !doc->GetElementById("buildnav")){
+    if(!doc || !doc->GetElementById("summary") || !doc->GetElementById("buildnav")){
         MessageBoxW(nullptr,L"Missing or outdated launcher files. Update the launcher folder and executable together.",L"XIV Offline",MB_ICONERROR);
         return 4;
     }
@@ -1207,7 +1224,13 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     if(string(args).find("--play")==0)app.el("play")->Click();
     int frame=0;
     while(Backend::ProcessEvents(ctx)){
-        if(preview && frame==2)app.page("settings");
+        if(preview && frame==2){
+            for(const auto& id:app.pages){
+                auto button=app.el(id);
+                if(ctx->GetElementAtPoint(button->GetAbsoluteOffset()+button->GetBox().GetSize()*0.5f)!=button)return 99;
+            }
+            app.page("settings");
+        }
         if(preview && frame==4){
             app.rosterRoot="build/preview-party-"+to_string(GetTickCount64())+"/";
             fs::create_directories(app.rosterRoot);
@@ -1371,7 +1394,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
         }
         if(preview && frame==24){
             app.combo("language")->GetOption(2)->Click();
-            if(app.cfg["language"]!="2")return 19;
+            if(app.cfg["language"]!="2" || app.el("locale")->GetInnerRML()!="German")return 19;
             auto key=[ctx](Rml::Input::KeyIdentifier k){
                 ctx->Update();
                 ctx->ProcessKeyDown(k,0);
@@ -1406,7 +1429,8 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             if(!app.view||app.view->level!=30||app.view->equipped[0]==1)return 40;
         }
         if(preview && frame==36){
-            auto hit=ctx->GetElementAtPoint({675.f,177.f});
+            auto tactics=app.el("tactics");
+            auto hit=ctx->GetElementAtPoint(tactics->GetAbsoluteOffset()+tactics->GetBox().GetSize()*0.5f);
             if(!hit||hit->GetId()!="tactics")return 49;
             app.el("worn-0")->Click();
             if(!app.el("bag-1"))return 41;
@@ -1468,13 +1492,33 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.initRates({{"population","3"},{"questxp","325"},{"questgil","75"}});
             if(app.cfg["fieldcount"]!="3"||app.cfg["towncount"]!="3"||app.cfg["levexp"]!="325"||
                app.cfg["levegil"]!="75"||app.cfg["fatexp"]!="100")return 96;
+
+            // Exercise first-run layout without touching the configured installation.
+            app.cfg["client"]="C:\\Games\\"+string(95,'x');
+            app.cfg["clientexe"]=app.cfg["client"]+"\\"+string(50,'y')+".exe";
+            app.renderClient();
+            app.renderNavigation();
+            app.page("home");
+            app.label("status","Build navigation before your first launch.");
+            if(app.el("client")->GetInnerRML().find("…")==string::npos ||
+               !app.el("clientexe")->GetInnerRML().ends_with(".exe"))return 102;
+            if(app.mapCount || app.el("play")->GetInnerRML()!="Set up" ||
+               app.el("renderer")->GetInnerRML()!="Custom .exe")return 100;
+        }
+        if(preview && frame==52)app.page("settings");
+        if(preview && frame==54){
+            auto bottom=[&](const char* id){
+                auto element=app.el(id);
+                return element->GetAbsoluteOffset().y+element->GetBox().GetSize().y;
+            };
+            if(bottom("navhint")>bottom("options"))return 101;
             break;
         }
         if(frame%2==0)app.poll();
         ctx->Update();
         Backend::BeginFrame();
         auto size=ctx->GetDimensions();
-        artwork::paint(size.x,size.y,app.currentPage?city:banner,!app.currentPage,app.currentPage);
+        artwork::paint(size.x,size.y,app.currentPage?city:banner,!app.currentPage);
         ctx->Render();
         if(preview && frame<24 && frame%2==1)capture(size.x,size.y,frame/2);
         if(preview && frame==33)capture(size.x,size.y,12);

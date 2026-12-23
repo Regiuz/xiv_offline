@@ -4,13 +4,15 @@
 <link type="text/rcss" href="style.rcss"/>
 </head>
 <body>
-<div id="brand"><span>XIV</span> &nbsp; / &nbsp; O F F L I N E</div>
-<div id="edition">HEAVENSWARD &nbsp; &nbsp; / &nbsp; &nbsp; PATCH 3.3</div>
+<div id="brand"><span>XIV</span> OFFLINE</div>
+<div id="nav"><button id="home">Home</button><button id="rules">Rules</button><button id="party">Party</button><button id="settings">Options</button><button id="system">System</button></div>
 <div id="landing">
-<div class="label">LOCAL WORLD</div>
-<div id="title">XIVOffline</div>
-<button id="play" class="primary">P L A Y</button>
-<div id="playhint">Choose your character in the game</div>
+<div id="summary">
+<div class="metric"><div class="label">GRAPHICS</div><div id="renderer"></div></div>
+<div class="metric"><div class="label">LANGUAGE</div><div id="locale"></div></div>
+<div class="metric"><div class="label">NAVIGATION</div><div id="mapstate"></div></div>
+</div>
+<button id="play" class="primary">Play</button>
 <div id="startup">
 <div id="tasktitle" class="label">STARTING SAPPHIRE</div>
 <div id="stage"></div><div id="percent"></div>
@@ -24,12 +26,12 @@
 <div id="rewardpane">
 <div class="presets">
 <span class="label">EXP PRESETS</span><button id="classic">Era default &nbsp; 1&#215;</button><button id="relaxed">Relaxed &nbsp; 2&#215;</button><button id="fast">Fast &nbsp; 5&#215;</button>
-<span class="hint">Saves for your next launch</span>
+<span class="hint">Applies on next launch</span>
 </div>
 <div class="rates left"><div class="category">Experience</div><div id="sourcerows"></div></div>
-<div class="rates middle"><div class="category">Gathering / Crafting</div><div id="jobrows"></div>
+<div class="rates middle"><div class="category">Trade skills</div><div id="jobrows"></div>
 <div class="category" id="companionheading">Companions</div>
-<div class="hint">Companions automatically match your character’s level. All combat jobs are available from the start.</div></div>
+<div class="hint">All combat jobs are available. Companions match your level.</div></div>
 <div class="rates right"><div class="category">Gil &amp; loot</div><div id="rewardrows"></div></div>
 </div>
 <div id="livingpane">
@@ -38,50 +40,53 @@
 </div>
 <div class="rates left"><div class="category">Nearby adventurers</div><div id="visitorrows"></div>
 <div class="visitor">Greetings<select id="greetings"></select></div>
-<div class="visitor">Minimum interval<select id="greetseconds"></select></div>
-<div class="hint">Set a limit of 0 to leave an area quiet. Nearby visitors can wave and say hello between fights.</div></div>
+<div class="visitor">Greeting interval<select id="greetseconds"></select></div>
+<div class="hint">Set either limit to 0 to keep that area quiet.</div></div>
 <div class="rates middle"><div class="category">Daily activities</div>
 <div class="visitor">Quest routes<select id="visitorquests"></select></div>
 <div class="visitor">Duty entrance trips<select id="visitorduties"></select></div>
 <div class="visitor">Level progression<select id="visitorgrowth"></select></div>
-<div class="hint">Visitors have individual schedules, interests and friends. They gain a level every 12 journeys. Pausing progression keeps earned levels.</div></div>
+<div class="hint">Adventurers gain a level every 12 trips. Pausing keeps earned levels.</div></div>
 <div class="rates right"><div class="category">Field combat</div>
 <div class="visitor">Fight monsters<select id="visitorcombat"></select></div>
 <div class="visitor">Hunt in groups<select id="visitorpairs"></select></div>
 <div class="visitor">Join FATEs<select id="visitorfates"></select></div>
-<div class="hint">Visitors can form groups, heal allies and seek nearby FATEs. Use !vparty match in Say to meet adventurers through Duty Finder.</div></div>
+<div class="hint">Use !vparty match in Say to meet adventurers through Duty Finder.</div></div>
 </div>
 <div id="ratehint" class="hint"></div>
 </div>
 <div id="options" class="panel">
 <div class="heading">Game options</div>
-<div class="copy">Choose the client folder containing the game directory.</div>
+<div class="label">INSTALLATION<span class="copy">Choose the folder containing the game directory.</span></div>
 <button id="client"></button>
 <div class="row">Client executable<button id="resetexe">Reset</button><button id="clientexe">Choose .exe...</button></div>
+<div class="label">GAME CLIENT</div>
 <div class="row"><span id="graphicslabel">Graphics</span><select id="dx"></select></div>
 <div class="row">Language<select id="language"></select></div>
-<div class="row">Skip opening<select id="opening"></select></div>
+<div class="row">Skip opening movie<select id="opening"></select></div>
+<div class="label">WORLD</div>
 <div class="row">Simulated adventurers<button id="worldoptions">Living world rules</button></div>
 <div class="row">Navigation maps<button id="buildnav">Build navigation</button></div>
 <div id="navhint" class="copy"></div>
 </div>
 <div id="systempage" class="panel">
 <div class="heading">System</div><button id="gmrefresh">Refresh characters</button>
-<div class="label">GM ACCESS</div>
+<div class="label">CHARACTER ACCESS</div>
+<div id="gmfields" class="copy"><span>Character</span>Permission</div>
 <div id="gmcontrols">
 <select id="gmcharacter"></select>
 <select id="gmrole"><option value="player">Player</option><option value="gm">Game Master</option></select>
 <button id="gmapply">Apply</button>
 </div>
 <div id="gmhint" class="copy"></div>
-<div class="label">LOCAL SERVICES</div>
+<div class="label">SERVER TOOLS</div>
 <div class="row">World server<button id="console">Open console</button></div>
 <div class="row">Logs and save data<button id="logs">Open folder</button></div>
-<div class="copy">The world sleeps until you enter with a character. Closing the console leaves the game running.</div>
+<div class="copy">Closing the console leaves the game running.</div>
 </div>
 <div id="roster" class="panel">
 <div class="heading">Adventuring party</div><button id="refresh">Refresh characters</button>
-<div id="empty">Create a character in the game, then select Refresh characters. You can leave the game running.</div>
+<div id="empty"><div class="category">No characters yet</div>Create a character in game, then refresh this list without closing the game.</div>
 <div id="editor">
 <span id="ownerlabel" class="label">CHARACTER</span><select id="owner"></select>
 <div id="members">
@@ -89,7 +94,7 @@
 <button id="slot0"></button><button id="slot1"></button><button id="slot2"></button>
 <button id="slot3"></button><button id="slot4"></button><button id="slot5"></button><button id="slot6"></button>
 </div>
-<div class="hint">In chat &nbsp; / &nbsp; !vparty list &nbsp; &nbsp; !vparty call &nbsp; &nbsp; !vparty dismiss</div>
+<div class="hint">Say &nbsp; / &nbsp; !vparty call &nbsp; &nbsp; !vparty dismiss &nbsp; &nbsp; !vparty help</div>
 <div id="creator">
 <div id="tabs"><button id="profile">Profile</button><button id="tactics">Tactics</button><button id="gear">Gear</button><button id="lineups">Lineups</button></div>
 <div id="lineupspane">
@@ -102,7 +107,7 @@
 <div class="pickrow"><span class="pickinfo" id="pickname4"></span><button id="light4"></button><button id="full4"></button></div>
 <div class="pickrow"><span class="pickinfo" id="pickname5"></span><button id="light5"></button><button id="full5"></button></div>
 <div class="pickrow"><span class="pickinfo" id="pickname6"></span><button id="light6"></button><button id="full6"></button></div>
-<div class="hint">Click to add or remove. Choices save immediately. Leave a column empty for automatic duty selection.<br/>In Say chat, use !vparty switch to toggle, or choose !vparty light or !vparty full.</div>
+<div class="hint">Selections save automatically. Leave a column empty for automatic selection.<br/>Use !vparty light or !vparty full in Say to change lineups.</div>
 </div>
 <div id="gearpane">
 <div id="gearidentity"></div><div id="gearnotice" class="hint"></div>
@@ -119,22 +124,22 @@
 <div class="field">Name<input id="companion" type="text" maxlength="20"/></div>
 <div class="field">Race<select id="race"></select></div>
 <div class="field">Class / job<select id="job"></select></div>
-<div id="jobrole"></div><div id="profilehint" class="hint">You start solo. Type !vparty call in Say to summon everyone.<br/>Use !vparty help for all commands.</div>
+<div class="field">Role<div id="jobrole"></div></div>
+<div id="profilehint" class="hint">Change roles and combat behavior in Tactics.</div>
 </div>
 <div id="tacticspane">
 <div id="traits"><div>Role<select id="role"></select></div><div>Follow spacing<select id="spacing"></select></div><div>Target range<select id="targetrange"></select></div></div>
 <div id="rolebar"><button id="defaults">Role defaults</button><span id="rolehint"></span></div>
-<div id="rulelabels"><span>Condition</span><span>Action</span><span id="outsideheading">Outside of<br/>combat</span></div>
+<div id="rulelabels"><span>Condition</span><span>Action</span><span id="outsideheading">Between<br/>fights</span></div>
 <div class="rule">1<select id="when0"></select><select id="then0"></select><input id="outside0" type="checkbox"/><span id="tick0"></span></div>
 <div class="rule">2<select id="when1"></select><select id="then1"></select><input id="outside1" type="checkbox"/><span id="tick1"></span></div>
 <div class="rule">3<select id="when2"></select><select id="then2"></select><input id="outside2" type="checkbox"/><span id="tick2"></span></div>
-<div class="hint">First usable gambit wins. Checked rows can also run between fights.</div>
+<div class="hint">Rules run in order. The first available action wins.</div>
 </div>
 <div id="actions"><button id="commit" class="primary"></button><button id="reserve"></button></div>
 </div>
 </div>
 </div>
-<div id="nav"><button id="home">Home</button><button id="rules">Rules</button><button id="party">Party</button><button id="settings">Options</button><button id="system">System</button></div>
-<div id="signal"></div><div id="status">Ready to play</div><div id="version">SAPPHIRE &nbsp; / &nbsp; LOCAL</div>
+<div id="signal"></div><div id="status">Ready to play</div><div id="version">HEAVENSWARD &nbsp; / &nbsp; SAPPHIRE</div>
 </body>
 </rml>

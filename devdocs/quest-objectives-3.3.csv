@@ -1,0 +1,148 @@
+category,quest_id,quest,finding,sequence,scene,target_id,client_field,item_id,available,required,item_or_order,evidence,script_under_src_scripts_quest
+classquest,65885,The Threat of Paucity,Trade,255,11,1001710,BL,2000419,1,2,bottle of Amalj'aa blood,Quantity mismatch,classquest/DoM/THM/ClsThm101.cpp
+classquest,65888,The Hidden Chapter,Trade,3,8,1001708,BH,2000422,1,3,the Book of Mormo,Quantity mismatch,classquest/DoM/THM/ClsThm250.cpp
+classquest,65888,The Hidden Chapter,Trade,4,13,1001709,BL,2000425,1,3,the Book of Mormo,Quantity mismatch,classquest/DoM/THM/ClsThm250.cpp
+classquest,65997,Sinking Doesmaga,Trade,1,2,1005251,BH,2000885,0,1,list of directives,Quantity mismatch,classquest/DoM/ACN/ClsAcn300.cpp
+classquest,65997,Sinking Doesmaga,Trade,2,11,1005252,BH,2000886,0,1,fresh herring,Quantity mismatch,classquest/DoM/ACN/ClsAcn300.cpp
+classquest,65997,Sinking Doesmaga,Trade,3,20,1006273,BH,2000887,0,1,homemade eel pie,Quantity mismatch,classquest/DoM/ACN/ClsAcn300.cpp
+classquest,65997,Sinking Doesmaga,Trade,4,29,1005253,BH,2000888,0,1,heavy purse,Quantity mismatch,classquest/DoM/ACN/ClsAcn300.cpp
+classquest,65997,Sinking Doesmaga,Trade,5,38,1005254,BL,2000890,0,1,well-worn pareo,Quantity mismatch,classquest/DoM/ACN/ClsAcn300.cpp
+classquest,66090,Harder than Rock,Trade,2,11,1003817,BH,2000423,1,5,faded gil coin,Quantity mismatch,classquest/DoW/PGL/ClsPgl050.cpp
+classquest,66094,The Spirit Is Willing,Trade,2,2,1003822,BH,2000408,1,5,toxic toad leg,Quantity mismatch,classquest/DoW/PGL/ClsPgl150.cpp
+classquest,66098,Keeping the Spirit Alive,Trade,3,11,1003817,BH,2000367,1,6,hornet stinger,Quantity mismatch,classquest/DoW/PGL/ClsPgl200.cpp
+classquest,66598,Insulted Intelligence,Trade,255,6,1006749,BH,2001062,0,1,aetherometer,Quantity mismatch,classquest/DoW/MNK/JobMnk350.cpp
+classquest,66599,A Slave to the Aether,Trade,255,8,1006749,BH,2000819,0,1,aetherometer,Quantity mismatch,classquest/DoW/MNK/JobMnk400.cpp
+classquest,66600,The Pursuit of Power,Trade,255,6,1006749,BH,2001064,0,1,aetherometer,Quantity mismatch,classquest/DoW/MNK/JobMnk450.cpp
+classquest,66601,Good Vibrations,Interaction,2,,2002548,AL,,,,Complete 2002447 before 2002548 (Talk).,IsAcceptEvent false,classquest/DoW/MNK/JobMnk451.cpp
+classquest,66606,Double Dragoon,Trade,255,14,1006748,BH,2000814,0,1,draconian flute,Quantity mismatch,classquest/DoW/LNC/JobDrg450.cpp
+classquest,66610,You'll Never Go Back,Use item,2,,,BH,2000809,0,at least 1,bottle of voidsent blood,Zero on entry,classquest/DoM/BLM/JobBlm350.cpp
+classquest,66611,International Relations,Use item,4,,,BH,2000810,0,at least 1,bottle of voidsent blood,Zero on entry,classquest/DoM/BLM/JobBlm400.cpp
+classquest,66611,International Relations,Use item,8,,,BH,2000811,0,at least 1,bottle of voidsent blood,Zero on entry,classquest/DoM/BLM/JobBlm400.cpp
+classquest,66613,The Blood Must Flow,Use item,1,,,CH,2000812,0,at least 1,bottle of Kazagg Chah's blood,Zero on entry,classquest/DoM/BLM/JobBlm451.cpp
+classquest,66613,The Blood Must Flow,Use item,1,,,CL,2000955,0,at least 1,bottle of Dozol Meloc's blood,Zero on entry,classquest/DoM/BLM/JobBlm451.cpp
+classquest,66613,The Blood Must Flow,Use item,1,,,DH,2000956,0,at least 1,bottle of Da Za's blood,Zero on entry,classquest/DoM/BLM/JobBlm451.cpp
+classquest,66613,The Blood Must Flow,Interaction,1,,2002434,AL,,,,Complete 2002435 before 2002434 (UseItem).,IsAcceptEvent false,classquest/DoM/BLM/JobBlm451.cpp
+classquest,66613,The Blood Must Flow,Use item,4,,,BH,2000957,0,at least 1,bottle of spoken blood,Zero on entry,classquest/DoM/BLM/JobBlm451.cpp
+classquest,66614,Always Bet on Black,Interaction,3,,1007872,AL,,,,Complete 1007871 before 1007872 (Talk).,IsAcceptEvent false,classquest/DoM/BLM/JobBlm500.cpp
+classquest,66625,Pieces of the Past,Interaction,1,,2002527,AL,,,,Complete 2002528 before 2002527 (Talk).,IsAcceptEvent false,classquest/DoW/ARC/JobBrd451.cpp
+classquest,66634,The Last Remnants,Interaction,1,,2002379,AL,,,,Complete 2002380 before 2002379 (Talk).,IsAcceptEvent false,classquest/DoM/SCH/JobSch350.cpp
+classquest,66636,In the Image of the Ancients,Trade,3,12,1003818,BH,2000792,0,1,copy of Well-learned and Well-dressed,Quantity mismatch,classquest/DoM/SCH/JobSch450.cpp
+classquest,66636,In the Image of the Ancients,Trade,3,12,1003818,BL,2000793,0,1,direwort leaf,Quantity mismatch,classquest/DoM/SCH/JobSch450.cpp
+classquest,66636,In the Image of the Ancients,Trade,4,15,1004093,BH,2000794,0,1,incomplete set of scholar's garb,Quantity mismatch,classquest/DoM/SCH/JobSch450.cpp
+classquest,66636,In the Image of the Ancients,Trade,5,18,1000691,BH,2000794,0,1,incomplete set of scholar's garb,Quantity mismatch,classquest/DoM/SCH/JobSch450.cpp
+classquest,66636,In the Image of the Ancients,Trade,6,20,1000357,BH,2000794,0,1,incomplete set of scholar's garb,Quantity mismatch,classquest/DoM/SCH/JobSch450.cpp
+classquest,66637,For Your Fellow Man,Marker,2,,1007844,AL,,,,Complete 1007843 before 1007844 (Hit).,IsAnnounce false,classquest/DoM/SCH/JobSch451.cpp
+classquest,66638,The Beast Within,Interaction,2,,1007838,AL,,,,Complete 1007846 before 1007838 (Talk).,IsAcceptEvent false,classquest/DoM/SCH/JobSch500.cpp
+classquest,67255,Taint Misbehaving,Trade,4,25,1013605,BH,2001686,0,1,Padjali missive,Quantity mismatch,classquest/DoM/WHM/JobWhm501.cpp
+classquest,67260,Trials of the Padjals,Trade,255,2,1006751,BH,2001688,0,1,hunk of tainted flesh,Quantity mismatch,classquest/DoM/WHM/JobWhm581.cpp
+festivalquest,65784,The Gift of Joy (Mist),Interaction,1,,131146,AL,,,,Complete 131153 before 131146 (Talk).,IsAcceptEvent false,festivalquest/FesXms002.cpp
+festivalquest,65785,The Gift of Joy (The Goblet),Interaction,1,,131146,AL,,,,Complete 131153 before 131146 (Talk).,IsAcceptEvent false,festivalquest/FesXms003.cpp
+festivalquest,66701,I Burn for You,Marker,2,,2002762,AL,,,,"Complete 2002763, 2002764 before 2002762 (UseItem).",IsAnnounce false,festivalquest/FesHlw003.cpp
+festivalquest,66704,Show Me the Candy,Trade,5,19,1005489,CH,2001068,1,4,moldy pumpkin cookie,Quantity mismatch,festivalquest/FesHlw012.cpp
+festivalquest,66708,Show Me the Candy,Trade,4,16,1005489,BL,2001070,1,4,moldy pumpkin cookie,Quantity mismatch,festivalquest/FesHlw022.cpp
+festivalquest,66831,Heavenly Power,Trade,3,20,1005669,BH,2001133,1,5,fresh carrot,Quantity mismatch,festivalquest/FesNyr004.cpp
+festivalquest,66832,Thank Heavensturn for You,Interaction,4,,1000786,AL,,,,"Complete 1000162, 1000248 before 1000786 (Talk).",IsAcceptEvent false,festivalquest/FesNyr005.cpp
+festivalquest,66843,A Real Peach,Trade,255,52,1004093,BH,2001160,1,3,sackful of peach blossom petals,Quantity mismatch,festivalquest/FesPdy006.cpp
+festivalquest,67686,Joining the Circus,Interaction,7,,1015802,AL,,,,Complete 1015801 before 1015802 (Talk).,IsAcceptEvent false,festivalquest/FesHlw202.cpp
+festivalquest,67758,"Sugar, Spice, and Everything Rice",Trade,1,2,1016404,EL,2001936,0,1,roasted rice cake,Quantity mismatch,festivalquest/FesPdy202.cpp
+festivalquest,67758,"Sugar, Spice, and Everything Rice",Trade,1,5,1016405,EL,2001936,0,1,roasted rice cake,Quantity mismatch,festivalquest/FesPdy202.cpp
+festivalquest,67758,"Sugar, Spice, and Everything Rice",Trade,1,8,1016406,EL,2001936,0,1,roasted rice cake,Quantity mismatch,festivalquest/FesPdy202.cpp
+festivalquest,67758,"Sugar, Spice, and Everything Rice",Trade,1,11,1016407,EL,2001936,0,1,roasted rice cake,Quantity mismatch,festivalquest/FesPdy202.cpp
+festivalquest,67758,"Sugar, Spice, and Everything Rice",Trade,1,14,1016408,EL,2001936,0,1,roasted rice cake,Quantity mismatch,festivalquest/FesPdy202.cpp
+festivalquest,67758,"Sugar, Spice, and Everything Rice",Trade,1,17,1016409,EL,2001936,0,1,roasted rice cake,Quantity mismatch,festivalquest/FesPdy202.cpp
+festivalquest,67758,"Sugar, Spice, and Everything Rice",Trade,1,20,1016410,EL,2001936,0,1,roasted rice cake,Quantity mismatch,festivalquest/FesPdy202.cpp
+festivalquest,67758,"Sugar, Spice, and Everything Rice",Trade,1,24,1016411,EL,2001936,0,1,roasted rice cake,Quantity mismatch,festivalquest/FesPdy202.cpp
+mainquest,65610,First Blood,Trade,255,21,1006444,BH,2001470,0,1,page of brittle parchment,Quantity mismatch,mainquest/GaiUse407.cpp
+mainquest,65615,Chasing Ivy,Marker,5,,1010015,AL,,,,"Complete 1010013, 1010014 before 1010015 (Talk).",IsAnnounce false,mainquest/GaiUse411.cpp
+mainquest,65901,Best Laid Schemes,Trade,2,9,1010850,BH,2001498,0,1,confiscated crate,Quantity mismatch,mainquest/GaiUse503.cpp
+mainquest,65903,Aether on Demand,Trade,255,47,1006646,BH,2001548,0,4,inconspicuously suspicious item,Quantity mismatch,mainquest/GaiUse505.cpp
+mainquest,65906,Mask of Grief,Trade,2,4,1001304,BH,2001546,0,1,flower payment,Quantity mismatch,mainquest/GaiUse601.cpp
+mainquest,65906,Mask of Grief,Trade,3,6,1010929,BH,2001547,0,1,moon daisy,Quantity mismatch,mainquest/GaiUse601.cpp
+mainquest,65962,"Come, but Not Gone",Trade,255,19,1001353,BH,2001545,0,1,clouded vial,Quantity mismatch,mainquest/GaiUse614.cpp
+mainquest,66711,The Price of Principles,Interaction,1,,1007533,AL,,,,Complete 1007534 before 1007533 (Talk).,IsAcceptEvent false,mainquest/GaiUse101.cpp
+mainquest,66714,All Things in Time,Trade,4,15,1007739,BH,2001073,0,1,vial of pristine salamander oil,Quantity mismatch,mainquest/GaiUse104.cpp
+mainquest,66715,The Resolute,Trade,2,3,1006357,BH,2001074,0,1,F'lhaminn's Aria,Quantity mismatch,mainquest/GaiUse105.cpp
+mainquest,66715,The Resolute,Trade,4,9,1006357,BH,2001075,0,1,sack of ores,Quantity mismatch,mainquest/GaiUse105.cpp
+mainquest,66715,The Resolute,Trade,5,12,1007723,BH,2001076,0,1,F'lhaminn's Aria,Quantity mismatch,mainquest/GaiUse105.cpp
+mainquest,66716,Laying the Foundation,Trade,255,2,1006530,BH,2001077,0,1,sealed documents,Quantity mismatch,mainquest/GaiUse106.cpp
+mainquest,66718,Rock-solid Protection,Trade,255,5,1006530,BH,2001078,0,1,Belah'dian wardstone,Quantity mismatch,mainquest/GaiUse108.cpp
+mainquest,66719,Crate Go Kaboom,Use item,1,,,BL,2001079,0,at least 1,high-quality explosive,Zero on entry,mainquest/GaiUse109.cpp
+mainquest,66722,You're Gonna Carry That,Trade,255,13,1003785,BL,2001080,0,4,labeled package,Quantity mismatch,mainquest/GaiUse112.cpp
+mainquest,66723,The Things We Do for Tea,Trade,255,16,1003785,BH,2001081,0,4,highland tea leaves,Quantity mismatch,mainquest/GaiUse113.cpp
+mainquest,66729,Build on the Stone,Trade,1,2,1007478,BH,2001124,0,1,Warburton's journal,Quantity mismatch,mainquest/GaiUse119.cpp
+mainquest,66883,The Mother of Exiles,Trade,6,20,1001966,BL,2001202,0,1,Momodi's letter,Quantity mismatch,mainquest/GaiUse203.cpp
+mainquest,66883,The Mother of Exiles,Trade,6,22,1001968,CH,2001203,0,1,Momodi's letter,Quantity mismatch,mainquest/GaiUse203.cpp
+mainquest,66883,The Mother of Exiles,Interaction,6,,1001968,AL,,,,Complete 1001966 before 1001968 (Talk).,IsAcceptEvent false,mainquest/GaiUse203.cpp
+mainquest,66884,Promises to Keep,Trade,8,30,1008624,BH,2001204,0,3,crate of confiscated wares,Quantity mismatch,mainquest/GaiUse204.cpp
+mainquest,66884,Promises to Keep,Trade,8,30,1008624,BL,2001205,0,1,confiscated ring,Quantity mismatch,mainquest/GaiUse204.cpp
+mainquest,66885,A Small-scale Operation,Trade,3,7,1008626,BH,2001206,0,1,weathered crate,Quantity mismatch,mainquest/GaiUse205.cpp
+mainquest,66885,A Small-scale Operation,Trade,255,18,1008626,BH,2001207,0,4,black scale,Quantity mismatch,mainquest/GaiUse205.cpp
+mainquest,66887,If Wishes Were Horsebirds,Use item,2,,,BH,2001208,0,at least 1,vial of peach blossom perfume,Zero on entry,mainquest/GaiUse207.cpp
+mainquest,66887,If Wishes Were Horsebirds,Trade,5,14,1008626,BH,2001209,0,1,peach-scented scarf,Quantity mismatch,mainquest/GaiUse207.cpp
+mainquest,66890,"Full Belly, Happy Heart",Trade,255,18,1008663,BH,2001210,0,2,bottle of Lohmani Rosso,Quantity mismatch,mainquest/GaiUse210.cpp
+mainquest,66890,"Full Belly, Happy Heart",Trade,255,18,1008663,BL,2001211,0,3,Seventh Heaven special,Quantity mismatch,mainquest/GaiUse210.cpp
+mainquest,66891,Writhing in the Dark,Use item,1,,,DL,2001212,0,at least 1,slice of rancid eft meat,Zero on entry,mainquest/GaiUse211.cpp
+mainquest,66893,Fireworks and Fish Don't Mix,Use item,2,,,DH,2001213,0,at least 1,crate of Maelstrom explosives,Zero on entry,mainquest/GaiUse213.cpp
+mainquest,66893,Fireworks and Fish Don't Mix,Interaction,2,,2003589,AL,,,,Complete 2003588 before 2003589 (UseItem).,IsAcceptEvent false,mainquest/GaiUse213.cpp
+mainquest,66894,Scouts in Distress,Use item,1,,,BH,2001214,0,at least 1,flask of Maelstrom restorative,Zero on entry,mainquest/GaiUse214.cpp
+mainquest,66894,Scouts in Distress,Trade,255,16,1006614,BH,2001215,0,2,soldier's corpse,Quantity mismatch,mainquest/GaiUse214.cpp
+mainquest,66898,When Yugiri Met the Fraternity,Trade,255,2,1008694,BH,2001216,0,1,Merlwyb's letter of introduction,Quantity mismatch,mainquest/GaiUse218.cpp
+mainquest,66985,A Sylphlands Sting,Use item,1,,,BH,2001310,0,at least 1,bottle of cleansing water,Zero on entry,mainquest/GaiUse308.cpp
+mainquest,66985,A Sylphlands Sting,Use item,5,,,BH,2001311,0,at least 1,stinging scalebomb,Zero on entry,mainquest/GaiUse308.cpp
+mainquest,66986,Scattered Scions,Use item,4,,,BL,2001312,0,at least 1,crate of trueform scalebombs,Zero on entry,mainquest/GaiUse309.cpp
+mainquest,66986,Scattered Scions,Use item,7,,,BL,2001312,0,at least 1,crate of trueform scalebombs,Zero on entry,mainquest/GaiUse309.cpp
+mainquest,66986,Scattered Scions,Marker,7,,1009414,AL,,,,Complete 1009115 before 1009414 (UseItem).,IsAnnounce false,mainquest/GaiUse309.cpp
+mainquest,66987,True to Form,Use item,3,,,BH,2001313,0,at least 1,crate of trueform scalebombs,Zero on entry,mainquest/GaiUse310.cpp
+mainquest,66991,Picking Up the Sledge,Trade,5,22,1008974,BH,2001314,0,1,box for Tataru,Quantity mismatch,mainquest/GaiUse314.cpp
+mainquest,66996,Brave New Companions,Trade,2,4,1009141,BH,2001315,0,1,ultramarine uniform,Quantity mismatch,mainquest/GaiUse319.cpp
+mainquest,66996,Brave New Companions,Trade,2,7,1009142,BH,2001315,0,1,ultramarine uniform,Quantity mismatch,mainquest/GaiUse319.cpp
+mainquest,66996,Brave New Companions,Trade,2,10,1009143,BH,2001315,0,1,ultramarine uniform,Quantity mismatch,mainquest/GaiUse319.cpp
+mainquest,66996,Brave New Companions,Trade,2,13,1009144,BH,2001315,0,1,ultramarine uniform,Quantity mismatch,mainquest/GaiUse319.cpp
+mainquest,66996,Brave New Companions,Trade,2,16,1009145,BH,2001315,0,1,ultramarine uniform,Quantity mismatch,mainquest/GaiUse319.cpp
+mainquest,66996,Brave New Companions,Trade,2,19,1009146,BH,2001315,0,1,ultramarine uniform,Quantity mismatch,mainquest/GaiUse319.cpp
+mainquest,66996,Brave New Companions,Trade,2,22,1009147,BH,2001315,0,1,ultramarine uniform,Quantity mismatch,mainquest/GaiUse319.cpp
+mainquest,66996,Brave New Companions,Trade,2,25,1009148,BH,2001315,0,1,ultramarine uniform,Quantity mismatch,mainquest/GaiUse319.cpp
+mainquest,67121,The First and Foremost,Trade,255,5,1011241,BH,2001572,0,3,handful of dark bristles,Quantity mismatch,mainquest/HeaVna106.cpp
+mainquest,67122,From on High,Trade,1,2,1011903,BH,2001573,0,1,ice-crusted bundle,Quantity mismatch,mainquest/HeaVna107.cpp
+mainquest,67128,Meeting the Neighbors,Interaction,2,,2005411,AL,,,,Complete 2005409 before 2005411 (Talk).,IsAcceptEvent false,mainquest/HeaVna113.cpp
+mainquest,67129,Sense of Urgency,Interaction,1,,1012359,AL,,,,Complete 1013498 before 1012359 (Emote).,IsAcceptEvent false,mainquest/HeaVna114.cpp
+mainquest,67130,Hope Springs Eternal,Trade,255,28,1012364,BH,2001574,0,1,spring crystal,Quantity mismatch,mainquest/HeaVna115.cpp
+mainquest,67141,From One Heretic to Another,Trade,255,15,1012601,BH,2001578,0,3,heretic epistle,Quantity mismatch,mainquest/HeaVna304.cpp
+mainquest,67144,"Purple Flame, Purple Flame",Trade,255,7,1012670,BH,2001584,0,2,yak hide,Quantity mismatch,mainquest/HeaVna307.cpp
+mainquest,67148,Gifts for the Outcasts,Trade,255,6,1012629,BH,2001580,0,3,hunk of nanka flesh,Quantity mismatch,mainquest/HeaVna311.cpp
+mainquest,67150,A Gnathic Deity,Trade,4,27,1011931,BH,2001579,0,1,hunk of nanka flesh,Quantity mismatch,mainquest/HeaVna313.cpp
+mainquest,67154,Beyond the Clouds,Interaction,2,,2005451,AL,,,,Complete 2005450 before 2005451 (Talk).,IsAcceptEvent false,mainquest/HeaVna317.cpp
+mainquest,67156,Moghan's Trial,Trade,255,9,1012078,BH,2001581,0,3,sprig of cloudsbreath,Quantity mismatch,mainquest/HeaVna319.cpp
+mainquest,67158,Mogwin's Trial,Marker,1,,1012079,AL,,,,Complete 1015174 before 1012079 (Talk).,IsAnnounce false,mainquest/HeaVna321.cpp
+mainquest,67158,Mogwin's Trial,Trade,255,17,1012083,BH,2001583,0,1,moogle masterpiece,Quantity mismatch,mainquest/HeaVna321.cpp
+mainquest,67159,Moglin's Judgment,Interaction,1,,1013587,AL,,,,Complete 1013586 before 1013587 (Talk).,IsAcceptEvent false,mainquest/HeaVna322.cpp
+mainquest,67189,Tataru's Surprise,Marker,1,,1000692,AL,,,,Complete 1000691 before 1000692 (Talk).,IsAnnounce false,mainquest/HeaVna604.cpp
+mainquest,67189,Tataru's Surprise,Trade,255,11,1012398,BH,2001798,0,1,Tataru's leatherwork commission,Quantity mismatch,mainquest/HeaVna604.cpp
+mainquest,67189,Tataru's Surprise,Trade,255,11,1012398,BL,2001799,0,1,Tataru's conjury commission,Quantity mismatch,mainquest/HeaVna604.cpp
+mainquest,67529,The Spice of Life,Trade,255,6,1011192,BH,2001591,0,1,bundle of fresh herbs,Quantity mismatch,mainquest/HeaVna406.cpp
+mainquest,67530,Noble Indiscretions,Trade,1,2,1011222,BH,2001592,0,1,bottle of twice-mulled wine,Quantity mismatch,mainquest/HeaVna407.cpp
+mainquest,67531,A Child Apart,Trade,1,2,1012169,BH,2001593,0,1,bottle of twice-mulled wine,Quantity mismatch,mainquest/HeaVna408.cpp
+subquest,65572,Sudul Eht Nioj,Marker,2,,1001859,BH,,,,"Complete 2004614, 2004616 before 1001859 (Talk).",IsAnnounce false,subquest/postmoogle/SubPst019.cpp
+subquest,65766,Search and Seizure,Interaction,1,,2001456,BitFlag8.2,,,,Complete 2001457 and its ambush before 2001456 (Talk).,IsAcceptEvent false,subquest/thanalan_west/SubWil038.cpp
+subquest,65766,Search and Seizure,Trade,2,15,1003685,BH,2000413,1,4,writ of seizure,Quantity mismatch,subquest/thanalan_west/SubWil038.cpp
+subquest,65780,The Hazy Professor,Trade,1,2,1006493,BH,2001485,1,3,letter to Lamberteint,Quantity mismatch,subquest/postmoogle/SubPst024.cpp
+subquest,65947,Constant Carvings,Trade,2,2,1002445,BH,2000220,1,4,curved jackal fang,Quantity mismatch,subquest/lanoscea_lower/SubSea114.cpp
+subquest,66004,Plowshares to Swords,Trade,2,1,1002631,BH,2000348,1,3,stolen farm tool,Quantity mismatch,subquest/lanoscea_middle/SubSea056.cpp
+subquest,66014,Kobolds and Indigents,Trade,4,10,1002591,BH,2000430,1,3,bundle of raiments,Quantity mismatch,subquest/lanoscea_lower/SubSea066.cpp
+subquest,66272,Buried Truth,Interaction,1,,2002827,AL,,,,Complete 2002828 before 2002827 (Talk).,IsAcceptEvent false,subquest/lanoscea_upper/GaiUsa304.cpp
+subquest,66272,Buried Truth,Trade,255,14,1006195,BH,2000592,1,2,oblong fossil,Quantity mismatch,subquest/lanoscea_upper/GaiUsa304.cpp
+subquest,66287,Hair Club for Hyur,Trade,2,2,1006209,BH,2000600,0,3,bottle of phurble blood,Quantity mismatch,subquest/thanalan_east/GaiUsa409.cpp
+subquest,66295,Prickly Patients,Trade,3,3,1006211,BH,2000605,0,5,sabotender fruit,Quantity mismatch,subquest/thanalan_south/GaiUsa507.cpp
+subquest,66476,Blood for Blood,Trade,2,4,1006468,BH,2000866,0,1,bloody encyclical,Quantity mismatch,subquest/coerthas_central/GaiUsc003.cpp
+subquest,66476,Blood for Blood,Trade,255,16,1006444,BH,2000866,0,1,bloody encyclical,Quantity mismatch,subquest/coerthas_central/GaiUsc003.cpp
+subquest,66497,Representing the Representative,Trade,255,8,1006497,BH,2000843,0,1,permission for passage,Quantity mismatch,subquest/lanoscea_west/GaiUsc202.cpp
+subquest,66510,Crazy Enough to Work,Trade,255,10,1006710,BH,2000932,0,1,corrupted crystal,Quantity mismatch,subquest/blackshroud_east/GaiUsc307.cpp
+subquest,66909,Angry Angry Acolyte,Trade,8,76,1005932,BH,2001287,1,2,Mark II limpet bomb core,Quantity mismatch,subquest/beasttribe/BanKob310.cpp
+subquest,66910,They Came from the Deep,Marker,2,,1008829,BH,,,,"Complete 1008831, 1008832 before 1008829 (UseItem).",IsAnnounce false,subquest/beasttribe/BanSah001.cpp
+subquest,67018,Carline Memories,Interaction,2,,2004268,BH,,,,"Complete 2004266, 2004267 before 2004268 (Talk).",IsAcceptEvent false,subquest/postmoogle/SubPst001.cpp
+subquest,67025,The Boy from Gridania,Trade,3,7,1009607,BL,2001367,0,1,Tataramu's letter,Quantity mismatch,subquest/beasttribe/BanIxa004.cpp
+subquest,67034,Reach for the Starboard,Trade,2,3,1009635,BL,2001388,5,15,pristine oak branch,Quantity mismatch,subquest/beasttribe/BanIxa401.cpp
+subquest,67034,Reach for the Starboard,Trade,2,3,1009635,CH,2001389,0,5,pristine oak log,Quantity mismatch,subquest/beasttribe/BanIxa401.cpp
+subquest,67035,Larboard and Lodging,Trade,2,3,1009636,BL,2001391,5,15,small granite rock,Quantity mismatch,subquest/beasttribe/BanIxa402.cpp
+subquest,67035,Larboard and Lodging,Trade,2,3,1009636,CH,2001392,0,5,large granite rock,Quantity mismatch,subquest/beasttribe/BanIxa402.cpp
+subquest,67069,Stroking the Haft,Interaction,2,,1009272,BH,,,,Complete 1009273 before 1009272 (Talk).,IsAcceptEvent false,subquest/postmoogle/SubPst007.cpp

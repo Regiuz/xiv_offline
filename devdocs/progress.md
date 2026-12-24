@@ -1,5 +1,17 @@
 # Progress
 
+## Quest objective and item audit · 24 December 2026
+
+Sapphire `5159859b` addresses the [97 audited quests](quest-objectives-3.3.md), the warded pot trade and the privateer haddock catch. The [CSV](quest-objectives-3.3.csv) preserves the 147 original findings. All 376 local checks against the 3.3 client rules passed. The isolated Sapphire suite and launcher smoke tests passed, including legacy saves and the fishing location boundary. Installed the tested server and quest DLL and verified backups in `build/before-quest-objective-repairs`. Confirm trade windows and markers in the graphical client during play.
+
+## Second Lives (66450)
+
+GaiUsb805 had marked site 4 as found when searching site 1. QuestMgr now derives the three Witchdrop item markers and quantity from completed sites on login and on updates. The client visibility check passed for all 720 orders. The isolated run in `build/porter-66447` passed the 5/6 recovery, final search, turn-in, full Sapphire tests and launcher smoke test. Installed and hash-verified the server and quest DLL with backups in `build/before-second-lives`. No save edits. Visual confirmation of site 4 near X 30.8, Y 14.9 remains pending.
+
+## Following the Evidence (66447)
+
+The 3.3 client requires two draconian rosaries at scenes 27 and 40. GaiUsb802 now tracks the two finds separately from the three parcel searches, carries the pair forward and repairs old counts on talking to the appropriate NPC. Tests cover the reported search order, an older partial save, canceled searches and both trade retries. The isolated server and launcher smoke run passed in `build/porter-66447`. Installed the tested quest DLL and verified its hash and the backup under `build/before-following-evidence`. No save edits. The trade window still needs a graphical check on the next launch.
+
 ## Astra delegation
 
 - [x] Pi and DeepSeek are configured in `tools/astra.py` and `tools/astra/`. Dependencies are pinned in the npm lockfile. No new key is required on the configured Windows account.

@@ -1,5 +1,25 @@
 # Progress
 
+## Global scene state and client verification
+
+The shared resolver now covers dialogue HUD, opening and instance templates. EventStart precedes the condition packet. Directors use territory occupation, openings use quest occupation, and cinematic state clears independently. Matched 449 pure spawn notifications in 167 quest handlers against the 3.3 client. Range triggers only apply condition 56 for these notices and preserve other owners. Fixed the quest battle start flag sent as an argument and the missing-territory talk cleanup. Pi traced and reviewed the source and implemented parts of the HUD and occupation rules.
+
+[3.3 evidence and checks](oldcap/verified-33.md) passed for 203 streams, both generated tables and the historical tests. All 273 observed scene masks survived the compiled resolver unchanged. The isolated build, full Sapphire suite, launcher smoke and character refresh passed in `build/vigil-check/scene-replay`. Tested Gridania's actual opening, nested tutorial and reward cancellation, and three delayed dungeon endings. Earlier runs found a test ring and quest slot leak, now fixed and cleaned from the failed fixtures. One Inferno Drake run lost the tank. All three repetitions passed in the final suite without encounter changes.
+
+No live install. A separate Sandboxie desktop with synthetic lancer, muted profile and isolated database reached the DX11 title and data-center screens twice. Both attempts stalled before a game connection reached the local lobby even with UPnP off. A separate loopback probe from the same sandbox succeeded. DX9 needed the desktop active during startup and reproduced the same stall. The three stalled clients hung on normal exit and were cleaned up after confirming their sandbox, process and parent. Removed the test sandbox registration and temporary launcher override. Original Palace session untouched.
+
+Next verify the remaining visual checks in an isolated interactive Windows profile with a working lobby connection. Check movement, camera and hotbar during Gridania scenes 0, 1, 40 and 30, the first quest reward cancel, and the return to loot in duties 2, 4 and 37. The replay logs are in `build/vigil-check/scene-replay`. Run `powershell.exe -NoProfile -File build/vigil-check/launcher/check-scenes.ps1 -Smoke` for the staged regression suite.
+
+## 3.3 duty and event corrections
+
+[Evidence and repeatable checks](oldcap/verified-33.md) cover 203 distinct XML streams and client action, model and camera data. Updated Tam-Tara, Sastasha and Sohm Al movies, specific entry and event flags, Gridania scene arguments, Graffias cast ownership, Claviger and independent Haukke lamp pulses. Kept shared duty lifecycle and Galvanth thresholds unchanged. Pi traced and reviewed scoped sources and contributed lamp and flag changes. Captures stayed local.
+
+The evidence checker, both historical checks and camera table check passed. The isolated build and full Sapphire and launcher smoke tests passed in `build/vigil-check`, including delayed viewers, photocell surplus, tail break and lamp resets. Both staged timelines match the source files. No live install or visual client run. Next verify Gridania fades and Tioman approach in an isolated client, and refine Haukke timings if a 3.3 run becomes available.
+
+## Historical capture analysis
+
+[Old capture evidence](oldcap/README.md) covers 1,067 distinct inputs with dated IPC, three April 2013 dungeons, solo transitions, legacy Ifrit and 1,140 scene keys. Of 236 dungeon casts, 209 resolve and 26 interrupt. One Haukke add cast remains open at clear. Pi traced project headers, implemented TCP reassembly and reviewed parser boundaries without access to captures. Local parser and CSV checks passed. Analysis only, no build, install or client run. Next verify Graffias cast ownership, Haukke lamps and exceptional scene chains against 3.3.
+
 ## Quest objective and item audit · 24 December 2026
 
 Sapphire `5159859b` addresses the [97 audited quests](quest-objectives-3.3.md), the warded pot trade and the privateer haddock catch. The [CSV](quest-objectives-3.3.csv) preserves the 147 original findings. All 376 local checks against the 3.3 client rules passed. The isolated Sapphire suite and launcher smoke tests passed, including legacy saves and the fishing location boundary. Installed the tested server and quest DLL and verified backups in `build/before-quest-objective-repairs`. Confirm trade windows and markers in the graphical client during play.

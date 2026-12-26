@@ -1,5 +1,17 @@
 # Project plan
 
+## Global scene state and client verification
+
+Trace scene dispatch, input lock, HUD and event completion. Compare the shared rules with the full 3.3 scene distribution and client scripts. Check ordinary dialogue, interactive prompts, cinematics and nested returns, including Gridania and duty exits. Verify isolated Sapphire and launcher tests and attempt a separate desktop and profile for in-client checks. Leave running clients and installed files alone.
+
+## 3.3 duty and event corrections
+
+Compare historical findings against local 3.3/3.35 XML, client assets and existing scripts. Correct only corroborated mechanics and transition or flag mismatches. Verify captured scene tuples, combat and reset boundaries with focused tests and an isolated Sapphire build. Preserve ongoing work and the live install.
+
+## Old capture analysis
+
+Read oldcap locally, classify wire layouts, validate casts against results and scene masks against repeated handler and scene pairs. Trace duty transitions in packet order, distinguish partial runs and keep unverified IDs separate from 3.3. Reproduce with python -B tools/oldcap.py <folder> and synthetic boundary tests. Publish only gameplay evidence. No server changes or installation.
+
 ## Current goal
 
 Use Astra as the project lead across sessions. Give DeepSeek workers real source access through Pi, a scoped task and test feedback. Preserve the existing Windows credential and keep session history out of the repository.

@@ -29,13 +29,18 @@ try {
     Put $version $release.base
     $plan = Get-ClientPlan $game
     Check ($plan.Steps.Count -eq 27 -and $plan.Steps[19].repository -eq 'ex1') '2.28 route'
-    $inventory = Import-Csv "$PSScriptRoot\..\devdocs\patch-candidates.csv"
-    Check ($inventory.Count -eq $plan.Steps.Count) 'inventory count'
-    for($i=0;$i -lt $inventory.Count;$i++){
-        foreach($field in 'repository','filename','bytes','sha256'){
-            Check ($inventory[$i].$field -ceq $plan.Steps[$i].$field) "manifest $i $field"
-        }
+    # Baseline digest over repository|filename|bytes|sha256 per step in plan order (no devdocs needed).
+    $rows = foreach($step in $plan.Steps){
+        @($step.repository,$step.filename,"$($step.bytes)",$step.sha256) -join '|'
     }
+    $snapshot = $rows -join "`n"
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($snapshot))) -replace '-','').ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+    }
+    Check ($digest -eq 'ce5f0466ae01985ee1819ec054f0f36455f3245f1d1f53c6d663737d7940a5c0') 'manifest snapshot'
     $bad = "$root\bad.patch"
     Put $bad 'invalid'
     Expect-Failure {Install-ClientPatch $game $bad $plan.Steps[0] 'bad input'} 'ZiPatch error'

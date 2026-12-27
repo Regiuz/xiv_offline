@@ -1,0 +1,181 @@
+# Windows PowerShell, synthetic client only. No network, server or game launch.
+$ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\..\launcher\patch.ps1"
+function Status($Message,$Percent){ }
+function Write-SessionLog($Message){ }
+function Check($Condition,$Message){if(!$Condition){throw $Message}}
+function Put($Path,$Value){[IO.File]::WriteAllText($Path,$Value)}
+function Expect-Failure($Block,$Text){
+    try {& $Block | Out-Null} catch {
+        if($_.Exception.Message -like "*$Text*"){return}
+        throw
+    }
+    throw "Expected error containing $Text"
+}
+function Confirm-ClientUpdate($Message){
+    Check ($Message.Contains($game)) 'update prompt must identify the selected game folder'
+    $script:consent
+}
+function Assert-ClientIdle($Directory){}
+$settings = @{clientexe=''}
+$root = Join-Path ([IO.Path]::GetTempPath()) (".xivoffline-"+[guid]::NewGuid().ToString('N'))
+$game = "$root\game"
+$navReceipt = "$root\navigation.tsv"
+$version = "$game\ffxivgame.ver"
+$exVersion = "$game\sqpack\ex1\ex1.ver"
+$patchSignal = [Threading.ManualResetEvent]::new($false)
+try {
+    [void][IO.Directory]::CreateDirectory("$game\sqpack\ffxiv")
+    Put $version $release.base
+    $plan = Get-ClientPlan $game
+    Check ($plan.Steps.Count -eq 27 -and $plan.Steps[19].repository -eq 'ex1') '2.28 route'
+    $inventory = Import-Csv "$PSScriptRoot\..\devdocs\patch-candidates.csv"
+    Check ($inventory.Count -eq $plan.Steps.Count) 'inventory count'
+    for($i=0;$i -lt $inventory.Count;$i++){
+        foreach($field in 'repository','filename','bytes','sha256'){
+            Check ($inventory[$i].$field -ceq $plan.Steps[$i].$field) "manifest $i $field"
+        }
+    }
+    $bad = "$root\bad.patch"
+    Put $bad 'invalid'
+    Expect-Failure {Install-ClientPatch $game $bad $plan.Steps[0] 'bad input'} 'ZiPatch error'
+    Check ((Read-ClientMarker $version) -eq $release.base) 'false installer success'
+    Put $version '2014.06.25.0000.0001'
+    $plan = Get-ClientPlan $game
+    Check ($plan.Steps.Count -eq 26 -and $plan.Steps[0].version -eq '2014.06.25.0001.0000') 'June alias'
+    $consent = $false
+    Invoke-ClientUpdate $game $plan | Out-Null
+    function Get-UpdateSpace($Files,$Steps){1MB}
+    Check ((Read-ClientMarker $version) -eq $plan.Game) 'decline changed marker'
+    Put $version '2099.01.01.0000.0000'
+    Expect-Failure {Get-ClientPlan $game} 'Unsupported game'
+    Put $version $release.game[-1].version
+    Check ((Get-ClientPlan $game).Steps.Count -eq 8) 'EX1 from scratch'
+    [void][IO.Directory]::CreateDirectory("$game\sqpack\ex1")
+    Put $exVersion $release.ex1[-1].version
+    Check ((Get-ClientPlan $game).Steps.Count -eq 0) 'current'
+    Put $exVersion '2015.07.03.0000.0002'
+    Check ((Get-ClientPlan $game).Steps.Count -eq 4) 'genuinely old EX1'
+    # EX1 data without its marker must not be mistaken for a clean installation.
+    Put "$game\sqpack\ex1\stray" 'data'
+    [IO.File]::Delete($exVersion)
+    Expect-Failure {Get-ClientPlan $game} 'EX1 data has no version'
+    [IO.File]::Delete("$game\sqpack\ex1\stray")
+    Put $exVersion $release.ex1[-1].version
+    # The real receiver must reject a malformed digest before touching files or network.
+    $badRow = [pscustomobject]@{repository='game';filename='D2014.06.25.0000.0001.patch';bytes=1;sha256='abc'}
+    $rejected = "$root\rejected.patch"
+    Expect-Failure {Receive-ClientPatch $badRow $rejected 'bad digest'} 'Invalid patch manifest'
+    Check (![IO.File]::Exists($rejected) -and ![IO.File]::Exists("$rejected.part")) 'rejected digest touched files'
+    $release.initial = [pscustomobject]@{}
+    $release.game = @($release.game[0])
+    $release.game[0].files = [pscustomobject]@{}
+    $release.ex1 = @($release.ex1[-1])
+    $release.ex1[0].files = [pscustomobject]@{}
+    Put $version $release.base
+    Put "$game\sample" 'original'
+    Put $navReceipt $root
+    $release | Add-Member -Force NoteProperty data ([pscustomobject]@{sample=(Get-FileHash "$game\sample").Hash})
+    $consent = $true
+    $plan = Get-ClientPlan $game
+    $script:receives = 0
+    function Receive-ClientPatch($Row,$Path,$Label){$script:receives++;Put $Path 'fixture'}
+    function Install-ClientPatch($Stage,$Path,$Row,$Label){
+        if($script:damage){Put "$Stage\sample" 'bad'}
+        Put "$Stage\ffxivgame.ver" $Row.version
+        [IO.File]::Delete($Path)
+    }
+    [void]$patchSignal.Set()
+    Expect-Failure {Invoke-ClientUpdate $game $plan} 'cancelled'
+    [void]$patchSignal.Reset()
+    $damage = $true
+    Expect-Failure {Invoke-ClientUpdate $game $plan} 'Final verification'
+    Check ((Read-ClientMarker $version) -eq $release.base -and [IO.File]::Exists($navReceipt)) 'failure affected original'
+    $damage = $false
+    $consent = $true
+    $handle = [IO.File]::Open("$game\sample",[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
+    try {
+        Expect-Failure {Invoke-ClientUpdate $game $plan} 'access'
+    } finally {
+        $handle.Dispose()
+    }
+    Check ((Read-ClientMarker $version) -eq $release.base -and [IO.File]::Exists($navReceipt)) 'locked failure affected original'
+    $journal = "$root\.xivoffline-recovery"
+    Check ([IO.File]::Exists($journal)) 'recovery journal'
+    $recoveryId = [IO.File]::ReadAllText($journal)
+    Check ($recoveryId -match '^[a-f0-9]{32}$') 'recovery id'
+    $staged = "$root\.xivoffline-$recoveryId\game"
+    Check ([IO.File]::Exists("$staged\ffxivgame.ver") -and (Read-ClientMarker "$staged\ffxivgame.ver") -eq $release.game[0].version) 'verified stage retained'
+    $received = $script:receives
+    Restore-ClientSwap $game
+    Check ([IO.File]::Exists($journal)) 'restore retained journal'
+    $consent = $false
+    Invoke-ClientUpdate $game $plan | Out-Null
+    Check ([IO.File]::Exists($journal) -and [IO.Directory]::Exists($staged) -and (Read-ClientMarker $version) -eq $release.base) 'decline kept pending'
+    Check ($script:receives -eq $received) 'decline reused stage'
+    $consent = $true
+    Put "$staged\extra" 'unexpected'
+    Expect-Failure {Invoke-ClientUpdate $game $plan} 'Local files changed'
+    [IO.File]::Delete("$staged\extra")
+    Put "$staged\sample" 'changed'
+    Expect-Failure {Invoke-ClientUpdate $game $plan} 'Final verification'
+    Check ((Read-ClientMarker $version) -eq $release.base -and [IO.File]::Exists($journal)) 'changed stage promoted'
+    Put "$staged\sample" 'original'
+    $handle = [IO.File]::Open("$staged\sample",'Open','Read','Read')
+    try {
+        Expect-Failure {Invoke-ClientUpdate $game $plan} 'Folder access blocked'
+    } finally {$handle.Dispose()}
+    Check ((Read-ClientMarker $version) -eq $release.base -and [IO.File]::Exists($navReceipt)) 'second rename rollback'
+    Check ([IO.Directory]::Exists($staged) -and [IO.File]::Exists($journal)) 'second rename lost verified files'
+    # An interruption after the first rename must restore the original and retain the retry.
+    [IO.Directory]::Move($game,"$root\game.before-$recoveryId")
+    Restore-ClientSwap $game
+    Check ((Read-ClientMarker $version) -eq $release.base -and [IO.File]::Exists($journal)) 'interrupted retry'
+    Invoke-ClientUpdate $game $plan | Out-Null
+    Check ((Read-ClientMarker $version) -eq $release.game[0].version -and ![IO.File]::Exists($navReceipt)) 'promotion'
+    Check ($script:receives -eq $received) 'success reused stage'
+    Check (![IO.File]::Exists($journal) -and ![IO.Directory]::Exists($staged)) 'completed swap cleanup'
+    $backup = Get-ChildItem -LiteralPath $root -Directory -Filter 'game.before-*'
+    Check ((Read-ClientMarker "$($backup.FullName)\ffxivgame.ver") -eq $release.base) 'backup'
+    $id = [guid]::NewGuid().ToString('N')
+    Put "$root\.xivoffline-recovery" $id
+    [IO.Directory]::Move($game,"$root\game.before-$id")
+    Restore-ClientSwap $game
+    Check ([IO.File]::Exists($version)) 'interrupted swap'
+    Put $navReceipt "$root\other-client"
+    Put $journal $recoveryId
+    Restore-ClientSwap $game
+    Check ([IO.File]::Exists($navReceipt) -and ![IO.File]::Exists($journal)) 'unrelated navigation lost'
+    # Explorer may keep only the directory open. Exercise recovery during each file move phase.
+    $swap = [guid]::NewGuid().ToString('N')
+    $work = "$root\.xivoffline-$swap"
+    $old = "$root\game.before-$swap"
+    Copy-Item -LiteralPath $game -Destination "$work\game" -Recurse
+    Put $version $release.base
+    Put "$game\untouched" 'old'
+    Put "$work\game\untouched" 'old'
+    Put "$work\game\new" 'new'
+    Save-SwapId $journal $swap
+    Put "$work\moving-original" ''
+    [void][IO.Directory]::CreateDirectory($old)
+    [IO.File]::Move($version,"$old\ffxivgame.ver")
+    Restore-ClientSwap $game
+    Check ((Read-ClientMarker $version) -eq $release.base -and ![IO.Directory]::Exists($old)) 'partial backup recovery'
+    Move-ClientContents $game $old -Original
+    Put "$work\moving-update" ''
+    [IO.File]::Move("$work\game\new","$game\new")
+    Restore-ClientSwap $game
+    Check ((Read-ClientMarker $version) -eq $release.base -and [IO.File]::Exists("$work\game\new")) 'partial install recovery'
+    function Move-ClientDirectory($From,$To){throw [UnauthorizedAccessException]::new('directory held open')}
+    Complete-ClientSwap $game $swap | Out-Null
+    Check ((Read-ClientMarker $version) -eq $release.game[0].version -and [IO.File]::Exists("$game\new")) 'file promotion'
+    Check ((Read-ClientMarker "$old\ffxivgame.ver") -eq $release.base -and [IO.File]::Exists("$old\untouched")) 'file backup'
+    Check (![IO.File]::Exists($journal) -and ![IO.Directory]::Exists($work)) 'file swap cleanup'
+    Write-Output 'Client patch tests passed.'
+} finally {
+    $patchSignal.Dispose()
+    if([IO.Path]::GetDirectoryName($root) -eq [IO.Path]::GetTempPath().TrimEnd('\') -and
+       [IO.Path]::GetFileName($root) -match '^\.xivoffline-[a-f0-9]{32}$'){
+        Remove-Item -LiteralPath $root -Recurse -Force
+    }
+}

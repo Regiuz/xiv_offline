@@ -6,7 +6,19 @@
 
 Open **Options → Installation** and choose the parent of `game`. The default `F:\client3.3` is an example path. The launcher uses the data from that installation even when you override the executable.
 
-The launcher checks the base version and the `ffxiv` and `ex1` folders under `game\sqpack`. It ignores the older expansion text marker. This build requires a compatible 3.3 installation.
+### Updating older clients
+
+The launcher checks the client locally when you select its folder, choose **Play** or build navigation. It targets game `2016.07.05.0000.0001` and Heavensward (EX1) `2016.05.21.0000.0001`. A current client needs no patch download. The launcher also accepts the July 2015 EX1 marker when all 18 expansion indexes match 3.3.
+
+The tested starting versions are `2014.06.21.0000.0001` (2.28) and `2014.06.25.0000.0001`. Both can start without EX1. The launcher also recognizes intermediate versions in the [patch list](../launcher/patches.json). It stops on unknown versions and never downgrades a newer client. Keep your original version files intact.
+
+Select **Yes** to download and install the remaining patches automatically from Square Enix. The prompt shows both targets, download size and estimated free space. Choosing **No** leaves the game unchanged.
+
+Close the selected game before updating. For the tested 2.28 client without Heavensward, allow a 17.31 GiB download and about 25 GiB free on the client drive. XIV_OFFLINE.exe contains the native ZiPatch engine. Keep the launcher folder with its scripts and patch manifest beside the executable.
+
+The launcher patches a separate copy. It checks each SE download, installs it, verifies the output, updates the version marker and removes the download. Cancel waits for an active installer to finish. Closing the launcher leaves the worker running. Reopen it to see progress. After success, choose **Options → Build navigation**. The previous installation remains beside `game` in `game.before-<id>`. Keep that backup until you have verified the new installation. See [client update checks and recovery](../devdocs/patching.md).
+
+If Explorer holds the game folder open, the launcher can move the files individually and still keep a backup. If files are in use, close applications using the selected client and choose **Build navigation** or **Play** again. Confirm the saved update to verify and install it without another download. Leave `.xivoffline-recovery` and the matching `.xivoffline-<id>` folder together until the update finishes.
 
 ### Client executable
 

@@ -1,10 +1,10 @@
 # XIV Offline
 
-Play **Final Fantasy XIV 3.3** solo on Windows with a local [Sapphire](https://github.com/Regiuz/Sapphire) server. Recruit up to seven AI companions, run dungeons and trials, and adjust EXP, loot and the number of adventurers you meet. Quest and encounter coverage is partial.
+Play **Final Fantasy XIV 3.3** solo on Windows with a local [Sapphire](https://github.com/Regiuz/Sapphire) server. Recruit up to seven AI companions, run dungeons and trials, and customize rewards. Quest and encounter coverage is partial.
 
 ## What you need
 
-- Your own **3.3 client** with `game\sqpack\ffxiv` and `game\sqpack\ex1` (Heavensward). Check that `game\ffxivgame.ver` reads `2016.07.05.0000.0001`. Game files are not included.
+- Your own Windows game client. With your approval, the launcher [automatically upgrades supported older clients](docs/player-guide.md#updating-older-clients) to **3.3**, including missing Heavensward data. It keeps the original as a backup.
 - Git, CMake 3.22+, Ninja, Windows PowerShell 5.1 and Visual Studio Build Tools with **Desktop development with C++**, MSVC x64 and a Windows SDK.
 
 ## Quick start
@@ -19,7 +19,7 @@ Set-Location xiv_offline
 ```
 
 1. In **Options → Installation**, select the folder containing `game`. For `D:\FFXIV\game`, select `D:\FFXIV`.
-2. With the game closed, choose **Build navigation**. Wait for **Set up** to change to **Play**.
+2. With the game closed, accept any required update. Then choose **Options → Build navigation** and wait for **Play**.
 3. Click **Play**, then **Start** on the title screen. The launcher creates your local database and account automatically.
 
 **Back up** the entire `local` folder with the game and services stopped. It contains saves and credentials.

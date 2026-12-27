@@ -9,6 +9,7 @@
 #include "launcher/artwork.h"
 #include "launcher/resource.h"
 #include "launcher/gear.h"
+#include "launcher/zipatch.h"
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -149,8 +150,10 @@ struct Launcher : Rml::EventListener {
     Rml::ElementDocument* doc;
     HANDLE worker=nullptr;
     DWORD workerId=0;
-    enum class Task { Play, Refresh, Navigation };
+    enum class Task { Play, Refresh, Navigation, Patch };
     Task task=Task::Play;
+    Task patchNext=Task::Play;
+    bool patchFollowup=false;
     int mapCount=0;
     ULONGLONG refreshDeadline=0;
     fs::path characterList="local/characters.tsv";
@@ -855,7 +858,8 @@ struct Launcher : Rml::EventListener {
         if(loadingPercent<0 || task==Task::Refresh)label("status",lastStatus);
         else if(task==Task::Navigation && pages[currentPage]=="settings")label("status","Keep the launcher open until the build finishes.");
         else if(currentPage)label("status",lastStatus+"   /   "+to_string(loadingPercent)+"%");
-        else label("status",task==Task::Navigation?"Building maps from the game files.":"The game will open automatically.");
+        else label("status",task==Task::Navigation?"Building maps from the game files.":
+                   task==Task::Patch?"Updates run on a copy. Cancellation waits for the current installation step.":"The game will open automatically.");
     }
     void displayStatus(const string& message,int percent){
         if(percent==loadingPercent && message==lastStatus)return;
@@ -864,6 +868,7 @@ struct Launcher : Rml::EventListener {
         bool loading=percent>=0 && task!=Task::Refresh;
         if(task==Task::Navigation && loading)label("navhint",message+"   /   "+to_string(percent)+"%");
         show("startup",loading);
+        show("cancelpatch",loading&&task==Task::Patch);
         show("play",!loading);
         show("summary",!loading);
         if(loading){
@@ -908,14 +913,17 @@ struct Launcher : Rml::EventListener {
     void renderNavigation(){
         if(!worker)mapCount=verifiedMaps(cfg.at("client"));
         const bool building=task==Task::Navigation;
-        label("tasktitle",building?"BUILDING NAVIGATION":"STARTING SAPPHIRE");
+        const bool patching=task==Task::Patch;
+        label("tasktitle",building?"BUILDING NAVIGATION":patching?"CLIENT UPDATE":"STARTING SAPPHIRE");
+        label("cancelpatch","Cancel update");
         label("buildnav",building?"Building...":mapCount?"Verify and repair":"Build navigation");
         el("buildnav")->SetClass("inactive",worker!=nullptr);
         label("navhint",building?"Preparing navigation...":mapCount?to_string(mapCount)+" maps verified.":
             "Build maps before playing. You can resume an interrupted build.");
-        label("play",worker?(building?"Building":task==Task::Refresh?"Refreshing":"In session"):(mapCount?"Play":"Set up"));
+        label("play",worker?(building?"Building":patching?"Updating":task==Task::Refresh?"Refreshing":"In session"):(mapCount?"Play":"Set up"));
         label("mapstate",mapCount?to_string(mapCount)+" maps":"No maps");
         el("mapstate")->SetClass("missing",!mapCount);
+        show("setupguide",!worker&&!mapCount);
     }
     void setSessionControls(){
         renderAccess(true);
@@ -930,20 +938,32 @@ struct Launcher : Rml::EventListener {
         ifstream file("local/status.txt");
         string status;int percent;
         if(!getline(file,status)||!(file>>workerId>>percent))return;
+        Task running=Task::Play;
         HANDLE signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(L"navigation").c_str());
-        bool building=signal!=nullptr;
-        if(!signal)signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(L"refresh").c_str());
-        if(!signal)return;
+        if(signal)running=Task::Navigation;
+        else if((signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(L"patch").c_str())))running=Task::Patch;
+        else{
+            signal=OpenEventW(SYNCHRONIZE,FALSE,signalName(L"refresh").c_str());
+            if(!signal)return;
+        }
         CloseHandle(signal);
         worker=OpenProcess(SYNCHRONIZE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,workerId);
         if(!worker)return;
-        task=building?Task::Navigation:Task::Play;
+        task=running;
+        patchFollowup=false;
+        if(task==Task::Patch)page("home");
         setSessionControls();
         displayStatus(status,percent);
     }
-    void launch(Task action,int rank=-1){
+    void launch(Task action,int rank=-1,bool preflight=true){
         const auto character=gmCharacter();
         if(worker)return;
+        if(preflight && rank<0 && (action==Task::Play || action==Task::Navigation)){
+            patchNext=action;
+            patchFollowup=true;
+            launch(Task::Patch,-1,false);
+            return;
+        }
         if(action==Task::Play){
             renderNavigation();
             if(!mapCount){
@@ -964,6 +984,7 @@ struct Launcher : Rml::EventListener {
             cmd+=rank==90?L" -GmAccess Enable":L" -GmAccess Disable";
         }else if(action==Task::Refresh)cmd+=L" -Refresh";
         else if(action==Task::Navigation)cmd+=L" -BuildNavigation";
+        else if(action==Task::Patch)cmd+=L" -PatchClient";
         STARTUPINFOW si{sizeof(si)};PROCESS_INFORMATION pi{};
         if(!CreateProcessW(shell.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi))
             throw runtime_error("Unable to start the service manager.");
@@ -973,9 +994,11 @@ struct Launcher : Rml::EventListener {
             pendingGmRank=rank;
         }
         task=action;
+        if(task==Task::Patch)page("home");
         setSessionControls();
         displayStatus(task==Task::Navigation?"Preparing navigation":rank>=0?"Saving GM access":
-                      task==Task::Refresh?"Refreshing characters":"Preparing Sapphire",0);
+                      task==Task::Refresh?"Refreshing characters":
+                      task==Task::Patch?"Checking the game client":"Preparing Sapphire",0);
     }
     void poll(){
         if(currentPage==2&&gearOpen&&GetTickCount64()>=nextGearCheck){
@@ -993,6 +1016,10 @@ struct Launcher : Rml::EventListener {
             DWORD result=0;GetExitCodeProcess(worker,&result);
             CloseHandle(worker);worker=nullptr;
             const bool built=task==Task::Navigation;
+            const bool patching=task==Task::Patch;
+            const bool resume=patching && result==20 && patchFollowup;
+            const auto next=patchNext;
+            patchFollowup=false;
             task=Task::Play;
             refreshDeadline=0;
             label("refresh","Refresh characters");
@@ -1000,6 +1027,15 @@ struct Launcher : Rml::EventListener {
             pendingGmId.clear();
             refresh();
             setSessionControls();
+            if(patching){
+                if(!valid)status=result?"Client update failed. See local logs.":"Offline.";
+                displayStatus(status,-1);
+                if(resume){
+                    try {launch(next,-1,false);}
+                    catch(const exception& x){label("status",x.what());}
+                }
+                return;
+            }
             if(!valid || percent>=0)status=result?"Startup failed. See local logs.":"Offline.";
             if(built && (!valid||percent>=0||(!result&&!mapCount)))
                 status="Navigation not confirmed. See local/session.log and retry.";
@@ -1106,11 +1142,26 @@ struct Launcher : Rml::EventListener {
                 else saveMember(id=="reserve");
                 return;
             }
+            if(id=="cancelpatch"&&worker&&task==Task::Patch){
+                HANDLE signal=OpenEventW(EVENT_MODIFY_STATE,FALSE,signalName(L"patch").c_str());
+                if(signal){
+                    if(SetEvent(signal))label("cancelpatch","Cancelling...");
+                    CloseHandle(signal);
+                }
+                return;
+            }
             if(worker){
                 if(loadingPercent<0)label("status","Close the game before changing this setting.");
                 return;
             }
-            if(id=="play"){launch(Task::Play);return;}
+            if(id=="play"){
+                if(!mapCount){
+                    page("settings");
+                    label("status","Choose the folder containing game, then Build navigation. The launcher checks for patches first.");
+                    return;
+                }
+                launch(Task::Play);return;
+            }
             if(id=="buildnav"){launch(Task::Navigation);return;}
             if(id.starts_with("crowd-")){
                 cfg["towncount"]=cfg["fieldcount"]=id.substr(6);
@@ -1136,8 +1187,9 @@ struct Launcher : Rml::EventListener {
             }else if(id=="client"){
                 auto path=pickClientPath(ClientPath::Folder,cfg.at("client"));
                 if(!path.empty()){
-                    cfg[id]=path;save();renderNavigation();
-                    label("status",mapCount?"Ready to play":"Build navigation for this client before playing.");
+                    cfg[id]=path;save();
+                    patchNext=Task::Play;patchFollowup=false;
+                    launch(Task::Patch,-1,false);
                 }
             }
         } catch(const exception& x){label("status",x.what());}
@@ -1160,7 +1212,7 @@ struct Launcher : Rml::EventListener {
         populateMenus();
         el("defaults")->AddEventListener(Rml::EventId::Click,this);
         for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
-        for(string id:{"home","settings","party","play","client","clientexe","resetexe","buildnav","logs","refresh","commit","reserve","rules",
+        for(string id:{"home","settings","party","play","client","clientexe","resetexe","buildnav","cancelpatch","logs","refresh","commit","reserve","rules",
                        "livingtab","rewardtab","worldoptions","crowd-0","crowd-3","crowd-5","crowd-7",
                        "system","console","gmrefresh","gmapply","classic","relaxed","fast","resetrules","profile","tactics",
                        "gear","lineups","bagfilter","wear","freepiece","freejob"})
@@ -1189,6 +1241,16 @@ static void capture(int width,int height,int index){
     out.write((char*)&f,sizeof(f));out.write((char*)&h,sizeof(h));out.write((char*)pixels.data(),pixels.size());
 }
 int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
+    // The launcher already holds the UI mutex while the worker applies a patch.
+    if(string_view(args).starts_with("--apply-zipatch")){
+        int argc=0;
+        auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);
+        if(!argv)return 2;
+        int result=argc==4 && wstring_view(argv[1])==L"--apply-zipatch"
+            ?zipatch::run(argv[2],argv[3]):2;
+        LocalFree(argv);
+        return result;
+    }
     wchar_t exe[32768];GetModuleFileNameW(nullptr,exe,32768);fs::current_path(fs::path(exe).parent_path());
     bool preview=string(args).find("--preview")==0;
     HANDLE instance=CreateMutexW(nullptr,TRUE,preview?L"Local\\XIV_Offline_Preview":L"Local\\XIV_Offline_Launcher");
@@ -1212,7 +1274,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     Rml::LoadFontFace("launcher/jobs.ttf");
     auto ctx=Rml::CreateContext("main",{1080,704});
     auto doc=ctx->LoadDocument("launcher/index.rml");
-    if(!doc || !doc->GetElementById("summary") || !doc->GetElementById("buildnav")){
+    if(!doc || !doc->GetElementById("summary") || !doc->GetElementById("cancelpatch")||!doc->GetElementById("buildnav")){
         MessageBoxW(nullptr,L"Missing or outdated launcher files. Update the launcher folder and executable together.",L"XIV Offline",MB_ICONERROR);
         return 4;
     }
@@ -1420,6 +1482,12 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
         }
         if(preview && frame==34){
             if(!app.el("startup")->IsVisible() || app.el("play")->IsVisible())return 22;
+            app.task=Launcher::Task::Patch;
+            app.renderNavigation();
+            app.displayStatus("Downloading EX1 3/8  241/973 MiB",25);
+            ctx->Update();
+            if(!app.el("cancelpatch")->IsVisible() || app.el("tasktitle")->GetInnerRML()!="CLIENT UPDATE")return 103;
+            app.task=Launcher::Task::Play;
             app.displayStatus("Offline. Ready to play.",-1);
             ctx->Update();
             if(!app.el("play")->IsVisible() || app.el("startup")->IsVisible())return 23;

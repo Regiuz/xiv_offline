@@ -13,8 +13,10 @@
 <div class="metric"><div class="label">NAVIGATION</div><div id="mapstate"></div></div>
 </div>
 <button id="play" class="primary">Play</button>
+<div id="setupguide" class="copy">1. Choose your game folder &nbsp; / &nbsp; 2. Update to 3.3 if needed &nbsp; / &nbsp; 3. Build navigation</div>
 <div id="startup">
 <div id="tasktitle" class="label">STARTING SAPPHIRE</div>
+<button id="cancelpatch">Cancel update</button>
 <div id="stage"></div><div id="percent"></div>
 <div id="track"><div id="fill"></div></div>
 </div>

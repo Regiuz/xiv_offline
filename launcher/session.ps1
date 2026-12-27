@@ -1,4 +1,5 @@
 param(
+    [switch]$PatchClient,
     [switch]$Smoke,
     [switch]$Refresh,
     [switch]$BuildNavigation,
@@ -6,6 +7,7 @@ param(
     [ValidateSet('Enable','Disable')][string]$GmAccess
 )
 $ErrorActionPreference = 'Stop'
+if($PatchClient -and $PSBoundParameters.Count -ne 1){throw 'Run the client update separately.'}
 if($PSBoundParameters.ContainsKey('GmCharacterId') -or $PSBoundParameters.ContainsKey('GmAccess')){
     if(!$GmCharacterId -or !$GmAccess -or $Smoke -or $Refresh){
         throw 'Specify -GmCharacterId and -GmAccess Enable or Disable as a separate operation.'
@@ -352,6 +354,32 @@ function Update-CharacterList {
         $refreshError.Set() | Out-Null
     }
 }
+if($PatchClient){
+    try {
+        $patchSignal = [Threading.EventWaitHandle]::new($false,'ManualReset',"Local\XIVOffline.$PID.patch")
+        Status 'Checking game files' 0
+        . "$PSScriptRoot\patch.ps1"
+        $settings = Read-Settings
+        $game = [IO.Path]::GetFullPath((Join-Path $settings.client 'game'))
+        $navReceipt = "$save\navigation.tsv"
+        Restore-ClientSwap $game
+        $plan = Get-ClientPlan $game
+        if(!$plan.Steps.Count){
+            Status 'Client is up to date.'
+            exit 20
+        }
+        $result = Invoke-ClientUpdate $game $plan
+        Status $result
+        exit 0
+    } catch {
+        Write-SessionLog "$_ $($_.ScriptStackTrace)"
+        Status $_.Exception.Message
+        exit 1
+    } finally {
+        if($patchSignal){$patchSignal.Dispose()}
+        $lock.Dispose()
+    }
+}
 $failed=$null
 try {
     . "$PSScriptRoot\navigation.ps1"
@@ -361,8 +389,8 @@ try {
     Status 'Checking game files' 0
     $settings = Read-Settings
     $game = Join-Path $settings.client 'game'
-    if(!(Test-Path -LiteralPath "$game\sqpack\ex1") -or
-       !(Test-Path -LiteralPath "$game\sqpack\ffxiv") -or (Get-Content -LiteralPath "$game\ffxivgame.ver" -Raw).Trim() -ne '2016.07.05.0000.0001'){throw 'Select the 3.3 client folder containing game and expansion data.'}
+    . "$PSScriptRoot\patch.ps1"
+    if((Get-ClientPlan $game).Steps.Count){throw 'Update this client in the launcher before starting a session.'}
     if($BuildNavigation){
         Build-Navigation
         return

@@ -5,7 +5,19 @@
 </head>
 <body>
 <div id="brand"><span>XIV</span> OFFLINE</div>
-<div id="nav"><button id="home">Home</button><button id="rules">Rules</button><button id="party">Party</button><button id="settings">Options</button><button id="system">System</button></div>
+<div id="nav"><button id="home">Home</button><button id="rules">Rules</button><button id="party">Party</button><button id="settings">Options</button><button id="system">System</button><button id="updates">Updates</button></div>
+<div id="updatepage" class="panel">
+<div class="heading">XIV Offline updates</div>
+<div id="installed" class="label"></div>
+<div class="row">Check GitHub on startup<button id="autocheck"></button></div>
+<div class="row">Stable releases<button id="checknow">Check now</button></div>
+<div class="row">What's new<button id="releasenotes">Release notes</button></div>
+<div id="updatemessage" class="copy"></div>
+<button id="upgrade" class="primary">Download update</button>
+<div class="label">RECOVERY</div>
+<div class="row">Previous release and save<button id="rollback">Restore backup</button></div>
+<div class="copy">Updates keep three backups. Restoring also returns your characters to their saved progress at that time.</div>
+</div>
 <div id="landing">
 <div id="summary">
 <div class="metric"><div class="label">GRAPHICS</div><div id="renderer"></div></div>

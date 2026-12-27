@@ -10,6 +10,7 @@
 #include "launcher/resource.h"
 #include "launcher/gear.h"
 #include "launcher/zipatch.h"
+#include "version.h"
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -161,7 +162,7 @@ struct Launcher : Rml::EventListener {
     string lastStatus;
     map<string,string> cfg{{"client","F:\\client3.3"},{"clientexe",""},{"dx","11"},{"language","1"},{"opening","true"}};
     int currentPage=0;
-    const array<string,5> pages{"home","rules","party","settings","system"};
+    const array<string,6> pages{"home","rules","party","settings","system","updates"};
     map<string,vector<string>> choices{{"dx",{"11","9"}},{"language",{"0","1","2","3"}},{"opening",{"true","false"}},
                                        {"greetseconds",{"30","90","180","300"}}};
     bool livingPage=false;
@@ -224,8 +225,8 @@ struct Launcher : Rml::EventListener {
     void label(const string& id,const string& value){el(id)->SetInnerRML(Rml::StringUtilities::EncodeRml(value));}
     void show(const string& id,bool visible){el(id)->SetProperty("display",visible?"block":"none");}
     void page(string id){
-        const string panels[]={"landing","rulespage","roster","options","systempage"};
-        for(int i=0;i<5;i++){
+        const string panels[]={"landing","rulespage","roster","options","systempage","updatepage"};
+        for(size_t i=0;i<pages.size();i++){
             bool active=id==pages[i];
             el(pages[i])->SetClass("chosen",active);
             show(panels[i],active);
@@ -1000,7 +1001,82 @@ struct Launcher : Rml::EventListener {
                       task==Task::Refresh?"Refreshing characters":
                       task==Task::Patch?"Checking the game client":"Preparing Sapphire",0);
     }
+    // Checks and downloads are independent of Play. Only the final handoff closes the UI.
+    HANDLE updater=nullptr;
+    DWORD updaterId=0;
+    bool downloading=false,downloaded=false,quitting=false,packaged=false;
+    string offer;
+    void startUpdate(const wstring& action){
+        if(updater||quitting)return;
+        const bool handoff=action==L"Apply"||action==L"Restore";
+        if(handoff&&worker){label("updatemessage","Close the game and wait for the session to finish first.");return;}
+        wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
+        wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
+        wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File launcher\\updates.ps1 -Action "+action;
+        if(action==L"Download"||action==L"Apply"){
+            if(offer.empty()||offer.find_first_not_of("0123456789.")!=string::npos)return;
+            cmd+=L" -Version "+wstring(offer.begin(),offer.end());
+        }
+        if(handoff)cmd+=L" -LauncherPid "+to_wstring(GetCurrentProcessId());
+        STARTUPINFOW si{sizeof(si)};PROCESS_INFORMATION pi{};
+        if(!CreateProcessW(shell.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)){
+            label("updatemessage","Could not start the update helper.");return;
+        }
+        CloseHandle(pi.hThread);
+        if(handoff){CloseHandle(pi.hProcess);quitting=true;return;}
+        updater=pi.hProcess;updaterId=pi.dwProcessId;
+        downloading=action==L"Download";
+        show("upgrade",false);
+        label("updatemessage",downloading?"Downloading and verifying the installer...":"Checking GitHub for stable releases...");
+    }
+    void pollUpdate(){
+        if(!updater||WaitForSingleObject(updater,0)!=WAIT_OBJECT_0)return;
+        DWORD result=1;GetExitCodeProcess(updater,&result);
+        CloseHandle(updater);updater=nullptr;
+        if(downloading){
+            downloaded=result==0;
+            label("updatemessage",downloaded?"Verified. Close your game, then install to back up your save and restart.":"Download or signature verification failed. See local/update-error.txt.");
+            label("upgrade",downloaded?"Install and restart":"Retry download");
+            show("upgrade",true);
+            return;
+        }
+        fs::path file="local/offer-"+to_string(updaterId)+".txt";
+        auto data=snapshot(file);
+        error_code ec;fs::remove(file,ec);
+        if(result){
+            label("updatemessage",result==4?"No public stable release is available on GitHub yet.":"Could not check GitHub. You can continue playing offline.");
+            show("upgrade",!offer.empty()&&packaged);
+            return;
+        }
+        downloaded=false;
+        offer.clear();
+        unsigned long long bytes=0;
+        if(!(data>>offer>>bytes)||offer.size()>17||offer.find_first_not_of("0123456789.")!=string::npos)offer.clear();
+        el("updates")->SetClass("available",!offer.empty());
+        label("updates",offer.empty()?"Updates":"Update ready");
+        label("updatemessage",offer.empty()?"You have the latest stable release.":
+            "Version "+offer+" is available ("+to_string((bytes+1048575)/1048576)+" MiB)."+
+            (packaged?" See Release notes for details.":" Use a packaged installation to upgrade."));
+        label("upgrade","Download update");
+        show("upgrade",!offer.empty()&&packaged);
+    }
+    void initUpdates(bool preview){
+        packaged=fs::exists("package.txt");
+        const bool automatic=!fs::exists("local/updates-off");
+        label("autocheck",automatic?"On":"Off");
+        label("version","XIV OFFLINE   /   v" XIV_VERSION);
+        label("installed","INSTALLED VERSION    " XIV_VERSION);
+        label("updatemessage","Updates are optional. Playing offline is always available.");
+        show("upgrade",false);
+        if(preview)return;
+        if(fs::exists("local/upgraded.txt")){
+            error_code ec;fs::remove("local/upgraded.txt",ec);
+            label("updatemessage","Updated to v" XIV_VERSION ". Open Release notes to see what changed.");
+            page("updates");
+        }else if(packaged&&automatic)startUpdate(L"Check");
+    }
     void poll(){
+        pollUpdate();
         if(currentPage==2&&gearOpen&&GetTickCount64()>=nextGearCheck){
             nextGearCheck=GetTickCount64()+650;
             loadGear();
@@ -1105,6 +1181,31 @@ struct Launcher : Rml::EventListener {
                 return;
             }
             if(id=="logs"){ShellExecuteW(nullptr,L"open",L"local",nullptr,nullptr,SW_SHOW);return;}
+            if(id=="releasenotes"){
+                string repo; snapshot("launcher/repository.txt")>>repo;
+                if(repo.empty()||repo.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._/")!=string::npos
+                    ||count(repo.begin(),repo.end(),'/')!=1)throw runtime_error("Invalid GitHub release repository.");
+                wstring url=L"https://github.com/"+wstring(repo.begin(),repo.end())+L"/releases/tag/v";
+                string tag=offer.empty()?XIV_VERSION:offer;
+                url.append(tag.begin(),tag.end());
+                ShellExecuteW(nullptr,L"open",url.c_str(),nullptr,nullptr,SW_SHOW);return;
+            }
+            if(id=="autocheck"){
+                if(fs::exists("local/updates-off"))fs::remove("local/updates-off");
+                else saveFile("local/updates-off","1");
+                label("autocheck",fs::exists("local/updates-off")?"Off":"On");return;
+            }
+            if(id=="checknow"){startUpdate(L"Check");return;}
+            if(id=="upgrade"){
+                if(packaged&&!offer.empty())startUpdate(downloaded?L"Apply":L"Download");
+                return;
+            }
+            if(id=="rollback"){
+                if(!packaged||!fs::exists("backups")){label("updatemessage","No previous release backup found.");return;}
+                if(!updater&&MessageBoxW(nullptr,L"Restore the previous release and its saved game? Your current progress will be backed up first.",
+                    L"XIV Offline",MB_YESNO|MB_DEFBUTTON2|MB_ICONWARNING)==IDYES)startUpdate(L"Restore");
+                return;
+            }
             if(id=="console"){showConsole();return;}
             if(find(pages.begin(),pages.end(),id)!=pages.end()){page(id);return;}
             if(id=="livingtab"||id=="rewardtab"||id=="worldoptions"){
@@ -1214,6 +1315,7 @@ struct Launcher : Rml::EventListener {
         for(int i=0;i<3;++i)el("outside"+to_string(i))->AddEventListener(Rml::EventId::Change,this);
         for(string id:{"home","settings","party","play","client","clientexe","resetexe","buildnav","cancelpatch","logs","refresh","commit","reserve","rules",
                        "livingtab","rewardtab","worldoptions","crowd-0","crowd-3","crowd-5","crowd-7",
+                       "updates","autocheck","checknow","upgrade","releasenotes","rollback",
                        "system","console","gmrefresh","gmapply","classic","relaxed","fast","resetrules","profile","tactics",
                        "gear","lineups","bagfilter","wear","freepiece","freejob"})
             el(id)->AddEventListener(Rml::EventId::Click,this);
@@ -1253,6 +1355,14 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     }
     wchar_t exe[32768];GetModuleFileNameW(nullptr,exe,32768);fs::current_path(fs::path(exe).parent_path());
     bool preview=string(args).find("--preview")==0;
+    // A post-install launch can overlap the last moments of the setup wizard.
+    for(int attempt=0;!preview;++attempt){
+        HANDLE lock=OpenMutexW(SYNCHRONIZE,FALSE,L"Local\\XIV_Offline_Maintenance");
+        if(!lock)break;
+        CloseHandle(lock);
+        if(attempt==100)return 1;
+        Sleep(100);
+    }
     HANDLE instance=CreateMutexW(nullptr,TRUE,preview?L"Local\\XIV_Offline_Preview":L"Local\\XIV_Offline_Launcher");
     if(!instance||GetLastError()==ERROR_ALREADY_EXISTS)return 1;
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
@@ -1274,18 +1384,19 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     Rml::LoadFontFace("launcher/jobs.ttf");
     auto ctx=Rml::CreateContext("main",{1080,704});
     auto doc=ctx->LoadDocument("launcher/index.rml");
-    if(!doc || !doc->GetElementById("summary") || !doc->GetElementById("cancelpatch")||!doc->GetElementById("buildnav")){
+    if(!doc || !doc->GetElementById("summary") || !doc->GetElementById("cancelpatch")||!doc->GetElementById("upgrade")){
         MessageBoxW(nullptr,L"Missing or outdated launcher files. Update the launcher folder and executable together.",L"XIV Offline",MB_ICONERROR);
         return 4;
     }
     Launcher app;app.init(doc);
     if(!preview)app.reconnect();
+    app.initUpdates(preview);
     auto banner=artwork::load(L"launcher/patch33.jpg");
     auto city=artwork::load(L"launcher/ishgard.png");
     if(!banner||!city)app.label("status","Missing launcher artwork. Check the launcher folder.");
     if(string(args).find("--play")==0)app.el("play")->Click();
     int frame=0;
-    while(Backend::ProcessEvents(ctx)){
+    while(!app.quitting&&Backend::ProcessEvents(ctx)){
         if(preview && frame==2){
             for(const auto& id:app.pages){
                 auto button=app.el(id);
@@ -1580,6 +1691,15 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
                 return element->GetAbsoluteOffset().y+element->GetBox().GetSize().y;
             };
             if(bottom("navhint")>bottom("options"))return 101;
+            app.page("updates");
+            app.label("updatemessage","Version 0.2.0 is available (84 MiB). See Release notes for details.");
+            app.show("upgrade",true);
+        }
+        if(preview && frame==56){
+            for(auto id:{"autocheck","checknow","upgrade","releasenotes","rollback"}){
+                auto button=app.el(id);
+                if(ctx->GetElementAtPoint(button->GetAbsoluteOffset()+button->GetBox().GetSize()*0.5f)!=button)return 103;
+            }
             break;
         }
         if(frame%2==0)app.poll();
@@ -1596,6 +1716,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
         Sleep(app.worker?80:32);
     }
     if(app.worker)CloseHandle(app.worker);
+    if(app.updater)CloseHandle(app.updater);
     glDeleteTextures(1,&city);glDeleteTextures(1,&banner);
     Rml::Shutdown();Backend::Shutdown();
     if(smallIcon)DestroyIcon(smallIcon);

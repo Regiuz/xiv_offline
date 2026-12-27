@@ -18,8 +18,13 @@ option:checked { color:#ffffff; background-color:#305171; }
 option:hover { background-color:#446885; color:#ffffff; }
 option[disabled] { color:#819bb0; cursor:default; }
 #nav { right:40px; top:0px; }
-#nav button { width:138px; height:65px; line-height:65px; font-size:18px; color:#b5c7dc; background-color:transparent; padding:0px; border:0px; border-bottom:3px transparent; }
+#nav button { width:118px; height:65px; line-height:65px; font-size:18px; color:#b5c7dc; background-color:transparent; padding:0px; border:0px; border-bottom:3px transparent; }
+#nav #updates.available { color:#ffce93; border-bottom-color:#ffce93; }
 #setupguide { margin-top:23px; color:#c6e7fa; }
+#updatepage { left:332px; width:642px; padding:23px 32px; height:484px; }
+#updatepage .label { margin-top:18px; margin-bottom:10px; }
+#updatemessage { margin-top:14px; height:52px; }
+#upgrade { width:228px; line-height:26px; }
 #nav button.chosen { color:#f6fcff; background-color:#1a2c43; border-bottom-color:#94d6e7; }
 #nav button:hover, #nav button:focus-visible { color:#ffffff; background-color:#263e59; }
 #landing { top:521px; left:54px; width:972px; }

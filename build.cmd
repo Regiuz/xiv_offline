@@ -29,13 +29,26 @@ for %%D in (deps/RmlUi deps/freetype server/Sapphire) do (
 )
 cmake -P cmake/InstallMariaDB.cmake || exit /b 1
 set "JOBS=6"
-cmake -S . -B build/ui -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release || exit /b 1
-cmake --build build/ui -j %JOBS% || exit /b 1
-cmake -S server/Sapphire -B build/server -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DSAPPHIRE_BUILD_TOOLKIT=OFF "-DMYSQL_HOME=%CD%\runtime\mariadb" || exit /b 1
-cmake --build build/server -j %JOBS% --target copy_runtime_files server api lobby dbm nav_export script_action script_common script_instances script_mechanics script_opening script_quest script_statuseffect script_territory || exit /b 1
-if /i "%~1"=="--tests" (
-  cmake --build build/server -j %JOBS% --target xiv_offline_tests || exit /b 1
+set "UI=build/ui"
+set "SERVER=build/server"
+set "OUT=%CD%"
+set "INTREE=ON"
+set "TESTS="
+if /i "%~1"=="--tests" set "TESTS=xiv_offline_tests"
+set "MODE=%~1"
+if /i "%MODE%"=="--release-ui" set "MODE=--release"
+if /i "%MODE%"=="--release" (
+  set "UI=build/release-ui"
+  set "SERVER=build/release-server"
+  set "OUT=%CD%\build\release-ui"
+  set "INTREE=OFF"
+  set "TESTS=xiv_offline_tests"
 )
+cmake -S . -B %UI% -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release "-DXIV_LAUNCHER_OUTPUT=%OUT%" || exit /b 1
+cmake --build %UI% -j %JOBS% || exit /b 1
+if /i "%~1"=="--release-ui" exit /b 0
+cmake -S server/Sapphire -B %SERVER% -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DSAPPHIRE_BUILD_IN_TREE=%INTREE% -DSAPPHIRE_BUILD_TOOLKIT=OFF "-DMYSQL_HOME=%CD%\runtime\mariadb" || exit /b 1
+cmake --build %SERVER% -j %JOBS% --target copy_runtime_files server api lobby dbm nav_export script_action script_common script_instances script_mechanics script_opening script_quest script_statuseffect script_territory %TESTS% || exit /b 1
 echo Built XIV_OFFLINE.exe and the Sapphire runtime.
 exit /b 0
 

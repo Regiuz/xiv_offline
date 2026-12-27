@@ -1,6 +1,9 @@
 /.idea/
 /cmake-build-*/
 /build/
+/dist/
+/backups/
+/updates/
 /local/
 /runtime/
 /tools/astra/node_modules/

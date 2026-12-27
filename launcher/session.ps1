@@ -25,6 +25,16 @@ $utf8 = New-Object Text.UTF8Encoding($false)
 [IO.Directory]::CreateDirectory($save) | Out-Null
 [IO.Directory]::CreateDirectory("$save\party") | Out-Null
 $lock = [IO.File]::Open("$save\lock",'OpenOrCreate','ReadWrite','None')
+$sessionGuard=[Threading.Mutex]::new($false,'Local\XIV_Offline_Session')
+$maintenance=$null
+if([Threading.Mutex]::TryOpenExisting('Local\XIV_Offline_Maintenance',[ref]$maintenance)){
+    $maintenance.Dispose()
+    $lock.Dispose()
+    throw 'XIV Offline is updating. Try again once setup has closed.'
+}
+foreach($folder in 'log','navi','tmp','compiledscripts\cache'){
+    [IO.Directory]::CreateDirectory("$bin\$folder") | Out-Null
+}
 function Write-Text($path,$value) { [IO.File]::WriteAllText($path,$value,$utf8) }
 function Write-SessionLog([string]$message) {
     # A reader can temporarily lock the log. Diagnostics must never interrupt service shutdown.
@@ -279,8 +289,9 @@ function Start-Database {
         if(Test-Path $data){throw 'Incomplete database directory. Preserved for recovery.'}
         Status 'Creating your local database' 5
         $init = Start-Local "$db\bin\mariadb-install-db.exe" "--datadir=`"$data`" --password=$($keys.root)"
+        $null=$init.Handle
         $init.WaitForExit()
-        if($init.ExitCode){throw 'Database setup failed. See local/mariadb-install-db.err'}
+        if($init.ExitCode -ne 0 -or ![IO.File]::Exists("$data\mysql\db.frm")){throw 'Database setup failed. See local/mariadb-install-db.err'}
     }
     Status 'Starting the local database' 10
     $script:maria = Start-Local "$db\bin\mariadbd.exe" "--no-defaults --basedir=`"$db`" --datadir=`"$data`" --port=$port --bind-address=127.0.0.1 --innodb-buffer-pool-size=128M --wait-timeout=86400 --log-error=`"$save\database.log`""

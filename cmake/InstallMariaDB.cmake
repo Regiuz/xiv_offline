@@ -12,7 +12,7 @@ function(check_runtime directory result)
   foreach(path IN ITEMS
       include/mysql/mysql.h lib/libmariadb.lib lib/libmariadb.dll
       bin/mariadbd.exe bin/mariadb.exe bin/mariadb-install-db.exe bin/mariadb-dump.exe
-      bin/server.dll bin/zlib1.dll
+      bin/server.dll bin/zlib1.dll bin/mysqld.exe
       share/english/errmsg.sys share/mariadb_system_tables.sql)
     if(NOT EXISTS "${directory}/${path}" OR IS_DIRECTORY "${directory}/${path}")
       set(${result} "${path}" PARENT_SCOPE)

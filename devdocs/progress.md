@@ -1,5 +1,25 @@
 # Progress
 
+## Stone Vigil isolated client
+
+On 2026-12-27 the [isolated DX11 lobby check](isolated-client.md) traced the pre-TCP stall to a blocked ICMP request. Denying the test game access to the NSI device made it fail immediately. A second issue required a distinct lobby address because the game used 54994 despite the port overrides. Verified the game PID on the isolated listener, character selection, Gridania, duty 11 and the return to Gridania. The synthetic game exited normally. Its services, temporary box registration and test modules were cleaned up. The original Palace game and both original server sessions stayed up.
+
+Pi found the first cannon facing off by 48° and tried deriving the heading from the handle. Independent review identified a second mirrored angle on the last dragon. Corrected both at the [layout source](stone-vigil.md) so the same headings apply before spawn without a script override. Verified the staged layout against source. The packet tests now check each Ice Sprite's identity, model and targetability, Swinge cast direction and time, and both ends of all three gun lanes. The existing Cauterize warning check passed. All nine Python checks, the complete Sapphire suite, launcher smoke and character refresh passed in `build/vigil-check/stone-packet-test`.
+
+The [visual check](stone-vigil.md#isolated-33-client-verification-2026-12-27) used controlled boss HP, GM positioning and damage immunity. Verified three sprite packs, Swinge facing, all three Bertha shots, Snowfall interrupts, Typhoon, the gate, duty completion and exit. The original Cauterize packet passed while the model and warning stayed hidden. A staged module sent the warp and timeline 4610 before both passes, restoring both perpendicular warnings. Pi applied the same sequence in `DungeonObjectives.cpp`. The simulation checks approach timing and heading.
+
+The [lingering ice fix](stone-vigil.md#lingering-ice) uses a visual-only frozen helper because standalone VFX 127 was invisible. Pi traced the area lifetime, implemented the helper and reviewed spawn IDs. Verified the 5× scale against the cast circle and tested the rebuilt server on the isolated 3.3 client with lobby 127.0.0.3. Ground and aerial ice stayed visible at the hit positions, expired independently after 30 seconds and cleared on victory. The fixture checked viewer re-entry and the simulation also checked reset. No retail packet match. If a matching 3.3 run becomes available, compare helper creation and deletion with the reconstruction.
+
+Rebuilt via `build/vigil-check/compile-reveal-all.cmd`. Corrected the simulation's stale player cell after a test-only teleport. All nine Python checks passed. Graffias cleared once without meeting the tanking assertion. The unchanged rerun passed the full suite, smoke and character refresh at 10:19:30. Client shutdown completed at 10:24:27. Removed the test modules and disposable box registration. No live install.
+
+Rebuilt the isolated server, tests and instance module with `build/vigil-check/compile-reveal-all.cmd`. Its private build list omits the deleted PalaceFloorOne.cpp still referenced by the shared build. Reusing the earlier module failed Palace. The rebuilt module passed Palace and both Stone Vigil routes. One Adjudicator simulation wiped. All three passed on the unchanged rerun, along with the full Sapphire suite, launcher smoke and character refresh. See `build/vigil-check/stone-packet-test/session.log` ending 09:42:54. All nine Python checks passed.
+
+## Stone Vigil video comparison
+
+Compared the [2018 normal run](https://www.youtube.com/watch?v=6f4bNWqqks8) with 3.3 layouts and animation timelines. See [trigger pairs, cannon bindings and visual checks](stone-vigil.md). Duty 11 now owns all 50 pack actors across three sections, preserves ten patrols, triggers four wyvern passes and three Ice Sprite packs and uses the native boss cues. Pi traced the interaction code, edited packs and cannon bindings and reviewed lane handling after the broader review timed out.
+
+The isolated build in `build/vigil-check` uses a local copy of the linker rules with the current CLion CMake path. All nine staged data files match source. Nine Python checks passed. The final `stone-final-test` run passed normal and Hard route tests including the seven triggers, consecutive Swinge casts, moving Typhoon, three cannon lanes, Snowfall interruption, retreat, Isgebind flight warnings, resets, loot and exit. The route fixture keeps a party member inside between triggers. The full Sapphire suite, launcher smoke and character refresh passed and the isolated services shut down. No live install or graphical playthrough while another game is open. Verify the effects, facing and interaction distances in the 3.3 client next.
+
 ## Global scene state and client verification
 
 The shared resolver now covers dialogue HUD, opening and instance templates. EventStart precedes the condition packet. Directors use territory occupation, openings use quest occupation, and cinematic state clears independently. Matched 449 pure spawn notifications in 167 quest handlers against the 3.3 client. Range triggers only apply condition 56 for these notices and preserve other owners. Fixed the quest battle start flag sent as an argument and the missing-territory talk cleanup. Pi traced and reviewed the source and implemented parts of the HUD and occupation rules.
@@ -19,6 +39,14 @@ The evidence checker, both historical checks and camera table check passed. The 
 ## Historical capture analysis
 
 [Old capture evidence](oldcap/README.md) covers 1,067 distinct inputs with dated IPC, three April 2013 dungeons, solo transitions, legacy Ifrit and 1,140 scene keys. Of 236 dungeon casts, 209 resolve and 26 interrupt. One Haukke add cast remains open at clear. Pi traced project headers, implemented TCP reassembly and reviewed parser boundaries without access to captures. Local parser and CSV checks passed. Analysis only, no build, install or client run. Next verify Graffias cast ownership, Haukke lamps and exceptional scene chains against 3.3.
+
+## Stone Vigil normal route
+
+On duty 11 the Gatehouse, Barracks and Strongroom groups previously reset together between separate pulls. Each now uses the opt-in v31 completion flag `preserveDefeated` for unlinked, unsealed enemy-skill packs without waves. They run alongside the route. Boss kills extinguish the fires and the Strongroom Gate interaction (2001880, 0xF00DB) opens the final passage. Client shared groups 4239782, 4239736 and 4239917 have quarter turns missing from the old collision boxes. Entry seals start passable and hide with mask 7.
+
+The [walkthrough at 11:16](https://www.youtube.com/watch?v=FG0wrMCS5a4&t=676s) shows the first entrance and fire exit separately. DeepSeek traced the shared reset, implemented the persistence option and initial seals, and independently reviewed the route. The isolated release in `build/vigil-check` excludes unfinished Palace and Jumbo work. Stone Vigil tests passed for separate pulls, resets, seal delays, collision edges, fire state, checkpoints, gate interaction, Isgebind, loot and exit.
+
+The full Sapphire suite, launcher smoke and character refresh passed. Installed and hash-checked the server, tests, eight script DLLs and six JSON files. Backups are in `build/before-stone-vigil`. No client playthrough while another game was running. On a fresh normal run verify visual seal clearance, Strongroom Gate targeting and the final Shortcut during a party retry.
 
 ## Quest objective and item audit · 24 December 2026
 

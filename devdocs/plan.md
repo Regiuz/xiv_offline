@@ -1,5 +1,23 @@
 # Project plan
 
+## Stone Vigil isolated client
+
+### Lingering ice
+
+The [isolated check](stone-vigil.md#lingering-ice) passed for ground and aerial Sheet of Ice, overlapping hits, 30-second expiry and encounter cleanup. Preserve the five-yalm damage radius and viewer-specific lifetime. Compare with retail object packets if a matching 3.3 capture becomes available.
+
+### Data-center connection
+
+Follow the [verified lobby isolation procedure](isolated-client.md). Check the synthetic game PID and staged listener before selecting the character. Keep the two existing server sessions and the Palace client untouched.
+
+### Isgebind and the route
+
+Check [the three Berthas, Swinge, sprite triggers and both Cauterize lanes](stone-vigil.md) with the synthetic character. Require a visible warning before damage on each pass and a return to ground combat. Keep the existing flight thresholds, immunity, targeting and damage geometry. Run `python -B server/Sapphire/tests/xiv_offline/testEnemySkills.py` and the staged `build/vigil-check/launcher/check-vigil-packets.ps1 -Smoke`. For lingering ice, verify the native effect, five-yalm radius, simultaneous patches and removal after 30 seconds before changing the visual.
+
+## Stone Vigil video comparison
+
+Compare the [2018 normal run](https://www.youtube.com/watch?v=6f4bNWqqks8) with duty 11 and 3.3 layout and action data. Check [corridor ambushes, boss cues and the three Berthas](stone-vigil.md). Verify unique pack ownership and timing with `python -B server/Sapphire/tests/xiv_offline/testEnemySkills.py`. Test visibility, lane choice, timing, repeat entry, defeat and reset in the isolated Sapphire suite with `build\vigil-check\compile-stone.cmd` and `build\vigil-check\launcher\check-vigil-final.ps1 -Smoke`. Preserve existing route and gate progress, Hard mode and the running installation.
+
 ## Global scene state and client verification
 
 Trace scene dispatch, input lock, HUD and event completion. Compare the shared rules with the full 3.3 scene distribution and client scripts. Check ordinary dialogue, interactive prompts, cinematics and nested returns, including Gridania and duty exits. Verify isolated Sapphire and launcher tests and attempt a separate desktop and profile for in-client checks. Leave running clients and installed files alone.

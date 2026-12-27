@@ -8,6 +8,7 @@
 #include "RmlUi_Backend.h"
 #include "launcher/artwork.h"
 #include "launcher/resource.h"
+#include "launcher/script_zone.h"
 #include "launcher/gear.h"
 #include "launcher/zipatch.h"
 #include "version.h"
@@ -252,7 +253,21 @@ struct Launcher : Rml::EventListener {
         }
         if(gearOpen)loadGear(true);
     }
+    static fs::path blockedScript(const vector<fs::path>& scripts){
+        for(const auto& script:scripts)if(hasInternetMark(script))return script;
+        return {};
+    }
+    static void warnBlockedScript(const fs::path& script){
+        const auto message=L"Windows marked "+script.wstring()+L" as downloaded. PowerShell may block it.\n\n"
+            L"Use the official Setup installer, or verify the portable ZIP against checksums.sha256 from the release.\n\n"
+            L"If the checksum matches, right-click the ZIP, choose Properties > Unblock > Apply, "
+            L"then extract it again into a fresh folder. Keep your existing local folder for your saves.";
+        MessageBoxW(GetActiveWindow(),message.c_str(),L"XIV Offline - Downloaded script",MB_OK|MB_ICONWARNING);
+    }
     void showConsole(){
+        if(const auto blocked=blockedScript({"launcher/console.ps1"});!blocked.empty()){
+            warnBlockedScript(blocked);return;
+        }
         wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
         wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
         wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -File launcher\\console.ps1";
@@ -998,6 +1013,13 @@ struct Launcher : Rml::EventListener {
     void launch(Task action,int rank=-1,bool preflight=true){
         const auto character=gmCharacter();
         if(worker)return;
+        vector<fs::path> scripts{"launcher/session.ps1","launcher/patch.ps1","launcher/download.ps1"};
+        if(action!=Task::Patch)scripts.emplace_back("launcher/navigation.ps1");
+        if(const auto blocked=blockedScript(scripts);!blocked.empty()){
+            patchFollowup=false;
+            warnBlockedScript(blocked);
+            return;
+        }
         if(preflight && rank<0 && (action==Task::Play || action==Task::Navigation)){
             patchNext=action;
             patchFollowup=true;
@@ -1045,10 +1067,17 @@ struct Launcher : Rml::EventListener {
     DWORD updaterId=0;
     bool downloading=false,downloaded=false,quitting=false,packaged=false;
     string offer;
-    void startUpdate(const wstring& action){
+    void startUpdate(const wstring& action,bool automatic=false){
         if(updater||quitting)return;
         const bool handoff=action==L"Apply"||action==L"Restore";
         if(handoff&&worker){label("updatemessage","Close the game and wait for the session to finish first.");return;}
+        vector<fs::path> scripts{"launcher/updates.ps1"};
+        if(action==L"Restore")scripts.emplace_back("launcher/maintenance.ps1");
+        if(const auto blocked=blockedScript(scripts);!blocked.empty()){
+            if(automatic)label("updatemessage","Windows marked the update script as downloaded. Choose Check now for help.");
+            else warnBlockedScript(blocked);
+            return;
+        }
         wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
         wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
         wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File launcher\\updates.ps1 -Action "+action;
@@ -1131,7 +1160,7 @@ struct Launcher : Rml::EventListener {
             error_code ec;fs::remove("local/upgraded.txt",ec);
             label("updatemessage","Updated to v" XIV_VERSION ".");
             page("updates");
-        }else if(packaged&&automatic)startUpdate(L"Check");
+        }else if(packaged&&automatic)startUpdate(L"Check",true);
     }
     void poll(){
         pollUpdate();

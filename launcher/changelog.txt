@@ -1,3 +1,1 @@
-- Explore Palace of the Dead with checkpoints and a boss on Floor 10.
-- Added dungeons and relic quests. Run Build navigation for improved companion movement.
-- The launcher can now try updating intermediate client builds to 3.3.
+- If Windows blocks a downloaded script, the launcher now shows how to finish setup.

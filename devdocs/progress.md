@@ -1,5 +1,19 @@
 # Progress
 
+## Garuda Duty Finder entry
+
+On 2026-12-27 the installed world server crashed immediately after r1fa navigation loaded. Its executable was from December 27 and its eight script DLLs were from December 25. An isolated copy reproduced the same SIGSEGV and client error 90002 on Commence with a level 44 Lancer and three companions. A matched build with the new timeline passed the identical Duty Finder flow without a test module. The intro, skip prompt, four party members, buffs and Garuda targeting worked. See `build/garuda-check/df-party.png`. The specific incompatible binary was not isolated.
+
+The new DutyFinderTests case covers normal registration, admission, entrance objects, abort and roster restoration. The isolated suite and launcher smoke passed. Both CMake target graphs now include eight script link and publish steps. The build script finds CMake 4.4.2 and Ninja 1.13.2 on this machine. Installed the tested server, eight DLLs and Garuda.json under the launcher lock and checked their hashes. Prior files are in `build/garuda-check/pre-df-repair`. No save changes or live session restart.
+
+## The Howling Eye normal
+
+On 2026-12-27 duty 20003 was checked against both supplied recordings and the local 3.3 data. The normal encounter now sequences north and south jumps, Razor Plume waves, Aerial Blast and the repeating storm phase. See [mechanics and estimates](../server/Sapphire/docs/duties.md#company-of-heroes-through-garuda). Pi traced and reviewed the encounter and implemented impact timing and repeated spawns.
+
+The hidden 3.3 client exposed delayed combat damage destroying monoliths after the script removed one section. The fix excludes the four layouts from ordinary damage. A controlled retest recorded 3/4/3/3 after the first Shriek, 0/1/3/2 before Blast and zero afterward. Verified warp effects, plumes, three-second Slipstream stun, Blast, storm ring, Song and cleanup on victory with eight adds alive. Local evidence is under `build/garuda-check/final-*.png`. This was a synthetic, invulnerable character with controlled HP gates and wave clears.
+
+Rebuilt all eight script modules. The isolated suite and launcher smoke passed twice after the pillar fix, including the final stun build. Three simulated parties cleared that build in 252–258 seconds. All nine enemy skill tests passed. Earlier runs encountered a stale action module and an intermittent Graffias assertion. See [Garuda Duty Finder entry](#garuda-duty-finder-entry) for the subsequent install. Further calibration needs retail observations of individual section breaks, damage scaling and transition thresholds.
+
 ## Stone Vigil isolated client
 
 On 2026-12-27 the [isolated DX11 lobby check](isolated-client.md) traced the pre-TCP stall to a blocked ICMP request. Denying the test game access to the NSI device made it fail immediately. A second issue required a distinct lobby address because the game used 54994 despite the port overrides. Verified the game PID on the isolated listener, character selection, Gridania, duty 11 and the return to Gridania. The synthetic game exited normally. Its services, temporary box registration and test modules were cleaned up. The original Palace game and both original server sessions stayed up.

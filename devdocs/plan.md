@@ -1,5 +1,13 @@
 # Project plan
 
+## Garuda Duty Finder entry
+
+The [Duty Finder entry regression](progress.md#garuda-duty-finder-entry) covers joining The Howling Eye with a light party, entry after the intro and returning to the original roster. Keep the native scripts paired with their host for both server and test builds. Recheck with the isolated Sapphire suite and a normal Duty Finder join after changes to instance creation.
+
+## The Howling Eye normal
+
+The [normal trial checks](progress.md#the-howling-eye-normal) cover departure, return and cast windows, cover behind surviving pillars, plume attacks, a single Aerial Blast and a persistent central safe area. Recheck fast HP changes, companion movement, cleanup and retry in the isolated Sapphire suite and run `python -B server/Sapphire/tests/xiv_offline/testEnemySkills.py` when adjusting timings. Keep Hard, Extreme and live services unchanged.
+
 ## Stone Vigil isolated client
 
 ### Lingering ice

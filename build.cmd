@@ -13,7 +13,14 @@ if /i "%~1"=="--check-toolchain" (
   echo Windows SDK "%WindowsSdkDir%" version "%WindowsSDKVersion%"
   exit /b 0
 )
-if exist "%LOCALAPPDATA%\Programs\CLion 2\bin\ninja\win\x64\ninja.exe" set "PATH=%LOCALAPPDATA%\Programs\CLion 2\plugins\cmake\bin\cmake\win\x64\bin;%LOCALAPPDATA%\Programs\CLion 2\bin\ninja\win\x64;%PATH%"
+rem A partial CLion install may still contain Ninja but no longer include CMake.
+for %%D in ("CLion 2" "CLion") do (
+  if exist "%LOCALAPPDATA%\Programs\%%~D\plugins\cmake\bin\cmake\win\x64\bin\cmake.exe" if exist "%LOCALAPPDATA%\Programs\%%~D\bin\ninja\win\x64\ninja.exe" (
+    set "PATH=%LOCALAPPDATA%\Programs\%%~D\plugins\cmake\bin\cmake\win\x64\bin;%LOCALAPPDATA%\Programs\%%~D\bin\ninja\win\x64;%PATH%"
+    goto tools_ready
+  )
+)
+:tools_ready
 rem Initialize missing dependencies on a plain clone without changing existing checkouts.
 for %%D in (deps/RmlUi deps/freetype server/Sapphire) do (
   if not exist "%%D/CMakeLists.txt" (

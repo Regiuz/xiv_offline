@@ -8,6 +8,8 @@ Play **Final Fantasy XIV 3.3** solo on Windows with a local [Sapphire](https://g
 
 Bring your own Windows game client. With your approval, the launcher automatically upgrades supported older clients to **3.3**, including missing Heavensward data. It keeps the original as a backup.
 
+For builds between known patches, the launcher offers to try the next available patch. Compatibility depends on the files in your installation. The launcher checks the updated copy against the 3.3 file hashes before replacing your game.
+
 ## Quick start
 
 1. In **Options → Installation**, select the folder containing `game`. For `D:\FFXIV\game`, select `D:\FFXIV`.

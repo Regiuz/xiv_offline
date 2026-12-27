@@ -57,14 +57,18 @@ function Get-VerifiedMaps($total) {
 function Build-Navigation {
     # The session lock excludes Play. Also guard a world left running after its
     # worker exited. The exporter only reads the client, even if another game uses it.
-    $worldPath = [IO.Path]::GetFullPath("$bin\server.exe")
+    $worldPaths = @([IO.Path]::GetFullPath("$bin\server.exe"))
+    if([IO.File]::Exists("$root\build.cmd")){
+        # Both development outputs share this checkout's navigation receipt.
+        $worldPaths += "$root\server\Sapphire\bin\server.exe", "$root\build\release-server\bin\server.exe"
+    }
     foreach($process in Get-Process -Name server -ErrorAction SilentlyContinue){
         $path = $process.Path
         if(!$path){
             if($process.HasExited){continue}
             throw "Cannot identify server.exe (PID $($process.Id)). Check its location in Task Manager before retrying."
         }
-        if([IO.Path]::GetFullPath($path) -eq $worldPath){
+        if([IO.Path]::GetFullPath($path) -in $worldPaths){
             throw "This installation's server is running (PID $($process.Id)). Close its session and retry Build navigation."
         }
     }

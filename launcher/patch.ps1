@@ -8,8 +8,17 @@ function Assert-PatchActive {
 }
 function Read-ClientMarker($Path) {
     $v = [IO.File]::ReadAllText($Path).Trim()
-    if($v -cnotmatch '^\d{4}\.\d{2}\.\d{2}\.\d{4}\.\d{4}$'){throw "Invalid version in $Path"}
+    # Ordinal comparison requires fixed-width ASCII fields and a valid date.
+    $date = [datetime]::MinValue
+    if($v -cnotmatch '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]{4}\.[0-9]{4}$' -or
+        ![datetime]::TryParseExact($v.Substring(0,10),'yyyy.MM.dd',[cultureinfo]::InvariantCulture,'None',[ref]$date)){
+        throw "Invalid version in $Path"
+    }
     $v
+}
+function Test-ClientListed($Repository,$Version) {
+    if($Repository -eq 'game'){return ($Version -eq $release.base -or $Version -in $release.game.version)}
+    $Version -in $release.ex1.version
 }
 function Test-PatchFiles($Directory,$Files) {
     foreach($entry in $Files.psobject.Properties){
@@ -33,8 +42,15 @@ function Get-ClientPlan($Directory) {
     $exTarget = $release.ex1[-1].version
     # The supplied June client carries a different marker for the first of two parts.
     $from = if($base -eq '2014.06.25.0000.0001'){'2014.06.25.0000.0000'}else{$base}
-    if($from -ne $release.base -and $from -notin $release.game.version){throw "Unsupported game version $base. No downgrade or guessed update."}
-    if($ex -and $ex -notin $release.ex1.version){throw "Unsupported EX1 version $ex."}
+    # Calendar markers between the base and the target are accepted as intermediate builds.
+    if([string]::CompareOrdinal($from,$release.base) -lt 0 -or
+        [string]::CompareOrdinal($from,$gameTarget) -gt 0){
+        throw "Unsupported game version $base. Supported range is $($release.base) to $gameTarget."
+    }
+    if($ex -and ([string]::CompareOrdinal($ex,$release.ex1[0].version) -lt 0 -or
+        [string]::CompareOrdinal($ex,$exTarget) -gt 0)){
+        throw "Unsupported EX1 version $ex."
+    }
     # The reference 3.3 installation retained the July 2015 marker.
     if($ex -eq '2015.07.03.0000.0002'){
         $indexes = @{}
@@ -56,19 +72,28 @@ function Get-ClientPlan($Directory) {
             }
         }
     )
-    [pscustomobject]@{Game=$base;From=$from;Ex=$ex;GameTarget=$gameTarget;ExTarget=$exTarget;Steps=$steps}
+    # A marker absent from the manifest is an intermediate build with unverified files.
+    $intermediate = !(Test-ClientListed 'game' $from) -or ($ex -and !(Test-ClientListed 'ex1' $ex))
+    [pscustomobject]@{Game=$base;From=$from;Ex=$ex;GameTarget=$gameTarget;ExTarget=$exTarget;Steps=$steps;Intermediate=[bool]$intermediate}
 }
 
 function Assert-ClientBaseline($Directory,$Plan) {
     foreach($repo in 'game','ex1'){
         $current = if($repo -eq 'game'){$Plan.From}else{$Plan.Ex}
         if(!$current){continue}
+        # An intermediate marker names no manifest state, so files replaced by a later step
+        # of the same repository have no known hash and are left out of the baseline.
+        $listed = Test-ClientListed $repo $current
         $expected = @{}
         if($repo -eq 'game'){
             foreach($file in $release.initial.psobject.Properties){$expected[$file.Name]=$file.Value}
         }
         foreach($step in $release.$repo){
-            if([string]::CompareOrdinal($step.version,$current) -gt 0){break}
+            if([string]::CompareOrdinal($step.version,$current) -gt 0){
+                if($listed){break}
+                foreach($file in $step.files.psobject.Properties){$expected.Remove($file.Name)}
+                continue
+            }
             foreach($file in $step.files.psobject.Properties){$expected[$file.Name]=$file.Value}
         }
         if(!(Test-PatchFiles $Directory ([pscustomobject]$expected))){
@@ -384,6 +409,7 @@ function Invoke-ClientUpdate($Directory,$Plan) {
     $message = "Update this installation to 3.3?`n`n$Directory`nGame  $($Plan.Game)  ->  $($Plan.GameTarget)`nEX1     $exLabel  ->  $($Plan.ExTarget)`n`n"
     $message += ("{0} patches, {1:N2} GiB download. Allow {2:N1} GiB free space." -f $Plan.Steps.Count,($bytes/1GB),($needed/1GB))
     $message += "`nThe original game folder will be kept as a backup. Rebuild navigation afterwards."
+    if($Plan.Intermediate){$message += "`nThis intermediate build may be incompatible. If verification fails, the original game stays in place."}
     if(!(Confirm-ClientUpdate $message)){return 'Update declined. Game files unchanged.'}
     $work = $null
     $verified = $false

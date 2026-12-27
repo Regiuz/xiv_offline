@@ -14,6 +14,7 @@ function Get-Process($Name) {
     if($Name -contains 'server'){
         @{Path='C:\Other\server.exe';Id=100}
         if($localWorld){@{Path="$bin\tools\..\SERVER.exe";Id=101}}
+        if($releaseWorld){@{Path="$root\build\release-server\bin\server.exe";Id=103}}
         if($unknownWorld){@{Path=$null;Id=102;HasExited=$false}}
     }
 }
@@ -62,6 +63,12 @@ try {
     catch {if($_.Exception.Message -notlike '*server is running (PID 101)*'){throw}}
     if(!(Test-NavigationReady)){throw 'Busy server invalidated the receipt'}
     $localWorld = $false
+    Write-Text "$root\build.cmd" 'stub'
+    $releaseWorld = $true
+    try {Build-Navigation; throw 'Active release world accepted'}
+    catch {if($_.Exception.Message -notlike '*server is running (PID 103)*'){throw}}
+    if(!(Test-NavigationReady)){throw 'Build switch invalidated the shared receipt'}
+    $releaseWorld = $false
     $unknownWorld = $true
     try {Build-Navigation; throw 'Unknown server accepted'}
     catch {if($_.Exception.Message -notlike '*Cannot identify server.exe (PID 102)*'){throw}}

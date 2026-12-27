@@ -18,6 +18,10 @@ if($BuildNavigation -and ($Smoke -or $Refresh)){throw 'Build navigation as a sep
 $root = Split-Path $PSScriptRoot
 $worldName = 'XIVOffline'
 $bin = "$root\server\Sapphire\bin"
+# Match build.cmd and the launcher's navigation check in a development checkout.
+if([IO.File]::Exists("$root\build.cmd") -and [IO.File]::Exists("$root\local\use-release-server")){
+    $bin = "$root\build\release-server\bin"
+}
 $db = "$root\runtime\mariadb"
 $save = "$root\local"
 $data = "$save\database"
@@ -393,6 +397,8 @@ if($PatchClient){
 }
 $failed=$null
 try {
+    Write-SessionLog "Server directory $bin"
+    if(![IO.File]::Exists("$bin\server.exe")){throw "Missing $bin\server.exe. Build the server before starting a session."}
     . "$PSScriptRoot\navigation.ps1"
     if($BuildNavigation){
         $navSignal = [Threading.EventWaitHandle]::new($false,'ManualReset',"Local\XIVOffline.$PID.navigation")
@@ -450,6 +456,7 @@ try {
             . "$root\tests\smoke.ps1"
             Invoke-ServerTests
         }
+        $env:XIV_OFFLINE_PALACE_DIR = Join-Path $save 'palace'
         foreach($key in $ruleLimits.Keys){
             [Environment]::SetEnvironmentVariable("XIV_OFFLINE_$($key.ToUpperInvariant())",$settings[$key])
         }
@@ -488,6 +495,12 @@ try {
             $params += 'SYS.Region=3',"language=$($settings.language)",'version=1.0.0.0','DEV.MaxEntitledExpansionID=1','DEV.GMServerHost=127.0.0.1'
             Status 'Opening the game' 100
             $client=Start-Process -FilePath $exe -WorkingDirectory $game -ArgumentList $params -PassThru
+            # The HUD inherits this session's channel and exits with this exact client.
+            try {
+                Start-Process -WindowStyle Hidden -FilePath "$root\XIV_OFFLINE.exe" -WorkingDirectory $root -ArgumentList @('--palace-hud', $client.Id)
+            } catch {
+                Write-SessionLog "Palace HUD unavailable. $($_.Exception.Message)"
+            }
             $last=''
             while(!$client.WaitForExit(300)){
                 foreach($child in $maria,$api,$lobby,$world){Test-Child $child}

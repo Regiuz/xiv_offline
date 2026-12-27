@@ -14,6 +14,7 @@ function Expect-Failure($Block,$Text){
 }
 function Confirm-ClientUpdate($Message){
     Check ($Message.Contains($game)) 'update prompt must identify the selected game folder'
+    $script:lastPrompt = $Message
     $script:consent
 }
 function Assert-ClientIdle($Directory){}
@@ -52,11 +53,35 @@ try {
     Invoke-ClientUpdate $game $plan | Out-Null
     function Get-UpdateSpace($Files,$Steps){1MB}
     Check ((Read-ClientMarker $version) -eq $plan.Game) 'decline changed marker'
+    Check (!$plan.Intermediate) 'June alias must keep strict checks'
+    Put $version '2015.03.17.0000.0000'
+    $plan = Get-ClientPlan $game
+    Check ($plan.Intermediate -and $plan.Steps.Count -eq 21 -and
+        $plan.Steps[0].filename -eq 'D2015.05.20.0000.0002.patch' -and
+        $plan.Steps[12].version -eq $plan.GameTarget -and $plan.Steps[13].repository -eq 'ex1') 'March route'
+    Invoke-ClientUpdate $game $plan | Out-Null
+    Check ($lastPrompt -like '*intermediate*' -and (Read-ClientMarker $version) -eq $plan.Game) 'intermediate warning'
+    Put $version '2015.05.26.0000.0001'
+    Check ((Get-ClientPlan $game).Steps[0].version -eq '2015.05.26.0001.0000') 'same-day split'
+    foreach($invalid in '2015.02.29.0000.0000','2015.03.17.000.0000',('2015.03.17.0000.000'+[char]0x0661)){
+        Put $version $invalid
+        Expect-Failure {Get-ClientPlan $game} 'Invalid version'
+    }
+    Put $version '2014.06.21.0000.0000'
+    Expect-Failure {Get-ClientPlan $game} 'Unsupported game'
     Put $version '2099.01.01.0000.0000'
     Expect-Failure {Get-ClientPlan $game} 'Unsupported game'
     Put $version $release.game[-1].version
     Check ((Get-ClientPlan $game).Steps.Count -eq 8) 'EX1 from scratch'
     [void][IO.Directory]::CreateDirectory("$game\sqpack\ex1")
+    foreach($outside in '2015.03.15.0000.0000','2016.05.21.0000.0002'){
+        Put $exVersion $outside
+        Expect-Failure {Get-ClientPlan $game} 'Unsupported EX1'
+    }
+    Put $exVersion '2015.04.01.0000.0000'
+    $plan = Get-ClientPlan $game
+    Check ($plan.Intermediate -and $plan.Steps.Count -eq 7 -and
+        $plan.Steps[0].version -eq '2015.05.26.0000.0000') 'intermediate EX1 only'
     Put $exVersion $release.ex1[-1].version
     Check ((Get-ClientPlan $game).Steps.Count -eq 0) 'current'
     Put $exVersion '2015.07.03.0000.0002'
@@ -93,6 +118,26 @@ try {
     [void]$patchSignal.Set()
     Expect-Failure {Invoke-ClientUpdate $game $plan} 'cancelled'
     [void]$patchSignal.Reset()
+    # Only later replacements can differ from the last known baseline.
+    $knownHash = (Get-FileHash "$game\sample").Hash
+    $release.initial = [pscustomobject]@{sample=$knownHash;replacement=$knownHash}
+    $release.game[0].files = [pscustomobject]@{replacement=$knownHash}
+    Put "$game\replacement" 'intermediate'
+    Expect-Failure {Assert-ClientBaseline $game $plan} 'Files do not match game'
+    Put $version '2014.06.23.0000.0000'
+    $between = Get-ClientPlan $game
+    Assert-ClientBaseline $game $between
+    Put "$game\sample" 'bad'
+    Expect-Failure {Assert-ClientBaseline $game $between} 'Files do not match game'
+    Put "$game\sample" 'original'
+    # The fixture installer leaves the replacement untouched. Final checks must reject it.
+    Expect-Failure {Invoke-ClientUpdate $game $between} 'Files do not match game'
+    Check ((Read-ClientMarker $version) -eq $between.Game -and
+        [IO.File]::ReadAllText("$game\replacement") -eq 'intermediate') 'failed intermediate swap'
+    [IO.File]::Delete("$game\replacement")
+    $release.initial = [pscustomobject]@{}
+    $release.game[0].files = [pscustomobject]@{}
+    Put $version $release.base
     $damage = $true
     Expect-Failure {Invoke-ClientUpdate $game $plan} 'Final verification'
     Check ((Read-ClientMarker $version) -eq $release.base -and [IO.File]::Exists($navReceipt)) 'failure affected original'

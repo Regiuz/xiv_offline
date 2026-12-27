@@ -44,6 +44,11 @@ if /i "%MODE%"=="--release" (
   set "INTREE=OFF"
   set "TESTS=xiv_offline_tests"
 )
+rem Keep local builds aligned with the server selected by launcher/session.ps1.
+if exist "local\use-release-server" if not exist "local\use-release-server\" (
+  set "SERVER=build/release-server"
+  set "INTREE=OFF"
+)
 cmake -S . -B %UI% -G Ninja -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release "-DXIV_LAUNCHER_OUTPUT=%OUT%" || exit /b 1
 cmake --build %UI% -j %JOBS% || exit /b 1
 if /i "%~1"=="--release-ui" exit /b 0

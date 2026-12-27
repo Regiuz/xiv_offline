@@ -55,10 +55,14 @@ static int verifiedMaps(const string& client) {
     string source,map;
     int count=0;
     if(!getline(in,source)||source!=client||!(in>>count)||count<1)return 0;
+    // Keep the Home check on the same maps as launcher/session.ps1.
+    std::error_code ec;
+    const fs::path nav=fs::is_regular_file("build.cmd",ec) && fs::is_regular_file("local/use-release-server",ec)
+        ? "build/release-server/bin/navi" : "server/Sapphire/bin/navi";
     for(int i=0;i<count;++i){
         if(!(in>>map)||map.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")!=string::npos)return 0;
         for(const char* ext:{".nav",".ground",".navmesh_cache"}){
-            auto path=fs::path("server/Sapphire/bin/navi")/map/(map+ext);
+            auto path=nav/map/(map+ext);
             WIN32_FILE_ATTRIBUTE_DATA file{};
             uint64_t size,stamp;
             if(!(in>>size>>stamp)||!size||!GetFileAttributesExW(path.c_str(),GetFileExInfoStandard,&file))return 0;
@@ -1400,7 +1404,13 @@ static void capture(int width,int height,int index){
     ofstream out("build/preview"+to_string(index)+".bmp",ios::binary);
     out.write((char*)&f,sizeof(f));out.write((char*)&h,sizeof(h));out.write((char*)pixels.data(),pixels.size());
 }
+int runPalaceHud(DWORD gamePid);
 int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
+    if(string_view(args).starts_with("--palace-hud ")){
+        char* end=nullptr;
+        const auto pid=strtoul(args+13,&end,10);
+        return pid && !*end ? runPalaceHud(pid) : 2;
+    }
     // The launcher already holds the UI mutex while the worker applies a patch.
     if(string_view(args).starts_with("--apply-zipatch")){
         int argc=0;

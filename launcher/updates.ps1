@@ -16,6 +16,20 @@ function Read-Version([string]$value){
     if([Math]::Max($number.Major,[Math]::Max($number.Minor,$number.Build)) -gt 65535){throw 'Version outside Windows range.'}
     $number
 }
+function Get-OfferText([string]$body){
+    if([string]::IsNullOrEmpty($body)){return}
+    $lines=[Collections.Generic.List[string]]::new()
+    foreach($raw in ($body -split '\r\n|\r|\n')){
+        # Strip control and formatting characters, including bidi overrides.
+        $line=($raw -replace '\s',' ' -replace '[\p{Cc}\p{Cf}]','').Trim()
+        if(!$line){continue}
+        $info=[Globalization.StringInfo]::new($line)
+        if($info.LengthInTextElements -gt 96){$line=$info.SubstringByTextElements(0,96).TrimEnd()}
+        if($line.Length -le 512){$lines.Add($line)}
+        if($lines.Count -eq 3){break}
+    }
+    $lines
+}
 function Get-Offer($release,[version]$installed){
     if($release.draft -ne $false -or $release.prerelease -ne $false -or $release.tag_name -cnotmatch '^v'){return}
     $target=Read-Version ($release.tag_name.Substring(1))
@@ -25,7 +39,10 @@ function Get-Offer($release,[version]$installed){
         if($items.Count -ne 1 -or $items[0].size -le 0){throw 'Release assets incomplete.'}
         if($name.EndsWith('.exe')){$bytes=[long]$items[0].size}
     }
-    "$target $bytes"
+    $offer="$target $bytes"
+    $lines=@(Get-OfferText ([string]$release.body))
+    if($lines.Count -gt 0){$offer+="`n"+($lines -join "`n")}
+    $offer
 }
 function Get-TrustedHash($directory,$name,$publicKey){
     $list="$directory\checksums.sha256"

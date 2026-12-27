@@ -18,6 +18,8 @@ Choose **Set up** and select the parent of the client's `game` folder. Accept an
 
 Open **Updates** to turn startup checks on or off, check now, or view the release notes. The launcher checks the public stable GitHub release asynchronously. Downloading and installing each require a click. After verification, close the game, wait for the local session to close and choose **Install and restart**. The same setup handles both distributions. Portable upgrades skip shortcuts and uninstaller registration.
 
+Starting with v0.2.0, **Updates** shows a short changelog beside the download button. **Release notes** opens the full GitHub release. When upgrading from v0.1.0, use that link before downloading. The new launcher shows the bundled notes after restart, even offline.
+
 ## Saves and recovery
 
 Close the launcher, game and local services before a manual upgrade or restore. Setup snapshots the files listed in `package.txt` and the contents of `local` before replacing a packaged installation. The three most recent completed snapshots are kept in `backups`. Treat them like your saves. They include database credentials. Keep a separate offline copy of `local` before moving your installation. Never post saves, runtime configuration files or backups on GitHub.
@@ -32,7 +34,7 @@ Use the [Windows build toolchain](development.md#building-from-source), Python 3
 
 ~~~powershell
 .\release.cmd
-.\release.cmd 0.1.1 --client "D:\FFXIV" --navigation "D:\test-maps\navi"
+.\release.cmd 0.2.1 --client "D:\FFXIV" --navigation "D:\test-maps\navi"
 ~~~
 
 The first form builds the current `VERSION`. The second example advances it and selects different test inputs. A failed build leaves the selected version in place for a retry. The default test inputs are `F:\client3.3` and `server\Sapphire\bin\navi`. Allow space for a separate copy of the navigation cache and database. Smoke tests run in a disposable copy. The installer test uses a new directory, without shortcuts or uninstaller registration.
@@ -41,7 +43,9 @@ Use a new major.minor.patch number for each public release. Increment patch for 
 
 The public release repository is configured in `launcher/repository.txt`. Existing launchers use the address they shipped with. If the repository moves, first publish a transition build at the old address. No GitHub token belongs in the launcher.
 
-Upload all four files in `dist\vX.Y.Z` together to a draft release. Include the changes, save compatibility and any navigation steps in the notes. Publish as the latest stable release when ready. The script does not commit, tag, upload or publish anything.
+Before building, update [launcher/changelog.txt](../launcher/changelog.txt) with up to three short plain-text bullets. Start the GitHub release body with the same bullets. The launcher shows the first three nonblank lines, limited to 96 characters each. Put extra details below them. Mention any required save or navigation steps.
+
+Upload all four files in `dist\vX.Y.Z` together to a draft release. Publish as the latest stable release when ready. The script does not commit, tag, upload or publish anything.
 
 - `XIV_Offline_Setup_X.Y.Z.exe` is the full installer and launcher upgrade.
 - `XIV_Offline_Portable_X.Y.Z.zip` contains the same runtime for a fresh portable installation.

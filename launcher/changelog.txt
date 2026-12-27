@@ -1,0 +1,3 @@
+- Home now offers Build navigation as soon as it finds your game.
+- Other game sessions no longer block setup. Build errors stay visible.
+- Updates now show a short changelog before you download.

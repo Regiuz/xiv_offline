@@ -18,6 +18,30 @@ foreach($flag in 'draft','prerelease'){
     if(Get-Offer $release '0.9.9'){throw 'Offered a preview.'}
     $release[$flag]=$false
 }
+foreach($empty in '',"`r`n`n",([string][char]0+[char]7+[char]9)){
+    $release.body=$empty
+    if((Get-Offer $release '0.9.9') -ne '0.10.0 123'){throw 'Empty release body changed offer.'}
+}
+$release.body="First line`r`n`r`nSecond`rThird`nFourth`nFifth"
+if((Get-Offer $release '0.9.9') -ne "0.10.0 123`nFirst line`nSecond`nThird"){throw 'Release body line selection failed.'}
+$release.body=[string][char]0+'A'+[char]7+'B'+[char]9+'C'+[char]27+'D'
+if((Get-Offer $release '0.9.9') -ne "0.10.0 123`nAB CD"){throw 'Release body control sanitization failed.'}
+$release.body='Only on newer offers.'
+foreach($v in '0.10.0','1.0.0'){if(Get-Offer $release $v){throw 'Attached release notes to a non-offer.'}}
+$release.body='A'+[char]0x202E+'B'+[char]0x200B+'C'
+if((Get-Offer $release '0.9.9') -cne "0.10.0 123`nABC"){throw 'Invisible formatting characters in offer.'}
+$emoji=[char]::ConvertFromUtf32(0x1F600)
+$accented='e'+[char]0x0301
+$latin=([string][char]0xE9)*96
+$release.body=('X'+$emoji*100)+"`n"+('a'+$accented*100)+"`n"+$latin
+$offer=Get-Offer $release '0.9.9'
+$expected="0.10.0 123`n"+('X'+$emoji*95)+"`n"+('a'+$accented*95)+"`n"+$latin
+if($offer -ne $expected){throw 'Release body Unicode truncation failed.'}
+$cut=($offer -split "`n")[1]
+if([char]::IsHighSurrogate([char]$cut.Substring($cut.Length-1,1))){throw 'Release body split a surrogate pair.'}
+$markup='<b>Ship & win</b> $(1+1) <script>alert("x")</script>'
+$release.body=$markup
+if((Get-Offer $release '0.9.9') -ne "0.10.0 123`n$markup"){throw 'Release body markup was interpreted.'}
 $release.assets=$assets[0..1]
 Expect-Failure {Get-Offer $release '0.9.9'}
 $work=Join-Path $root "build\release-check-$([guid]::NewGuid())"

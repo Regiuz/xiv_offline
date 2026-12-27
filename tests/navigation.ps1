@@ -1,4 +1,4 @@
-# No game or database required. Substitute only the exporter and the game process check.
+# No game or database required. Substitute only the exporter and the process check.
 $ErrorActionPreference = 'Stop'
 $root = Join-Path ([IO.Path]::GetTempPath()) ("xiv-nav-" + [guid]::NewGuid())
 $save = "$root\local"
@@ -8,7 +8,15 @@ $exports = [Collections.Generic.List[string]]::new()
 $broken = $true
 function Status($message,$percent) {}
 function Get-Secret { [guid]::NewGuid().ToString('N') }
-function Get-Process { return $null }
+$localWorld = $false
+function Get-Process($Name) {
+    if($Name -contains 'ffxiv_dx11'){return @{Path='E:\Example Client\game\ffxiv_dx11.exe';Id=99}}
+    if($Name -contains 'server'){
+        @{Path='C:\Other\server.exe';Id=100}
+        if($localWorld){@{Path="$bin\tools\..\SERVER.exe";Id=101}}
+        if($unknownWorld){@{Path=$null;Id=102;HasExited=$false}}
+    }
+}
 function Write-Text($path,$value) { [IO.File]::WriteAllText($path,$value) }
 . "$PSScriptRoot\..\launcher\navigation.ps1"
 function Invoke-NavExport($directory,$action) {
@@ -49,6 +57,15 @@ try {
     Build-Navigation
     Build-Navigation
     if(!(Test-NavigationReady) -or ($exports -join ',') -ne 'f1f1,other_1,other_1'){throw 'Did not reuse verified maps'}
+    $localWorld = $true
+    try {Build-Navigation; throw 'Active local world accepted'}
+    catch {if($_.Exception.Message -notlike '*server is running (PID 101)*'){throw}}
+    if(!(Test-NavigationReady)){throw 'Busy server invalidated the receipt'}
+    $localWorld = $false
+    $unknownWorld = $true
+    try {Build-Navigation; throw 'Unknown server accepted'}
+    catch {if($_.Exception.Message -notlike '*Cannot identify server.exe (PID 102)*'){throw}}
+    $unknownWorld = $false
     $stamp = Get-MapStamp 'z2'
     Remove-Item -LiteralPath "$navRoot\z2\z2.visibility"
     if(!(Test-NavigationReady)){throw 'Legacy navigation receipt was invalidated'}

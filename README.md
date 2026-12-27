@@ -11,7 +11,7 @@ Bring your own Windows game client. With your approval, the launcher [automatica
 ## Quick start
 
 1. In **Options → Installation**, select the folder containing `game`. For `D:\FFXIV\game`, select `D:\FFXIV`.
-2. With the game closed, accept any required update. Then choose **Options → Build navigation** and wait for **Play**.
+2. Close the game for any required update. Then choose **Build navigation** on Home and wait for **Play**.
 3. Click **Play**, then **Start** on the title screen. The launcher creates your local database and account automatically.
 
 **Back up** the entire `local` folder with the game and services stopped. It contains saves and credentials.

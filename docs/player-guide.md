@@ -27,7 +27,7 @@ In **Options → Client executable**, choose a trusted local `.exe` to launch in
 ## Playing
 
 1. Use **Options** for language, graphics, opening behavior and the game folder. Choose experience rates and rewards under **Rules**. Changes apply to the next game session.
-2. With the game closed, choose **Options → Build navigation**. The first run can take a while. Wait for navigation verification to finish. Until then, Home shows **Set up** instead of **Play**.
+2. Even an up-to-date client needs navigation maps. Choose **Build navigation** on Home or in **Options** and wait for **Play**. The first build can take a while.
 3. Click Play. The launcher shows progress while it prepares the database, signs in through the API, starts the lobby and loads XIVOffline. On first use it also creates an isolated MariaDB data directory and a local Sapphire account.
 4. Before opening the game, the launcher waits for the world to finish loading, verifies that each service owns its port, checks the API session and character list, and requires a keepalive reply from both the world and lobby. A failed response triggers a retry. If the checks still fail, the game stays closed and the status bar identifies the service. Choose Start on the title screen to reach character selection.
 5. Closing the game ends the session. Allow the status bar to return to Ready before relaunching. Closing the launcher alone leaves the session manager responsible for cleanup after the game exits.
@@ -40,7 +40,8 @@ The launcher prefers ports 44990 for MariaDB, 44991 for the API, 44992 for the w
 
 ## Troubleshooting
 
-- **Home still shows Set up.** Check [the client folder](#client-setup), close the game and run **Options → Build navigation**. The worker reuses completed maps. See [navigation checks](development.md#navigation) if verification fails.
+- **Home still shows Set up.** Check [the client folder](#client-setup). Once the launcher recognizes it, choose **Build navigation**. On v0.1.0, close any background FFXIV sessions first and use **Options → Build navigation**.
+- **Navigation failed.** Check the message on Home or in **Options**. If it names this installation's server, close its session before retrying. Completed maps are reused. See [navigation checks](development.md#navigation) if verification fails.
 - **The game fails to open.** Use **Options → Client executable → Reset** if you previously chose a different executable. Check the selected graphics mode and the game files.
 - **Build errors.** See the [toolchain checks](development.md#toolchain-checks) and [MariaDB setup](portable-mariadb.md).
 

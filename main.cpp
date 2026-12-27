@@ -156,6 +156,8 @@ struct Launcher : Rml::EventListener {
     Task patchNext=Task::Play;
     bool patchFollowup=false;
     int mapCount=0;
+    bool canBuild=false;
+    string clientError,navigationError;
     ULONGLONG refreshDeadline=0;
     fs::path characterList="local/characters.tsv";
     int loadingPercent=-1;
@@ -911,20 +913,53 @@ struct Launcher : Rml::EventListener {
         if(done)refresh();else renderAccess();
         label("status",done?"Characters and party refreshed.":"Character refresh failed. Try again or check the session log.");
     }
+    void selectClient(const string& path){
+        if(path!=cfg.at("client"))navigationError.clear();
+        cfg["client"]=path;
+        clientError.clear();
+    }
     void renderNavigation(){
-        if(!worker)mapCount=verifiedMaps(cfg.at("client"));
+        if(!worker){
+            // This only chooses the next action. Building still runs the full client check.
+            const auto& client=cfg.at("client");
+            const auto game=fs::u8path(client)/"game";
+            error_code ec;
+            const bool found=!client.empty() && fs::is_regular_file(game/"ffxivgame.ver",ec)
+                && fs::is_directory(game/"sqpack"/"ffxiv",ec);
+            mapCount=found?verifiedMaps(client):0;
+            canBuild=found&&!mapCount;
+        }
+        renderSetup();
+    }
+    void renderSetup(){
         const bool building=task==Task::Navigation;
         const bool patching=task==Task::Patch;
         label("tasktitle",building?"BUILDING NAVIGATION":patching?"CLIENT UPDATE":"STARTING SAPPHIRE");
         label("cancelpatch","Cancel update");
         label("buildnav",building?"Building...":mapCount?"Verify and repair":"Build navigation");
         el("buildnav")->SetClass("inactive",worker!=nullptr);
-        label("navhint",building?"Preparing navigation...":mapCount?to_string(mapCount)+" maps verified.":
-            "Build maps before playing. You can resume an interrupted build.");
-        label("play",worker?(building?"Building":patching?"Updating":task==Task::Refresh?"Refreshing":"In session"):(mapCount?"Play":"Set up"));
+        const auto& error=clientError.empty()?navigationError:clientError;
+        const bool failed=!worker&&!error.empty();
+        const string guide=failed?error:canBuild?"Game folder found. Choose Build navigation to prepare the maps for your first session.":
+            "Choose the folder containing the game subfolder in Options.";
+        label("setupguide",guide);
+        label("navhint",building?"Preparing navigation...":mapCount&&!failed?to_string(mapCount)+" maps verified.":guide);
+        for(auto id:{"navhint","setupguide"})el(id)->SetClass("failed",failed);
+        label("play",worker?(building?"Building":patching?"Updating":task==Task::Refresh?"Refreshing":"In session"):
+            mapCount?"Play":canBuild?"Build navigation":"Set up");
+        el("play")->SetClass("navigation",!worker&&canBuild);
         label("mapstate",mapCount?to_string(mapCount)+" maps":"No maps");
         el("mapstate")->SetClass("missing",!mapCount);
-        show("setupguide",!worker&&!mapCount);
+        show("setupguide",!worker&&(!mapCount||failed));
+    }
+    void finishSetup(Task action,DWORD result,const string& status){
+        if(action==Task::Navigation){
+            navigationError=result||!mapCount?status:"";
+        }else if(action==Task::Patch){
+            // A successful client check (20) says nothing about a previous map failure.
+            clientError=result!=0&&result!=20?status:"";
+        }
+        renderSetup();
     }
     void setSessionControls(){
         renderAccess(true);
@@ -1048,15 +1083,33 @@ struct Launcher : Rml::EventListener {
             show("upgrade",!offer.empty()&&packaged);
             return;
         }
+        renderOffer(data);
+    }
+    void updateNotes(string notes){
+        label("notestitle","What's new in v"+(offer.empty()?string(XIV_VERSION):offer));
+        while(!notes.empty() && notes.back()=='\n')notes.pop_back();
+        // Release text is untrusted. label() escapes RML, including tags and links.
+        label("updatenotes",notes.empty()?"Open Release notes for details.":notes);
+    }
+    void renderOffer(istream& data){
         downloaded=false;
         offer.clear();
+        string header,notes,extra;
+        getline(data,header);
         unsigned long long bytes=0;
-        if(!(data>>offer>>bytes)||offer.size()>17||offer.find_first_not_of("0123456789.")!=string::npos)offer.clear();
+        istringstream fields(header);
+        if(!(fields>>offer>>bytes)||fields>>extra||!bytes||bytes>2147483648ULL||
+           offer.size()>17||offer.find_first_not_of("0123456789.")!=string::npos||
+           count(offer.begin(),offer.end(),'.')!=2||offer.starts_with('.')||offer.ends_with('.')||
+           offer.find("..")!=string::npos)offer.clear();
+        if(offer.empty())notes=snapshot("launcher/changelog.txt").str();
+        else getline(data,notes,'\0');
+        updateNotes(move(notes));
         el("updates")->SetClass("available",!offer.empty());
         label("updates",offer.empty()?"Updates":"Update ready");
         label("updatemessage",offer.empty()?"You have the latest stable release.":
             "Version "+offer+" is available ("+to_string((bytes+1048575)/1048576)+" MiB)."+
-            (packaged?" See Release notes for details.":" Use a packaged installation to upgrade."));
+            (packaged?"":" Use a packaged installation to upgrade."));
         label("upgrade","Download update");
         show("upgrade",!offer.empty()&&packaged);
     }
@@ -1066,12 +1119,13 @@ struct Launcher : Rml::EventListener {
         label("autocheck",automatic?"On":"Off");
         label("version","XIV OFFLINE   /   v" XIV_VERSION);
         label("installed","INSTALLED VERSION    " XIV_VERSION);
+        updateNotes(snapshot("launcher/changelog.txt").str());
         label("updatemessage","Updates are optional. Playing offline is always available.");
         show("upgrade",false);
         if(preview)return;
         if(fs::exists("local/upgraded.txt")){
             error_code ec;fs::remove("local/upgraded.txt",ec);
-            label("updatemessage","Updated to v" XIV_VERSION ". Open Release notes to see what changed.");
+            label("updatemessage","Updated to v" XIV_VERSION ".");
             page("updates");
         }else if(packaged&&automatic)startUpdate(L"Check");
     }
@@ -1104,7 +1158,9 @@ struct Launcher : Rml::EventListener {
             refresh();
             setSessionControls();
             if(patching){
-                if(!valid)status=result?"Client update failed. See local logs.":"Offline.";
+                if(!valid||percent>=0)status=result==20?"Client is up to date.":"Check the client update in local/session.log.";
+                finishSetup(Task::Patch,result,status);
+                if(result==20&&!mapCount&&!resume)status="Client is up to date. Navigation still needs to be built.";
                 displayStatus(status,-1);
                 if(resume){
                     try {launch(next,-1,false);}
@@ -1115,6 +1171,7 @@ struct Launcher : Rml::EventListener {
             if(!valid || percent>=0)status=result?"Startup failed. See local logs.":"Offline.";
             if(built && (!valid||percent>=0||(!result&&!mapCount)))
                 status="Navigation not confirmed. See local/session.log and retry.";
+            if(built)finishSetup(Task::Navigation,result,status);
             if(!savedId.empty()){
                 const auto character=gmCharacter();
                 if(!result&&character&&character->id==savedId&&character->gmRank==pendingGmRank)
@@ -1256,6 +1313,7 @@ struct Launcher : Rml::EventListener {
                 return;
             }
             if(id=="play"){
+                if(canBuild){launch(Task::Navigation);return;}
                 if(!mapCount){
                     page("settings");
                     label("status","Choose the folder containing game, then Build navigation. The launcher checks for patches first.");
@@ -1288,7 +1346,7 @@ struct Launcher : Rml::EventListener {
             }else if(id=="client"){
                 auto path=pickClientPath(ClientPath::Folder,cfg.at("client"));
                 if(!path.empty()){
-                    cfg[id]=path;save();
+                    selectClient(path);save();
                     patchNext=Task::Play;patchFollowup=false;
                     launch(Task::Patch,-1,false);
                 }
@@ -1323,7 +1381,7 @@ struct Launcher : Rml::EventListener {
             for(string prefix:{"slot","light","full"})
                 el(prefix+to_string(i))->AddEventListener(Rml::EventId::Click,this);
         page("home");tab("profile");rulePage(false);renderSettings();refresh();renderNavigation();
-        if(!mapCount)label("status","Build navigation before your first launch.");
+        if(!mapCount)label("status",canBuild?"Build navigation before your first launch.":"Select your game folder to begin setup.");
         doc->Show();
         Rml::ElementList selects;
         doc->GetElementsByTagName(selects,"select");
@@ -1684,16 +1742,54 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             if(app.mapCount || app.el("play")->GetInnerRML()!="Set up" ||
                app.el("renderer")->GetInnerRML()!="Custom .exe")return 100;
         }
-        if(preview && frame==52)app.page("settings");
+        if(preview && frame==52){
+            // A valid client without a receipt needs a build, even after a successful recheck.
+            const auto client=app.rosterRoot+"client";
+            fs::create_directories(client+"/game/sqpack/ffxiv");
+            saveFile(client+"/game/ffxivgame.ver","2016.07.05.0000.0001");
+            app.selectClient(client);
+            app.renderNavigation();
+            app.finishSetup(Launcher::Task::Patch,20,"Client is up to date.");
+            if(!app.canBuild||app.mapCount||app.el("play")->GetInnerRML()!="Build navigation")return 104;
+            const string busy="This installation's server is running (PID 1234). Close its session and retry Build navigation.";
+            app.finishSetup(Launcher::Task::Navigation,1,busy);
+            app.selectClient(client);
+            app.finishSetup(Launcher::Task::Patch,20,"Client is up to date.");
+            for(auto id:{"setupguide","navhint"})
+                if(app.el(id)->GetInnerRML()!=busy||!app.el(id)->IsClassSet("failed"))return 105;
+        }
         if(preview && frame==54){
+            auto play=app.el("play");
+            if(ctx->GetElementAtPoint(play->GetAbsoluteOffset()+play->GetBox().GetSize()*0.5f)!=play ||
+               play->GetBox().GetSize().y>75 || !app.el("setupguide")->IsVisible())return 106;
+            app.page("settings");
+            ctx->Update();
             auto bottom=[&](const char* id){
                 auto element=app.el(id);
                 return element->GetAbsoluteOffset().y+element->GetBox().GetSize().y;
             };
             if(bottom("navhint")>bottom("options"))return 101;
+            app.selectClient("C:\\Games\\missing");
+            app.renderNavigation();
+            if(app.canBuild||app.el("navhint")->IsClassSet("failed"))return 107;
             app.page("updates");
-            app.label("updatemessage","Version 0.2.0 is available (84 MiB). See Release notes for details.");
-            app.show("upgrade",true);
+            app.packaged=true;
+            istringstream invalid("1..2 123\nInvalid offer");
+            app.renderOffer(invalid);
+            if(!app.offer.empty())return 112;
+            istringstream empty("0.3.0 88080384");
+            app.renderOffer(empty);
+            if(app.offer!="0.3.0"||app.el("updatenotes")->GetInnerRML()!="Open Release notes for details.")return 108;
+            istringstream markup("0.3.0 88080384\n<button>test</button> & more");
+            app.renderOffer(markup);
+            if(app.el("updatenotes")->GetInnerRML().find("<button>")!=string::npos)return 109;
+            istringstream current;
+            app.renderOffer(current);
+            auto notes=snapshot("launcher/changelog.txt").str();
+            if(!app.offer.empty()||notes.empty()||app.el("updatenotes")->GetInnerRML().empty())return 110;
+            istringstream available("0.3.0 88080384\n"+notes);
+            app.renderOffer(available);
+            if(app.offer!="0.3.0"||app.el("notestitle")->GetInnerRML().find("0.3.0")==string::npos)return 111;
         }
         if(preview && frame==56){
             for(auto id:{"autocheck","checknow","upgrade","releasenotes","rollback"}){

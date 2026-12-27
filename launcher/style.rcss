@@ -20,10 +20,13 @@ option[disabled] { color:#819bb0; cursor:default; }
 #nav { right:40px; top:0px; }
 #nav button { width:118px; height:65px; line-height:65px; font-size:18px; color:#b5c7dc; background-color:transparent; padding:0px; border:0px; border-bottom:3px transparent; }
 #nav #updates.available { color:#ffce93; border-bottom-color:#ffce93; }
-#setupguide { margin-top:23px; color:#c6e7fa; }
+#setupguide { margin-top:23px; max-height:48px; overflow:hidden; word-break:break-all; color:#c6e7fa; }
+#setupguide.failed, #navhint.failed { color:#ffce93; }
 #updatepage { left:332px; width:642px; padding:23px 32px; height:484px; }
-#updatepage .label { margin-top:18px; margin-bottom:10px; }
-#updatemessage { margin-top:14px; height:52px; }
+#updatepage .heading { margin-bottom:6px; }
+#updatepage .label { margin-top:9px; margin-bottom:6px; }
+#updatenotes { height:66px; line-height:21px; overflow:auto; white-space:pre-wrap; word-break:break-all; color:#e4edf5; }
+#updatemessage { margin-top:7px; height:45px; line-height:21px; color:#b7deed; }
 #upgrade { width:228px; line-height:26px; }
 #nav button.chosen { color:#f6fcff; background-color:#1a2c43; border-bottom-color:#94d6e7; }
 #nav button:hover, #nav button:focus-visible { color:#ffffff; background-color:#263e59; }
@@ -39,6 +42,7 @@ option[disabled] { color:#819bb0; cursor:default; }
 .primary { font-family:Georgia; background-color:#802948; border:1px #a64c67; color:#fffaff; }
 .primary:hover, .primary:focus { background-color:#9e3656; color:#ffffff; border-color:#d392a8; }
 #play { right:0px; top:-4px; width:256px; line-height:50px; font-size:29px; letter-spacing:2px; }
+#play.navigation { font-size:24px; letter-spacing:0px; }
 #startup { display:none; position:absolute; top:-9px; width:972px; }
 #cancelpatch { display:none; position:absolute; top:12px; right:90px; width:170px; line-height:22px; }
 #stage { margin:9px 0px 15px; font-family:Georgia; font-size:23px; color:#eef5fc; }
@@ -56,7 +60,7 @@ option[disabled] { color:#819bb0; cursor:default; }
 .row select { float:right; width:272px; margin-top:3px; }
 #clientexe { text-overflow:ellipsis; }
 #resetexe { width:60px; margin:3px 0px 0px 8px; }
-#navhint { margin-top:6px; font-size:15px; line-height:21px; color:#b7deed; }
+#navhint { margin-top:6px; font-size:15px; line-height:21px; color:#b7deed; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #buildnav.inactive, #client.inactive, #clientexe.inactive, #resetexe.inactive { background-color:#192c42; border-color:#30445b; color:#849bb0; cursor:default; }
 #client { display:block; text-align:left; margin:6px 0px; width:612px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #ruletabs { position:absolute; top:25px; left:260px; }

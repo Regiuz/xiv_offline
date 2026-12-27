@@ -55,12 +55,19 @@ function Get-VerifiedMaps($total) {
     return $valid
 }
 function Build-Navigation {
-    $running = Get-Process -Name ffxiv,ffxiv_dx11 -ErrorAction SilentlyContinue
-    if(!$running -and $settings.clientexe -and [IO.File]::Exists($settings.clientexe)){
-        $name = [WildcardPattern]::Escape([IO.Path]::GetFileNameWithoutExtension($settings.clientexe))
-        $running = Get-Process -Name $name -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $settings.clientexe }
+    # The session lock excludes Play. Also guard a world left running after its
+    # worker exited. The exporter only reads the client, even if another game uses it.
+    $worldPath = [IO.Path]::GetFullPath("$bin\server.exe")
+    foreach($process in Get-Process -Name server -ErrorAction SilentlyContinue){
+        $path = $process.Path
+        if(!$path){
+            if($process.HasExited){continue}
+            throw "Cannot identify server.exe (PID $($process.Id)). Check its location in Task Manager before retrying."
+        }
+        if([IO.Path]::GetFullPath($path) -eq $worldPath){
+            throw "This installation's server is running (PID $($process.Id)). Close its session and retry Build navigation."
+        }
     }
-    if($running){throw 'Close the game before building navigation.'}
     if(![IO.File]::Exists("$bin\tools\nav_export.exe")){throw 'Missing nav_export.exe. Run build.cmd with the launcher closed.'}
     Status 'Reading client maps' 1
     [IO.Directory]::CreateDirectory($navRoot) | Out-Null

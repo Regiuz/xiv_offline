@@ -11,7 +11,8 @@
 <div id="installed" class="label"></div>
 <div class="row">Check GitHub on startup<button id="autocheck"></button></div>
 <div class="row">Stable releases<button id="checknow">Check now</button></div>
-<div class="row">What's new<button id="releasenotes">Release notes</button></div>
+<div class="row"><span id="notestitle">What's new</span><button id="releasenotes">Release notes</button></div>
+<div id="updatenotes" class="copy"></div>
 <div id="updatemessage" class="copy"></div>
 <button id="upgrade" class="primary">Download update</button>
 <div class="label">RECOVERY</div>
@@ -25,7 +26,7 @@
 <div class="metric"><div class="label">NAVIGATION</div><div id="mapstate"></div></div>
 </div>
 <button id="play" class="primary">Play</button>
-<div id="setupguide" class="copy">1. Choose your game folder &nbsp; / &nbsp; 2. Update to 3.3 if needed &nbsp; / &nbsp; 3. Build navigation</div>
+<div id="setupguide" class="copy"></div>
 <div id="startup">
 <div id="tasktitle" class="label">STARTING SAPPHIRE</div>
 <button id="cancelpatch">Cancel update</button>

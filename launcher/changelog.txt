@@ -1,1 +1,3 @@
-- Before starting PowerShell, the launcher removes a script's Windows download mark only when its contents match a hash embedded in the executable. If removal fails, it shows how to finish setup.
+- On Windows, the launcher unblocks verified scripts. Fixed NPC movement in Notorious Biggs.
+- All 10 jobs get level 45 armor in stages and keep both sets. Fixed Disorderly Conduct turn-in.
+- Fixed Way of the Conjurer kills, Cleric Stance effects and Cure targeting in Trial by Water.

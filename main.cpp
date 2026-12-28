@@ -9,6 +9,7 @@
 #include "launcher/artwork.h"
 #include "launcher/resource.h"
 #include "launcher/script_zone.h"
+#include "script_hashes.h"
 #include "launcher/gear.h"
 #include "launcher/zipatch.h"
 #include "version.h"
@@ -254,7 +255,10 @@ struct Launcher : Rml::EventListener {
         if(gearOpen)loadGear(true);
     }
     static fs::path blockedScript(const vector<fs::path>& scripts){
-        for(const auto& script:scripts)if(hasInternetMark(script))return script;
+        // Just before PowerShell starts, remove the download mark from each
+        // script that matches this build's embedded hash. Anything else keeps
+        // its mark and is reported so the user gets the unblock instructions.
+        for(const auto& script:scripts)if(!unblockScript(script,launcherScriptHashes))return script;
         return {};
     }
     static void warnBlockedScript(const fs::path& script){

@@ -495,12 +495,6 @@ try {
             $params += 'SYS.Region=3',"language=$($settings.language)",'version=1.0.0.0','DEV.MaxEntitledExpansionID=1','DEV.GMServerHost=127.0.0.1'
             Status 'Opening the game' 100
             $client=Start-Process -FilePath $exe -WorkingDirectory $game -ArgumentList $params -PassThru
-            # The HUD inherits this session's channel and exits with this exact client.
-            try {
-                Start-Process -WindowStyle Hidden -FilePath "$root\XIV_OFFLINE.exe" -WorkingDirectory $root -ArgumentList @('--palace-hud', $client.Id)
-            } catch {
-                Write-SessionLog "Palace HUD unavailable. $($_.Exception.Message)"
-            }
             $last=''
             while(!$client.WaitForExit(300)){
                 foreach($child in $maria,$api,$lobby,$world){Test-Child $child}

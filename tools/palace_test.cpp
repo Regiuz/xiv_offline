@@ -116,7 +116,7 @@ struct InstanceContentScript {
 }
 }
 #define EXPOSE_SCRIPT(x)
-#include "../server/Sapphire/src/xiv_offline/PalaceHud.h"
+#include "../server/Sapphire/src/xiv_offline/PalaceNative.h"
 namespace Sapphire::World::Palace {
 void advanceToEntrance(Entity::Player& player){
   player.pos={Rooms[0].x,Rooms[0].y,Rooms[0].z};
@@ -155,7 +155,7 @@ void assertRouteEObjs( const InstanceContent& floor, uint32_t route )
     check( 2002872, walls[ route ][ i ], P::Routes[ route ][ ( i + 1 ) / 2 ] );
   std::sort( ids.begin(), ids.end() );
   assert( std::adjacent_find( ids.begin(), ids.end() ) == ids.end() );
-  assert( floor.eobjs.size() == ids.size() + 1 + P::CofferCount );
+  assert( floor.eobjs.size() == ids.size() + 1 + P::CofferCount + static_cast< uint32_t >( P::TrapKind::Count ) );
   for( uint32_t i = 0; i < P::CofferCount; ++i )
   {
     auto& obj = *floor.eobjs.at( P::cofferName( i ) );
@@ -165,13 +165,7 @@ void assertRouteEObjs( const InstanceContent& floor, uint32_t route )
   }
 }
 
-void assertMarker( P::Marker m, float ex, float ez )
-{
-  assert( std::fabs( m.x - ex ) <= 0.01f );
-  assert( std::fabs( m.z - ez ) <= 0.01f );
-}
-
-void assertHud()
+void assertNativeMap()
 {
   // Room centers use large-room offsets while anchors stay within the 16m box.
   for( uint32_t room = 0; room < 8; ++room )
@@ -185,15 +179,16 @@ void assertHud()
     assert( std::fabs( z - P::Rooms[ room ].z ) <= 16.f );
   }
 
-  const float nan = std::numeric_limits<float>::quiet_NaN();
-  const float inf = std::numeric_limits<float>::infinity();
   assert( P::discover( P::RouteCount, 0xFFFFFFFFu, 0.f, 0.f ) == 0 );
   // The southern passage is visible on the walkway before the room center
   // comes within 16 m. A clear must never precede its map tile.
   constexpr auto beforePassage = 1u | ( 1u << 2 ) | ( 1u << 5 ) | ( 1u << 1 );
   constexpr auto withPassage = beforePassage | ( 1u << 4 );
   assert( P::discover( 3, beforePassage, -355.75f, 329.f ) == beforePassage );
-  assert( P::discover( 3, beforePassage, -355.75f, 335.66f ) == withPassage );
+  uint32_t occupied = 1;
+  assert( P::discover( 3, beforePassage, -355.75f, 335.66f, 1, &occupied ) == withPassage );
+  assert( occupied == 1 );
+  assert( P::discover( 3, withPassage, -355.f, 344.3f, 1, &occupied ) == withPassage && occupied == 4 );
   assert( P::discover( 3, beforePassage, -355.75f, 340.64f ) == withPassage );
 
   for( uint32_t route = 0; route < P::RouteCount; ++route )
@@ -254,90 +249,53 @@ void assertHud()
     assert( P::discover( route, 0, cx + 16.01f, cz ) == 1u );
     assert( P::discover( route, 0, cx, cz - 16.01f ) == 1u );
 
-    // Logical grid projection at every route center and along every route edge.
-    for( uint32_t i = 0; i < P::GuardCount + 2; ++i )
+    // Each floor is encoded against the physical room grid, including
+    // both sides of each corridor and the short Floor 10 boss path.
+    for( uint32_t n = 1; n <= P::LastFloor; ++n )
     {
-      const uint32_t room = P::Routes[ route ][ i ];
-      float x, z;
-      P::roomCenter( room, x, z );
-      assertMarker( P::locate( route, x, z ), static_cast<float>( P::Cells[ room ].x ),
-                    static_cast<float>( P::Cells[ room ].z ) );
+      const auto count = P::objectiveCount( n ) + 2;
+      const auto cells = P::nativeRooms( route, 1, n );
+      const auto revealed = P::nativeRooms( route, 0xff, n );
+      uint32_t current = 0;
+      assert( std::count_if( cells.begin(), cells.end(), []( auto c ){ return c != 0; } ) == count );
+      for( uint32_t i = 0; i < count; ++i )
+      {
+        const auto room = P::Routes[ route ][ i ];
+        const auto cell = P::MapCell[ room ];
+        const auto& p = P::Rooms[ room ];
+        assert( ( P::discover( route, 0xff, p.x, p.z, n, &current ) & ( 1u << room ) ) && current == room );
+        P::discover( route, 0xff, 0, 0, n, &current );
+        assert( current == room );
+        assert( ( cells[ cell ] & 0xf0 ) == ( i == 0 ? 0xc0 : i + 1 == count ? 0x20 : 0 ) );
+        assert( revealed[ cell ] == ( cells[ cell ] | 0x80 ) );
+        if( !i ) continue;
+        const auto prev = P::MapCell[ P::Routes[ route ][ i - 1 ] ];
+        switch( cell - prev )
+        {
+          case 1: assert( prev / 5 == cell / 5 && ( cells[ prev ] & 8 ) && ( cells[ cell ] & 4 ) ); break;
+          case -1: assert( prev / 5 == cell / 5 && ( cells[ prev ] & 4 ) && ( cells[ cell ] & 8 ) ); break;
+          case 5: assert( ( cells[ prev ] & 2 ) && ( cells[ cell ] & 1 ) ); break;
+          case -5: assert( ( cells[ prev ] & 1 ) && ( cells[ cell ] & 2 ) ); break;
+          default: assert( false );
+        }
+      }
     }
-    for( uint32_t i = 0; i + 1 < P::GuardCount + 2; ++i )
-    {
-      const uint32_t a = P::Routes[ route ][ i ];
-      const uint32_t b = P::Routes[ route ][ i + 1 ];
-      float ax, az, bx, bz;
-      P::roomCenter( a, ax, az );
-      P::roomCenter( b, bx, bz );
-      const float mx = ( ax + bx ) * 0.5f, mz = ( az + bz ) * 0.5f;
-      const float cmx = ( P::Cells[ a ].x + P::Cells[ b ].x ) * 0.5f;
-      const float cmz = ( P::Cells[ a ].z + P::Cells[ b ].z ) * 0.5f;
-      assertMarker( P::locate( route, mx, mz ), cmx, cmz );
-      const float dx = bx - ax, dz = bz - az;
-      const float len = std::hypot( dx, dz );
-      assert( len > 16.f );
-      const float ox = -dz / len * 5.f, oz = dx / len * 5.f;
-      assertMarker( P::locate( route, mx + ox, mz + oz ), cmx, cmz );
-    }
-
-    // Positions beyond the first and last centers clamp to the endpoints.
-    const uint32_t first = P::Routes[ route ][ 0 ];
-    const uint32_t last = P::Routes[ route ][ P::GuardCount + 1 ];
-    float ax, az, bx, bz;
-    P::roomCenter( first, ax, az );
-    P::roomCenter( P::Routes[ route ][ 1 ], bx, bz );
-    float dx = bx - ax, dz = bz - az, len = std::hypot( dx, dz );
-    assertMarker( P::locate( route, ax - dx / len * 10.f, az - dz / len * 10.f ),
-                  static_cast<float>( P::Cells[ first ].x ), static_cast<float>( P::Cells[ first ].z ) );
-    P::roomCenter( last, ax, az );
-    P::roomCenter( P::Routes[ route ][ P::GuardCount ], bx, bz );
-    dx = ax - bx;
-    dz = az - bz;
-    len = std::hypot( dx, dz );
-    assertMarker( P::locate( route, ax + dx / len * 10.f, az + dz / len * 10.f ),
-                  static_cast<float>( P::Cells[ last ].x ), static_cast<float>( P::Cells[ last ].z ) );
   }
-
-  assertMarker( P::locate( P::RouteCount, 0.f, 0.f ), 0.f, 0.f );
-  assertMarker( P::locate( 0, nan, 0.f ), 0.f, 0.f );
-  assertMarker( P::locate( 0, 0.f, inf ), 0.f, 0.f );
-
-  P::HudState hud;
-  hud.stamp = 1000; hud.route = 0; hud.seen = 1; hud.kills = 0;
-  hud.x = 1; hud.z = 2; hud.facing = 0.5f;
-  assert( P::visible( hud, 1000 ) );
-  assert( P::visible( hud, 2999 ) );
-  assert( !P::visible( hud, 3000 ) );
-  assert( !P::visible( hud, 999 ) );
-  hud.stamp = 0;
-  assert( !P::visible( hud, 1000 ) );
-  hud.stamp = 1000;
-  hud.route = P::RouteCount - 1;
-  assert( P::visible( hud, 1000 ) );
-  hud.route = P::RouteCount;
-  assert( !P::visible( hud, 1000 ) );
-  hud.route = 0;
-  hud.kills = P::GuardCount;
-  assert( P::visible( hud, 1000 ) );
-  hud.kills = P::GuardCount + 1;
-  assert( !P::visible( hud, 1000 ) );
-  hud.kills = 0;
-  hud.seen = 0;
-  assert( !P::visible( hud, 1000 ) );
-  hud.seen = 2;
-  assert( !P::visible( hud, 1000 ) );
-  hud.seen = 1;
-  hud.x = nan;
-  assert( !P::visible( hud, 1000 ) );
-  hud.x = 1;
-  hud.z = inf;
-  assert( !P::visible( hud, 1000 ) );
-  hud.z = 2;
-  hud.facing = -inf;
-  assert( !P::visible( hud, 1000 ) );
-  hud.facing = 0.5f;
-  assert( P::visible( hud, 1000 ) );
+  const std::array< uint8_t, 25 > empty{};
+  assert( P::passageProgress( 1, 0 ) == 0 && P::passageProgress( 1, 1 ) == 3 );
+  assert( P::passageProgress( 1, 2 ) == 7 && P::passageProgress( 1, 3 ) == 11 );
+  assert( P::passageProgress( 10, 0 ) == 0 && P::passageProgress( 10, 1 ) == 11 );
+  assert( P::nativeRooms( P::RouteCount, 1, 1 ) == empty );
+  assert( P::nativeRooms( 0, 1, 0 ) == empty && P::nativeRooms( 0, 1, 201 ) == empty );
+  InstanceContent f;
+  f.setCustomVar( P::Sight, 1 );
+  f.setCustomVar( P::Strength, 2 );
+  f.setCustomVar( P::Steel, 3 );
+  f.setCustomVar( P::Purity, 4 );
+  assert( P::packedPomanders( f ) == 0xc0e4 );
+  assert( std::string( P::pomanderCommand( 1 ) ) == "sight" && std::string( P::pomanderCommand( 2 ) ) == "strength" );
+  assert( std::string( P::pomanderCommand( 3 ) ) == "steel" && std::string( P::pomanderCommand( 7 ) ) == "purity" );
+  assert( !P::pomanderCommand( 0 ) && !P::pomanderCommand( 16 ) && !P::pomanderCommand( 0xffffffff ) );
 }
 
 void assertRewards()
@@ -541,18 +499,28 @@ void assertHazards()
     pinTraps( floor, P::TrapKind::Mine, P::TrapKind::Weakness );
     floor.setCustomVar( P::TrapSite0, 8 );
     floor.setCustomVar( P::TrapSite1, 2 );
+    auto mine = floor.getEObjByName( "PalaceTrap_0" );
+    auto weakness = floor.getEObjByName( "PalaceTrap_1" );
+    assert( mine->hidden && weakness->hidden );
     floor.setCustomVar( P::SightActive, 1 );
     move( P::trapPosition( route, 1 ) );
     tick( 1 );
+    assert( !mine->hidden && !weakness->hidden && mine->pos.x == P::trapPosition( route, 8 ).x );
+    assert( player->messages.back() == "Sight reveals an armed trap 3m east." );
+    const auto warnings = player->messages.size();
+    tick( 1 );
+    assert( player->messages.size() == warnings );
     move( P::trapPosition( route, 4 ) );
     tick( 2 );
     assert( !floor.getCustomVar( P::Triggered ) );
     move( P::trapPosition( route, 8 ) );
     tick( 3 );
     assert( player->hp == 20 && P::visibleTraps( floor ) == ( 1u << 2 ) );
+    assert( mine->hidden && !weakness->hidden );
     move( P::trapPosition( route, 2 ) );
     tick( 4 );
     assert( floor.getCustomVar( P::WeakUntil ) == 60004 && !P::visibleTraps( floor ) );
+    assert( mine->hidden && weakness->hidden );
     floor.setState( DutyReset );
     script.onStateChange( floor, DutyInProgress, DutyReset );
     floor.setState( DutyInProgress );
@@ -604,11 +572,14 @@ void assertHazards()
     floor.setCustomVar( P::SteelUntil, 60000 );
     assert( P::outgoing( floor, 100, 11100 ) == ( pox ? 94 : 104 ) );
     assert( P::incoming( floor, 100, 11100 ) == 72 );
+    const auto carried = route % 4;
+    floor.setCustomVar( P::Purity, carried );
     P::openCoffer( floor, player->pos, 7 );
     tick( 11500 );
-    assert( player->hp == ( pox ? 69 : 70 ) && floor.getCustomVar( P::Purity ) == 1 );
+    const auto stacked = std::min( carried + 1, P::MaxPomanders );
+    assert( player->hp == ( pox ? 69 : 70 ) && floor.getCustomVar( P::Purity ) == stacked );
     P::usePomander( floor, "purity", 12000 );
-    assert( !floor.getCustomVar( P::PoxUntil ) && floor.getCustomVar( P::Purity ) == ( pox ? 0 : 1 ) );
+    assert( !floor.getCustomVar( P::PoxUntil ) && floor.getCustomVar( P::Purity ) == stacked - ( pox ? 1 : 0 ) );
     assert( P::outgoing( floor, 100, 69000 ) == 100 && P::incoming( floor, 100, 69000 ) == 100 );
     floor.setState( DutyReset );
     script.onStateChange( floor, DutyInProgress, DutyReset );
@@ -885,7 +856,7 @@ int main()
   assertNewTraps();
   assertSets( dir );
   assertItems();
-  assertHud();
+  assertNativeMap();
   ThePalaceoftheDeadFloors110 script;
   Common::offline = false;
   InstanceContent normal;

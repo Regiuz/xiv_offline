@@ -1437,13 +1437,7 @@ static void capture(int width,int height,int index){
     ofstream out("build/preview"+to_string(index)+".bmp",ios::binary);
     out.write((char*)&f,sizeof(f));out.write((char*)&h,sizeof(h));out.write((char*)pixels.data(),pixels.size());
 }
-int runPalaceHud(DWORD gamePid);
 int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
-    if(string_view(args).starts_with("--palace-hud ")){
-        char* end=nullptr;
-        const auto pid=strtoul(args+13,&end,10);
-        return pid && !*end ? runPalaceHud(pid) : 2;
-    }
     // The launcher already holds the UI mutex while the worker applies a patch.
     if(string_view(args).starts_with("--apply-zipatch")){
         int argc=0;

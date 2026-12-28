@@ -34,7 +34,7 @@ add_library(zipatch STATIC launcher/zipatch.cpp
   ${zlib_src}/zutil.c ${zlib_src}/adler32.c ${zlib_src}/crc32.c)
 target_include_directories(zipatch PRIVATE ${zlib_src})
 target_compile_definitions(zipatch PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
-add_executable(XIV_OFFLINE WIN32 main.cpp launcher/launcher.rc launcher/palace_hud.cpp
+add_executable(XIV_OFFLINE WIN32 main.cpp launcher/launcher.rc
   ${backends}/RmlUi_Backend_Win32_GL2.cpp
   ${backends}/RmlUi_Platform_Win32.cpp
   ${backends}/RmlUi_Renderer_GL2.cpp)
@@ -43,6 +43,6 @@ set_source_files_properties(launcher/launcher.rc PROPERTIES
 target_include_directories(XIV_OFFLINE PRIVATE ${backends} launcher "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_definitions(XIV_OFFLINE PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_compile_options(XIV_OFFLINE PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
-target_link_libraries(XIV_OFFLINE PRIVATE zipatch RmlUi::Core opengl32 shell32 ole32 windowscodecs gdiplus)
+target_link_libraries(XIV_OFFLINE PRIVATE zipatch RmlUi::Core opengl32 shell32 ole32 windowscodecs)
 set(XIV_LAUNCHER_OUTPUT "${CMAKE_SOURCE_DIR}" CACHE PATH "Launcher executable directory")
 set_target_properties(XIV_OFFLINE PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${XIV_LAUNCHER_OUTPUT}")

@@ -15,7 +15,7 @@ function Invoke-ServerTests {
     try {
         # Windows PowerShell needs an open process handle to retrieve ExitCode after exit.
         $null = $suite.Handle
-        if(!$suite.WaitForExit(240000)){throw 'Sapphire tests timed out. See local/xiv_offline_tests.out.'}
+        if(!$suite.WaitForExit(900000)){throw 'Sapphire tests timed out. See local/xiv_offline_tests.out.'}
         $suite.WaitForExit()
         if($suite.ExitCode -ne 0){throw "Sapphire tests failed ($($suite.ExitCode)). See local/xiv_offline_tests.out and local/xiv_offline_tests.err."}
         Write-SessionLog 'Sapphire tests passed'

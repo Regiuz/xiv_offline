@@ -1,0 +1,5 @@
+#pragma once
+// Generated from launcher/*.ps1 at configure time. Download marks are cleared
+// only for scripts whose bytes match these hashes.
+static constexpr KnownScript launcherScriptHashes[] = {
+@XIV_SCRIPT_HASHES@};

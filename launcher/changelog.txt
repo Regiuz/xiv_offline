@@ -1,1 +1,1 @@
-- If Windows blocks a downloaded script, the launcher now shows how to finish setup.
+- Before starting PowerShell, the launcher removes a script's Windows download mark only when its contents match a hash embedded in the executable. If removal fails, it shows how to finish setup.

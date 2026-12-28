@@ -6,7 +6,7 @@ Play **Final Fantasy XIV 3.3** solo on Windows with a local [Sapphire](https://g
 
 **[Get the latest release](https://github.com/Regiuz/xiv_offline/releases/latest)**. Run the setup executable or extract the portable ZIP into a writable folder and open `XIV_OFFLINE.exe`.
 
-**If Windows blocks a script** or the client update prompt never appears, use the Setup installer. For a portable install, verify the ZIP's SHA-256 against `checksums.sha256` from the official release. If it matches, right-click the ZIP, select **Properties → Unblock → Apply**, then extract it again into a fresh folder. Keep your existing `local` folder safe if you already have saves. Leave PowerShell's execution policy unchanged.
+**If Windows blocks a script** or the client update prompt never appears, the launcher clears a script's download mark right before running it, but only when its bytes match a hash embedded in the executable. If a warning still appears, use the Setup installer or verify the portable ZIP's SHA-256 against `checksums.sha256` from the official release. If it matches, right-click the ZIP, select **Properties → Unblock → Apply**, then extract it again into a fresh folder. Keep your existing `local` folder safe if you already have saves. Leave PowerShell's execution policy unchanged.
 
 Bring your own Windows game client. With your approval, the launcher automatically upgrades supported older clients to **3.3**, including missing Heavensward data. It keeps the original as a backup.
 

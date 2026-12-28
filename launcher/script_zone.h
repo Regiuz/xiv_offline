@@ -3,8 +3,12 @@
 #include <array>
 #include <cstddef>
 #include <filesystem>
+#include <string>
 #include <string_view>
+#include <vector>
 #include <windows.h>
+#include <bcrypt.h>
+#pragma comment(lib, "bcrypt.lib")
 
 namespace script_zone_detail {
 
@@ -133,4 +137,111 @@ inline bool hasInternetMark(const std::filesystem::path& script)
     const std::string_view text = script_zone_detail::decodeText(
         bytes.data(), bytesRead, decoded.data(), decoded.size());
     return script_zone_detail::hasInternetZoneId(text);
+}
+
+// Lowercase SHA-256 of a file's bytes. Returns false if the file cannot be read.
+inline bool sha256Hex(const std::filesystem::path& file, std::string& hex)
+{
+    hex.clear();
+
+    const HANDLE handle = CreateFileW(file.c_str(), GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (handle == INVALID_HANDLE_VALUE)
+        return false;
+
+    BCRYPT_ALG_HANDLE algorithm = nullptr;
+    BCRYPT_HASH_HANDLE hash = nullptr;
+    bool ok = false;
+
+    if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0) {
+        DWORD objectSize = 0;
+        DWORD digestSize = 0;
+        DWORD written = 0;
+        if (BCryptGetProperty(algorithm, BCRYPT_OBJECT_LENGTH,
+                 reinterpret_cast<PUCHAR>(&objectSize), sizeof(objectSize), &written, 0) == 0
+            && BCryptGetProperty(algorithm, BCRYPT_HASH_LENGTH,
+                 reinterpret_cast<PUCHAR>(&digestSize), sizeof(digestSize), &written, 0) == 0
+            && digestSize <= 64) {
+            std::vector<unsigned char> object(objectSize > 0 ? objectSize : 1);
+            if (BCryptCreateHash(algorithm, &hash, object.data(), objectSize,
+                                 nullptr, 0, 0) == 0) {
+                std::array<unsigned char, 8192> chunk;
+                bool readOk = true;
+                for (;;) {
+                    DWORD count = 0;
+                    if (!ReadFile(handle, chunk.data(),
+                                  static_cast<DWORD>(chunk.size()), &count, nullptr)) {
+                        readOk = false;
+                        break;
+                    }
+                    if (count == 0)
+                        break;
+                    if (BCryptHashData(hash, chunk.data(), count, 0) != 0) {
+                        readOk = false;
+                        break;
+                    }
+                }
+
+                std::array<unsigned char, 64> digest{};
+                if (readOk && BCryptFinishHash(hash, digest.data(), digestSize, 0) == 0) {
+                    static constexpr char digits[] = "0123456789abcdef";
+                    hex.reserve(digestSize * 2);
+                    for (DWORD i = 0; i < digestSize; ++i) {
+                        hex.push_back(digits[digest[i] >> 4]);
+                        hex.push_back(digits[digest[i] & 0x0F]);
+                    }
+                    ok = true;
+                }
+            }
+        }
+    }
+
+    if (hash)
+        BCryptDestroyHash(hash);
+    if (algorithm)
+        BCryptCloseAlgorithmProvider(algorithm, 0);
+    CloseHandle(handle);
+    return ok;
+}
+
+// A script this build may unblock, with the SHA-256 generated at build time.
+struct KnownScript
+{
+    const wchar_t* name;
+    const char* sha256;
+};
+
+// Removes the download mark from script only when its bytes match the hash
+// embedded for that exact path. Returns true when there is nothing to do
+// (no mark) or when the mark was removed. Returns false when a mark exists but
+// the script is unknown, was modified, or the mark cannot be deleted.
+inline bool unblockScript(const std::filesystem::path& script,
+                          const KnownScript* scripts, std::size_t count)
+{
+    if (!hasInternetMark(script))
+        return true;
+
+    const std::filesystem::path name = script.lexically_normal();
+    for (std::size_t i = 0; i < count; ++i) {
+        if (name != std::filesystem::path(scripts[i].name))
+            continue;
+
+        std::string actual;
+        if (!sha256Hex(script, actual)
+            || !script_zone_detail::equalsAsciiIgnoreCase(actual, scripts[i].sha256))
+            return false;
+
+        std::filesystem::path stream = script;
+        stream += L":Zone.Identifier";
+        return DeleteFileW(stream.c_str()) != 0;
+    }
+    return false;
+}
+
+template <std::size_t N>
+inline bool unblockScript(const std::filesystem::path& script,
+                          const KnownScript (&scripts)[N])
+{
+    return unblockScript(script, scripts, N);
 }

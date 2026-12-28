@@ -1,3 +1,3 @@
-- Palace of the Dead now uses the native map, passage gauge and pomander controls.
-- Fixed black screens across 56 ARR quests, hunt counters and the Fatal Seduction flute.
-- Restored Aethernet departures and quest object casting, including No Lady Is an Island.
+- Food buffs now keep their remaining time when you log out.
+- Fixed Ul'dah Aethernet departures and the dark flash on healing spells.
+- Fixed two Ul'dah quest cutscenes and improved quest interaction timing.

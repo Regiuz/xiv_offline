@@ -1,3 +1,3 @@
-- Wine support is experimental. The launcher can now run without PowerShell.
-- Bundled fonts and a new image decoder help text and artwork display correctly.
-- Launcher controls and artwork now scale together on high-DPI displays.
+- Fixed post-ARR quest progression through Before the Dawn.
+- Updated dungeon mechanics, enemy patrols and FATE escort routes.
+- Fixed area attacks against party members and inventory errors during trades.

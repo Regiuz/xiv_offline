@@ -1,3 +1,3 @@
-- Retuned Dzemael Darkhold, Amdapor Keep and Pharos Sirius.
-- Fixed dialogue and the Fantastic Voyage trouser reward.
-- Updated mounts, FATEs and combat.
+- Restored normal action queuing when entering a zone.
+- Restored combo and hit feedback in combat.
+- Unlocked Halatali for characters who completed Hallo Halatali.

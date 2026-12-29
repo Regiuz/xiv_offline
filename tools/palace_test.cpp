@@ -155,7 +155,7 @@ void assertRouteEObjs( const InstanceContent& floor, uint32_t route )
     check( 2002872, walls[ route ][ i ], P::Routes[ route ][ ( i + 1 ) / 2 ] );
   std::sort( ids.begin(), ids.end() );
   assert( std::adjacent_find( ids.begin(), ids.end() ) == ids.end() );
-  assert( floor.eobjs.size() == ids.size() + 1 + P::CofferCount + static_cast< uint32_t >( P::TrapKind::Count ) );
+  assert( floor.eobjs.size() == ids.size() + 1 + P::CofferCount );
   for( uint32_t i = 0; i < P::CofferCount; ++i )
   {
     auto& obj = *floor.eobjs.at( P::cofferName( i ) );
@@ -287,6 +287,18 @@ void assertNativeMap()
   assert( P::passageProgress( 10, 0 ) == 0 && P::passageProgress( 10, 1 ) == 11 );
   assert( P::nativeRooms( P::RouteCount, 1, 1 ) == empty );
   assert( P::nativeRooms( 0, 1, 0 ) == empty && P::nativeRooms( 0, 1, 201 ) == empty );
+  for( uint32_t floor = 1; floor <= 50; ++floor )
+  {
+    assert( P::setContentId( floor ) == 60001u + ( floor - 1 ) / P::FloorsPerSet );
+    assert( P::nativeFloor( floor ) == 1 + ( floor - 1 ) % 10 );
+  }
+  for( uint32_t floor = 51; floor <= P::LastFloor; ++floor )
+  {
+    assert( P::setContentId( floor ) == 60001 );
+    assert( P::nativeFloor( floor ) == floor );
+  }
+  assert( P::nativeFloor( 0 ) == 0 && P::nativeFloor( 201 ) == 0 );
+  assert( P::setContentId( 0 ) == 0 && P::setContentId( 201 ) == 0 && P::setContentId( 0xFFFFFFFFu ) == 0 );
   InstanceContent f;
   f.setCustomVar( P::Sight, 1 );
   f.setCustomVar( P::Strength, 2 );
@@ -499,12 +511,15 @@ void assertHazards()
     pinTraps( floor, P::TrapKind::Mine, P::TrapKind::Weakness );
     floor.setCustomVar( P::TrapSite0, 8 );
     floor.setCustomVar( P::TrapSite1, 2 );
-    auto mine = floor.getEObjByName( "PalaceTrap_0" );
-    auto weakness = floor.getEObjByName( "PalaceTrap_1" );
-    assert( mine->hidden && weakness->hidden );
+    const auto mineName = "PalaceTrap_" + std::to_string( P::trapLayout( route, 8 ) );
+    const auto weakName = "PalaceTrap_" + std::to_string( P::trapLayout( route, 2 ) );
+    assert( !floor.getEObjByName( mineName ) && !floor.getEObjByName( weakName ) );
     floor.setCustomVar( P::SightActive, 1 );
     move( P::trapPosition( route, 1 ) );
     tick( 1 );
+    auto mine = floor.getEObjByName( mineName );
+    auto weakness = floor.getEObjByName( weakName );
+    assert( mine && weakness && mine->baseId == 2001966 && weakness->baseId == 2001966 );
     assert( !mine->hidden && !weakness->hidden && mine->pos.x == P::trapPosition( route, 8 ).x );
     assert( player->messages.back() == "Sight reveals an armed trap 3m east." );
     const auto warnings = player->messages.size();
@@ -612,6 +627,40 @@ void assertHazards()
     script.onLeaveTerritory( floor, *player );
     assert( floor.actors.empty() && !floor.getCustomVar( P::Triggered ) );
   }
+  // A wipe hides an armed marker. Re-entering the same physical room from
+  // a different route reuses it, without moving the shared group.
+  for( uint32_t route = 0; route < P::RouteCount; ++route )
+  {
+    ThePalaceoftheDeadFloors110 script;
+    InstanceContent floor;
+    auto player = std::make_shared<Entity::Player>();
+    player->id = 4;
+    floor.players[4] = player;
+    script.onInit( floor );
+    auto reveal = [&]( uint32_t path, uint32_t site ) {
+      floor.setCustomVar( P::Route, path );
+      floor.setState( DutyInProgress );
+      script.onStateChange( floor, Created, DutyInProgress );
+      pinTraps( floor, P::TrapKind::Mine, P::TrapKind::Weakness );
+      floor.setCustomVar( P::TrapSite0, site );
+      floor.setCustomVar( P::TrapSite1, 4 );
+      floor.setCustomVar( P::SightActive, 1 );
+      const auto start = P::Rooms[ 0 ];
+      player->pos = { start.x, start.y, start.z };
+      script.onUpdate( floor, 1 );
+      return floor.getEObjByName( "PalaceTrap_" + std::to_string( P::trapLayout( path, site ) ) );
+    };
+    auto mine = reveal( route, 8 );
+    auto weak = floor.getEObjByName( "PalaceTrap_" + std::to_string( P::trapLayout( route, 4 ) ) );
+    assert( mine && !mine->hidden && weak && !weak->hidden );
+    const auto count = floor.eobjs.size();
+    floor.setState( DutyReset );
+    script.onStateChange( floor, DutyInProgress, DutyReset );
+    assert( mine->hidden && weak->hidden );
+    auto reused = reveal( route ^ 2, 2 );
+    assert( reused == mine && !mine->hidden && !weak->hidden && floor.eobjs.size() == count );
+  }
+  assert( !P::trapLayout( P::RouteCount, 0 ) && !P::trapLayout( 0, P::TrapSiteCount ) );
 }
 
 void assertNewTraps()

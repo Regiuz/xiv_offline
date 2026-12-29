@@ -1512,6 +1512,25 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
             app.characters={{"1","Alden Frost"},{"2","Cora Vale"}};
             app.refreshOwners();app.page("party");
             if(!app.combo("gmrole")->IsDisabled()||!app.combo("gmrole")->GetValue().empty()||app.requestedRank()!=-1)return 81;
+            // The owner dropdown's second option must remain clickable above every tab.
+            for(auto name:{"profile","tactics","gear","lineups"}){
+                app.tab(name);
+                ctx->Update();
+                auto owner=app.combo("owner");
+                owner->Click();
+                ctx->Update();
+                // RmlUi lays out the option list during rendering.
+                Backend::BeginFrame();
+                ctx->Render();
+                auto option=owner->GetOption(1);
+                if(!owner->IsSelectBoxVisible()||!option)return 113;
+                auto point=option->GetAbsoluteOffset()+option->GetBox().GetSize()*0.5f;
+                if(ctx->GetElementAtPoint(point)!=option)return 114;
+                option->Click();
+                if(owner->IsSelectBoxVisible()||app.selected!=1)return 115;
+                owner->SetSelection(0);
+            }
+            app.tab("profile");
         }
         if(preview && frame==6){
             for(size_t i=0;i<app.slots.size();++i){

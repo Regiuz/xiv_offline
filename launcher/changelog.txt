@@ -1,3 +1,3 @@
-- Updated boss HP, attacks and timing in 11 ARR dungeons and four trials.
-- Companions now handle more boss mechanics and prioritize dangerous adds.
-- Fixed three Thanalan quests, including recovery for stuck coblyn kills.
+- Retuned Dzemael Darkhold, Castrum Meridianum and the Praetorium.
+- Fixed the party owner dropdown on all four launcher tabs.
+- Fixed Wedge's magitek hand-in and Lewin's dialogue before a cutscene.

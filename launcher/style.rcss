@@ -112,7 +112,7 @@ option[disabled] { color:#819bb0; cursor:default; }
 #gmapply.inactive, #gmrefresh.inactive { background-color:#192c42; border-color:#30445b; color:#849bb0; cursor:default; }
 #gmhint { height:44px; margin-top:10px; }
 #empty { margin-top:128px; text-align:center; }
-#owner { position:absolute; top:25px; right:208px; width:269px; height:33px; line-height:33px; font-size:15px; }
+#owner { position:absolute; top:25px; right:208px; width:269px; height:33px; line-height:33px; font-size:15px; z-index:3; }
 #members, #creator { position:absolute; top:91px; }
 #ownerlabel { position:absolute; top:35px; right:494px; }
 #members { left:26px; width:430px; border-top:1px #9fb3d15c; padding-top:11px; }

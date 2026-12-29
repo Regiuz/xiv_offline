@@ -55,8 +55,9 @@ def stage(folder):
     for name in ("VERSION", "navigation.version"):
         take(ROOT / name, name)
     take(UI / "XIV_OFFLINE.exe", "XIV_OFFLINE.exe")
+    take(UI / "launcher/XIV_worker.exe", "launcher/XIV_worker.exe")
     take(ROOT / "installer/Restore.cmd", "Restore.cmd")
-    for name in ("index.rml style.rcss ishgard.png patch33.jpg jobs.ttf mooglenyan.ico patches.json "
+    for name in ("index.rml style.rcss ishgard.png patch33.jpg jobs.ttf NotoSans-Regular.ttf NotoSerif-Regular.ttf Noto-LICENSE.txt mooglenyan.ico patches.json "
                  "session.ps1 navigation.ps1 patch.ps1 download.ps1 console.ps1 maintenance.ps1 "
                  "updates.ps1 changelog.txt release-public.xml repository.txt").split():
         take(ROOT / "launcher" / name, Path("launcher") / name)

@@ -12,6 +12,14 @@ Bring your own Windows game client. With your approval, the launcher automatical
 
 For builds between known patches, the launcher offers to try the next available patch. Compatibility depends on the files in your installation. The launcher checks the updated copy against the 3.3 file hashes before replacing your game.
 
+## Wine (experimental)
+
+Run the Windows x64 launcher in the same Wine prefix as the client. Keep the whole release together in a writable folder. In **Options**, choose the client folder as it appears inside Wine. A current 3.3 client avoids the initial patch download.
+
+Under Wine, the launcher uses bundled fonts and a native service manager. Windows keeps its usual fonts and PowerShell session manager when available. Set `XIV_OFFLINE_NATIVE=1` to test the native manager on Windows or `XIV_OFFLINE_NATIVE=0` to use PowerShell where installed. Clear the variable to restore automatic detection.
+
+If the UI is blank or misaligned, include `local/renderer.log` with your Wine version and a screenshot. That file records the OpenGL driver, window size, scale, fonts and artwork. Keep `local/keys.json` and database files private.
+
 ## Quick start
 
 1. In **Options → Installation**, select the folder containing `game`. For `D:\FFXIV\game`, select `D:\FFXIV`.

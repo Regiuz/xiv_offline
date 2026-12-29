@@ -88,14 +88,10 @@ function Test-Child($child) {
     if($child.HasExited){throw "$($child.ServiceName) stopped unexpectedly. Check local/$($child.ServiceName).out and local/$($child.ServiceName).err."}
 }
 function Get-ListenerOwner([int]$port) {
-    # One snapshot for address, listener and PID. The state name is localized.
-    $rows = & "$env:SystemRoot\System32\netstat.exe" -ano -p tcp
-    if($LASTEXITCODE){throw 'Cannot check local listeners with netstat.'}
-    foreach($row in $rows){
-        if($row -match "^\s*TCP\s+127\.0\.0\.1:$port\s+0\.0\.0\.0:0\s+.+?\s+(\d+)\s*$"){
-            return [int]$Matches[1]
-        }
-    }
+    # Use the same non-localized loopback PID lookup as the native session.
+    $owner = & "$PSScriptRoot\XIV_worker.exe" owner $port
+    if($LASTEXITCODE){throw 'Cannot check local listeners. Rebuild the launcher.'}
+    return [int]$owner
 }
 function Wait-Port($child,[int]$port) {
     $name = $child.ServiceName

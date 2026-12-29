@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <shlobj.h>
 #include <shellapi.h>
+#include <commdlg.h>
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/Elements/ElementFormControlInput.h>
 #include <RmlUi/Core/Elements/ElementFormControlSelect.h>
@@ -26,6 +27,32 @@
 namespace fs=std::filesystem;
 namespace OfflineRoster=Sapphire::Common::OfflineRoster;
 using namespace std;
+
+static bool onWine(){
+    return GetProcAddress(GetModuleHandleW(L"ntdll.dll"),"wine_get_version")!=nullptr;
+}
+static bool nativeWorker(){
+    wchar_t choice[8]{};
+    if(GetEnvironmentVariableW(L"XIV_OFFLINE_NATIVE",choice,8)==1){
+        if(choice[0]==L'1')return true;
+        if(choice[0]==L'0')return false;
+    }
+    wchar_t dir[MAX_PATH]{};
+    GetSystemDirectoryW(dir,MAX_PATH);
+    return onWine()||GetFileAttributesW((wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe").c_str())==INVALID_FILE_ATTRIBUTES;
+}
+static wstring workerCommand(wstring& command,const wstring& action,const wstring& script){
+    wstring shell;
+    if(nativeWorker()){
+        shell=fs::absolute(L"launcher/XIV_worker.exe").wstring();
+        command=L"\""+shell+L"\" "+action;
+    }else{
+        wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
+        shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
+        command=L"\""+shell+L"\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File launcher\\"+script;
+    }
+    return shell;
+}
 
 static void saveFile(fs::path path,const string& data) {
     auto tmp=path;tmp+=L".new";
@@ -75,9 +102,34 @@ static int verifiedMaps(const string& client) {
     return (in>>map)?0:count;
 }
 enum class ClientPath { Folder, Executable };
+// Some Wine prefixes do not provide the modern shell file dialog.
+static string classicPicker(ClientPath type,const string& client){
+    wchar_t path[MAX_PATH]{};
+    if(type==ClientPath::Executable){
+        auto game=fs::u8path(client)/L"game";
+        OPENFILENAMEW dialog{sizeof(dialog)};
+        dialog.hwndOwner=GetActiveWindow();
+        dialog.lpstrFilter=L"Game executable (*.exe)\0*.exe\0";
+        dialog.lpstrFile=path;dialog.nMaxFile=MAX_PATH;dialog.lpstrInitialDir=game.c_str();
+        dialog.Flags=OFN_FILEMUSTEXIST|OFN_PATHMUSTEXIST|OFN_NOCHANGEDIR;
+        if(!GetOpenFileNameW(&dialog))return {};
+    }else{
+        BROWSEINFOW dialog{};
+        dialog.hwndOwner=GetActiveWindow();
+        dialog.lpszTitle=L"Select the client folder containing game";
+        dialog.ulFlags=BIF_RETURNONLYFSDIRS|BIF_EDITBOX|BIF_NEWDIALOGSTYLE;
+        auto item=SHBrowseForFolderW(&dialog);
+        if(!item)return {};
+        bool ok=SHGetPathFromIDListW(item,path);
+        CoTaskMemFree(item);
+        if(!ok)return {};
+    }
+    auto text=fs::path(path).u8string();
+    return {text.begin(),text.end()};
+}
 static string pickClientPath(ClientPath type,const string& client) {
     IFileOpenDialog* dlg=nullptr;
-    if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg))))return {};
+    if(FAILED(CoCreateInstance(CLSID_FileOpenDialog,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&dlg))))return classicPicker(type,client);
     const bool executable=type==ClientPath::Executable;
     dlg->SetOptions(FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST|FOS_NOCHANGEDIR|
                     (executable?FOS_FILEMUSTEXIST:FOS_PICKFOLDERS));
@@ -94,7 +146,8 @@ static string pickClientPath(ClientPath type,const string& client) {
     }
     IShellItem* item=nullptr;
     string result;
-    if(SUCCEEDED(dlg->Show(GetActiveWindow())) && SUCCEEDED(dlg->GetResult(&item))){
+    HRESULT shown=dlg->Show(GetActiveWindow());
+    if(SUCCEEDED(shown) && SUCCEEDED(dlg->GetResult(&item))){
         PWSTR path=nullptr;
         if(SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH,&path))){
             auto s=fs::path(path).u8string();result.assign(s.begin(),s.end());
@@ -103,6 +156,7 @@ static string pickClientPath(ClientPath type,const string& client) {
         item->Release();
     }
     dlg->Release();
+    if(result.empty()&&shown!=HRESULT_FROM_WIN32(ERROR_CANCELLED))return classicPicker(type,client);
     return result;
 }
 struct Rate {
@@ -255,6 +309,7 @@ struct Launcher : Rml::EventListener {
         if(gearOpen)loadGear(true);
     }
     static fs::path blockedScript(const vector<fs::path>& scripts){
+        if(nativeWorker())return {};
         // Just before PowerShell starts, remove the download mark from each
         // script that matches this build's embedded hash. Anything else keeps
         // its mark and is reported so the user gets the unblock instructions.
@@ -272,9 +327,8 @@ struct Launcher : Rml::EventListener {
         if(const auto blocked=blockedScript({"launcher/console.ps1"});!blocked.empty()){
             warnBlockedScript(blocked);return;
         }
-        wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
-        wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
-        wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -ExecutionPolicy RemoteSigned -File launcher\\console.ps1";
+        wstring cmd;
+        auto shell=workerCommand(cmd,L"console",L"console.ps1");
         STARTUPINFOW si{sizeof(si)};PROCESS_INFORMATION pi{};
         if(!CreateProcessW(shell.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NEW_CONSOLE,nullptr,nullptr,&si,&pi))
             throw runtime_error("Unable to open the server console.");
@@ -403,7 +457,7 @@ struct Launcher : Rml::EventListener {
     // Keep both the drive or file prefix and the final folder or extension visible.
     void pathLabel(const string& id,const string& path,int width){
         auto button=el(id);
-        auto fits=[&](const string& text){return Rml::ElementUtilities::GetStringWidth(button,text)<=width;};
+        auto fits=[&](const string& text){return Rml::ElementUtilities::GetStringWidth(button,text)<=width*button->GetContext()->GetDensityIndependentPixelRatio();};
         if(fits(path)){label(id,path);return;}
         auto length=Rml::StringUtilities::LengthUTF8(path);
         for(int n=int(min<size_t>(length/2,64));n>0;--n){
@@ -1041,9 +1095,8 @@ struct Launcher : Rml::EventListener {
         if(rank>=0){
             if(action!=Task::Refresh||rank!=requestedRank()||!character)return;
         }else save();
-        wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
-        wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
-        wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File launcher\\session.ps1";
+        wstring cmd;
+        auto shell=workerCommand(cmd,L"session",L"session.ps1");
         if(rank>=0){
             // The ID comes from the numeric column of the snapshot. Never pass a display name to PowerShell.
             cmd+=L" -GmCharacterId "+wstring(character->id.begin(),character->id.end());
@@ -1082,9 +1135,9 @@ struct Launcher : Rml::EventListener {
             else warnBlockedScript(blocked);
             return;
         }
-        wchar_t dir[MAX_PATH];GetSystemDirectoryW(dir,MAX_PATH);
-        wstring shell=wstring(dir)+L"\\WindowsPowerShell\\v1.0\\powershell.exe";
-        wstring cmd=L"\""+shell+L"\" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File launcher\\updates.ps1 -Action "+action;
+        wstring cmd;
+        auto shell=workerCommand(cmd,L"update",L"updates.ps1");
+        cmd+=L" -Action "+action;
         if(action==L"Download"||action==L"Apply"){
             if(offer.empty()||offer.find_first_not_of("0123456789.")!=string::npos)return;
             cmd+=L" -Version "+wstring(offer.begin(),offer.end());
@@ -1461,7 +1514,19 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     HANDLE instance=CreateMutexW(nullptr,TRUE,preview?L"Local\\XIV_Offline_Preview":L"Local\\XIV_Offline_Launcher");
     if(!instance||GetLastError()==ERROR_ALREADY_EXISTS)return 1;
     CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
-    if(!Backend::Initialize("XIV Offline",1080,704,false))return 2;
+    fs::create_directories("local");
+    ofstream renderLog("local/renderer.log");
+    renderLog<<"Wine="<<onWine()<<" native worker="<<nativeWorker()<<endl;
+    bool largePreview=preview&&string_view(args).find("-125")!=string_view::npos;
+    if(!Backend::Initialize("XIV Offline",largePreview?1350:1080,largePreview?880:704,false)){
+        renderLog<<"OpenGL context initialization failed"<<endl;
+        if(!preview)MessageBoxW(nullptr,L"Cannot initialize OpenGL. Check your graphics driver and local/renderer.log.",L"XIV Offline",MB_ICONERROR);
+        return 2;
+    }
+    for(auto key:{GL_VENDOR,GL_RENDERER,GL_VERSION}){
+        auto value=glGetString(key);
+        renderLog<<(value?reinterpret_cast<const char*>(value):"unknown")<<endl;
+    }
     // RmlUi's Win32 backend makes the launcher GL context current on this thread.
     HWND window=WindowFromDC(wglGetCurrentDC());
     auto setIcon=[&](WPARAM type,int width,int height){
@@ -1474,10 +1539,53 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     auto smallIcon=setIcon(ICON_SMALL,SM_CXSMICON,SM_CYSMICON);
     Rml::SetSystemInterface(Backend::GetSystemInterface());Rml::SetRenderInterface(Backend::GetRenderInterface());
     if(!Rml::Initialise())return 3;
-    Rml::LoadFontFace("C:/Windows/Fonts/segoeui.ttf");
-    Rml::LoadFontFace("C:/Windows/Fonts/georgia.ttf");
-    Rml::LoadFontFace("launcher/jobs.ttf");
-    auto ctx=Rml::CreateContext("main",{1080,704});
+    // Keep the memory faces alive until Rml::Shutdown. Alias them to the
+    // stylesheet's family names so a missing Windows font never hides labels.
+    vector<Rml::byte> sans,serif;
+    const bool portable=onWine()||string_view(args).starts_with("--preview-wine");
+    auto font=[&](const char* family,const char* system,const char* bundled,vector<Rml::byte>& bytes){
+        if(!portable&&Rml::LoadFontFace(system)){renderLog<<family<<" system"<<endl;return true;}
+        ifstream input(bundled,ios::binary);
+        bytes.assign(istreambuf_iterator<char>(input),{});
+        bool ok=!bytes.empty()&&Rml::LoadFontFace({bytes.data(),bytes.size()},family,
+            Rml::Style::FontStyle::Normal,Rml::Style::FontWeight::Normal);
+        renderLog<<bundled<<" loaded="<<ok<<endl;
+        return ok||(portable&&Rml::LoadFontFace(system));
+    };
+    if(!font("Segoe UI","C:/Windows/Fonts/segoeui.ttf","launcher/NotoSans-Regular.ttf",sans)||
+       !font("Georgia","C:/Windows/Fonts/georgia.ttf","launcher/NotoSerif-Regular.ttf",serif)){
+        if(!preview)MessageBoxW(nullptr,L"Missing launcher fonts. Reinstall the launcher folder.",L"XIV Offline",MB_ICONERROR);
+        Rml::Shutdown();Backend::Shutdown();return 5;
+    }
+    renderLog<<"Job icons="<<Rml::LoadFontFace("launcher/jobs.ttf")<<endl;
+    RECT client{};
+    GetClientRect(window,&client);
+    if(largePreview&&client.right<1350)return 108;
+    // Keep the footer reachable on small desktops with high DPI scaling.
+    MONITORINFO monitor{sizeof(monitor)};
+    RECT outer{};
+    if(!preview&&GetWindowRect(window,&outer)&&GetMonitorInfoW(MonitorFromWindow(window,MONITOR_DEFAULTTONEAREST),&monitor)){
+        auto work=monitor.rcWork;
+        int w=work.right-work.left,h=work.bottom-work.top;
+        int borderX=outer.right-outer.left-client.right,borderY=outer.bottom-outer.top-client.bottom;
+        if(w<client.right+borderX||h<client.bottom+borderY){
+            float scale=min((w-borderX)/1080.f,(h-borderY)/704.f);
+            if(scale>0){
+                int width=int(1080*scale)+borderX,height=int(704*scale)+borderY;
+                SetWindowPos(window,nullptr,work.left+(w-width)/2,work.top+(h-height)/2,
+                             width,height,SWP_NOZORDER|SWP_NOACTIVATE);
+                GetClientRect(window,&client);
+            }
+        }
+    }
+    auto ctx=Rml::CreateContext("main",{client.right,client.bottom});
+    auto fit=[&]{
+        auto size=ctx->GetDimensions();
+        if(size.x>0&&size.y>0)
+            ctx->SetDensityIndependentPixelRatio(min(size.x/1080.f,size.y/704.f));
+    };
+    fit();
+    renderLog<<"Client="<<client.right<<"x"<<client.bottom<<" scale="<<ctx->GetDensityIndependentPixelRatio()<<endl;
     auto doc=ctx->LoadDocument("launcher/index.rml");
     if(!doc || !doc->GetElementById("summary") || !doc->GetElementById("cancelpatch")||!doc->GetElementById("upgrade")){
         MessageBoxW(nullptr,L"Missing or outdated launcher files. Update the launcher folder and executable together.",L"XIV Offline",MB_ICONERROR);
@@ -1488,10 +1596,12 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     app.initUpdates(preview);
     auto banner=artwork::load(L"launcher/patch33.jpg");
     auto city=artwork::load(L"launcher/ishgard.png");
+    renderLog<<"Banner="<<bool(banner)<<" city="<<bool(city)<<endl;
     if(!banner||!city)app.label("status","Missing launcher artwork. Check the launcher folder.");
     if(string(args).find("--play")==0)app.el("play")->Click();
     int frame=0;
     while(!app.quitting&&Backend::ProcessEvents(ctx)){
+        fit();
         if(preview && frame==2){
             for(const auto& id:app.pages){
                 auto button=app.el(id);
@@ -1817,7 +1927,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
         if(preview && frame==54){
             auto play=app.el("play");
             if(ctx->GetElementAtPoint(play->GetAbsoluteOffset()+play->GetBox().GetSize()*0.5f)!=play ||
-               play->GetBox().GetSize().y>75 || !app.el("setupguide")->IsVisible())return 106;
+               play->GetBox().GetSize().y>75*ctx->GetDensityIndependentPixelRatio() || !app.el("setupguide")->IsVisible())return 106;
             app.page("settings");
             ctx->Update();
             auto bottom=[&](const char* id){

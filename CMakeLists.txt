@@ -43,6 +43,28 @@ set_source_files_properties(launcher/launcher.rc PROPERTIES
 target_include_directories(XIV_OFFLINE PRIVATE ${backends} launcher "${CMAKE_CURRENT_BINARY_DIR}")
 target_compile_definitions(XIV_OFFLINE PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE)
 target_compile_options(XIV_OFFLINE PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
-target_link_libraries(XIV_OFFLINE PRIVATE zipatch RmlUi::Core opengl32 shell32 ole32 windowscodecs)
+target_link_libraries(XIV_OFFLINE PRIVATE zipatch RmlUi::Core opengl32 shell32 ole32 comdlg32)
 set(XIV_LAUNCHER_OUTPUT "${CMAKE_SOURCE_DIR}" CACHE PATH "Launcher executable directory")
 set_target_properties(XIV_OFFLINE PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${XIV_LAUNCHER_OUTPUT}")
+
+# Portable service manager for Wine. Keep the CRT in the standalone setup helper.
+add_executable(XIV_worker launcher/native_main.cpp launcher/native_system.cpp
+  launcher/native_config.cpp launcher/native_database.cpp launcher/native_navigation.cpp
+  launcher/native_plan.cpp launcher/native_patch.cpp launcher/native_http.cpp launcher/native_updates.cpp
+  launcher/native_signature.cpp launcher/native_maintenance.cpp)
+# Pin the same release key in the helper as the Windows updater uses.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/launcher/release-public.xml")
+file(READ launcher/release-public.xml XIV_KEY_XML)
+foreach(component Modulus Exponent)
+  if(NOT XIV_KEY_XML MATCHES "<${component}>([A-Za-z0-9+/=]+)</${component}>")
+    message(FATAL_ERROR "Missing release key ${component}")
+  endif()
+  target_compile_definitions(XIV_worker PRIVATE "XIV_KEY_${component}=\"${CMAKE_MATCH_1}\"")
+endforeach()
+target_include_directories(XIV_worker PRIVATE server/Sapphire/deps/nlohmann/include)
+target_compile_definitions(XIV_worker PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE _WIN32_WINNT=0x0601)
+target_compile_options(XIV_worker PRIVATE /utf-8 /bigobj)
+target_link_libraries(XIV_worker PRIVATE ws2_32 iphlpapi bcrypt crypt32 winhttp shell32 user32)
+set_target_properties(XIV_worker PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+  RUNTIME_OUTPUT_DIRECTORY "${XIV_LAUNCHER_OUTPUT}/launcher")
+add_dependencies(XIV_OFFLINE XIV_worker)

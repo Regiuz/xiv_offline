@@ -33,7 +33,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 Name: "automatic"; Description: "Check GitHub for new releases on startup"; Check: IsFresh
 
 [Files]
-Source: "{#Stage}\launcher\maintenance.ps1"; Flags: dontcopy
+Source: "{#Stage}\launcher\XIV_worker.exe"; Flags: dontcopy
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
@@ -81,12 +81,11 @@ begin
       Rebuild := Trim(String(OldFormat)) <> '{#NavigationVersion}'
     else Rebuild := True;
   end;
-  ExtractTemporaryFile('maintenance.ps1');
+  ExtractTemporaryFile('XIV_worker.exe');
   Result := 'Could not prepare a backup. Close the launcher and game, check free space, and select an empty folder or an existing XIV Offline release.';
-  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
-    '-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' +
-    ExpandConstant('{tmp}\maintenance.ps1') + '" -Root "' + ExpandConstant('{app}') +
-    '" -Incoming {#ReleaseVersion}', '', SW_HIDE, ewWaitUntilTerminated, Code) then
+  if Exec(ExpandConstant('{tmp}\XIV_worker.exe'),
+    'backup "' + ExpandConstant('{app}') + '" {#ReleaseVersion}',
+    '', SW_HIDE, ewWaitUntilTerminated, Code) then
     if Code = 0 then Result := '';
 end;
 

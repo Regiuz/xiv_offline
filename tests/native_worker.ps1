@@ -43,6 +43,16 @@ try{
     if(Test-Path "$root\local\keys.json"){throw 'Replaced existing world credentials'}
     Put-Text "$client\game\ffxiv_dx11.exe" ''
     Run-Worker 'session' 1 'Build navigation'
+    # A bad benchmark must not enter the normal session or replace an existing save.
+    Put-Text "$root\local\database\preserve" 'ordinary'
+    $status = [IO.File]::ReadAllText("$root\local\status.txt")
+    Run-Worker '--benchmark invalid --client retail' 1
+    Run-Worker '--benchmark field --client both' 1
+    Run-Worker '--benchmark-suite renderer --client retail' 1
+    if([IO.File]::ReadAllText("$root\local\database\preserve") -ne 'ordinary' -or
+       (Test-Path "$root\local\keys.json") -or [IO.File]::ReadAllText("$root\local\status.txt") -ne $status){
+        throw 'Benchmark preflight touched the normal save or session.'
+    }
     # Simulate one map shared by two territories and verify receipt invalidation.
     $source=@"
 using System;

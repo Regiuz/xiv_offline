@@ -1491,6 +1491,24 @@ static void capture(int width,int height,int index){
     out.write((char*)&f,sizeof(f));out.write((char*)&h,sizeof(h));out.write((char*)pixels.data(),pixels.size());
 }
 int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
+    if(string_view(args).starts_with("--benchmark")){
+        // Preserve the original Unicode command line, including quoted paths.
+        // The helper locates its installation by module path, not argv[0].
+        wchar_t path[32768]{};
+        if(!GetModuleFileNameW(nullptr,path,32768))return 1;
+        auto worker=fs::path(path).parent_path()/L"launcher/XIV_worker.exe";
+        wstring command=GetCommandLineW();
+        STARTUPINFOW startup{sizeof(startup)};
+        PROCESS_INFORMATION process{};
+        if(!CreateProcessW(worker.c_str(),command.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,
+                           nullptr,nullptr,&startup,&process))return 1;
+        CloseHandle(process.hThread);
+        DWORD result=1;
+        if(WaitForSingleObject(process.hProcess,INFINITE)==WAIT_OBJECT_0)
+            GetExitCodeProcess(process.hProcess,&result);
+        CloseHandle(process.hProcess);
+        return static_cast<int>(result);
+    }
     // The launcher already holds the UI mutex while the worker applies a patch.
     if(string_view(args).starts_with("--apply-zipatch")){
         int argc=0;

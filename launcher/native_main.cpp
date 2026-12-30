@@ -1,4 +1,5 @@
 #include "native.h"
+#include "benchmark.h"
 #include <shlobj.h>
 #include <chrono>
 #include <iostream>
@@ -109,7 +110,7 @@ struct Session {
         }
         if(late)throw runtime_error("Service shutdown timed out. Check local logs.");
     }
-    void run(const fs::path& exe,const wstring& signals,bool smoke){
+    void run(const fs::path& exe,const wstring& signals,bool smoke,const Benchmark* benchmark){
         const auto session=L"Local\\XIVOffline-"+wide(secret());
         env(L"XIV_OFFLINE_SESSION",session);
         env(L"XIV_OFFLINE_LAST_PROFILE",to_wstring(lastProfile(c.save/"party")));
@@ -136,6 +137,7 @@ struct Session {
             throw runtime_error("Local sign-in failed.");
         string id=getSQL(c,"SELECT account_id"+account);
         if(id.empty()||id=="0")throw runtime_error("Missing offline account.");
+        if(benchmark)benchmark->provision(c,sid,id);
         c.status("Starting the lobby",35);
         lobby=service("lobby");awaitPort(c,lobby,c.lobbyPort,"lobby");
         c.status("Loading XIVOffline",40);
@@ -178,7 +180,16 @@ struct Session {
         args+=L" SYS.Region=3 language="+wide(c.settings.at("language"))+
             L" version=1.0.0.0 DEV.MaxEntitledExpansionID=1 DEV.GMServerHost=127.0.0.1";
         c.status("Opening the game",100);
-        auto client=spawn(exe,args,c.game,{},{},false);
+        auto client=spawn(exe,args,c.game,{},{},false,!benchmark);
+        if(benchmark){
+            try{
+                benchmark->observe(client,[&]{check();});
+            }catch(...){
+                // Only this disposable child belongs to the failed leg.
+                if(client.running()&&WaitForSingleObject(client.handle,10000)==WAIT_TIMEOUT)client.stop();
+                throw;
+            }
+        }
         string previous;
         while(WaitForSingleObject(client.handle,300)==WAIT_TIMEOUT){
             check();update();
@@ -192,40 +203,8 @@ struct Session {
     }
 };
 
-static int session(Context& c,const vector<wstring>& args){
-    bool patch=args==vector<wstring>{L"-PatchClient"};
-    bool nav=args==vector<wstring>{L"-BuildNavigation"};
-    bool smoke=args==vector<wstring>{L"-Smoke"};
-    bool refresh=args==vector<wstring>{L"-Refresh"};
-    uint64_t id=0;int rank=0;
-    if(args.size()==4&&args[0]==L"-GmCharacterId"&&args[2]==L"-GmAccess"&&
-       (args[3]==L"Enable"||args[3]==L"Disable")&&args[1].find_first_not_of(L"0123456789")==wstring::npos){
-        id=stoull(args[1]);rank=args[3]==L"Enable"?90:0;refresh=id>0;
-    }
-    if(!args.empty()&&!patch&&!nav&&!smoke&&!refresh)throw runtime_error("Invalid session options.");
-    Handle guard{CreateMutexW(nullptr,FALSE,L"Local\\XIV_Offline_Session")};
-    Handle maintenance{OpenMutexW(SYNCHRONIZE,FALSE,L"Local\\XIV_Offline_Maintenance")};
-    if(!guard.value||maintenance.value)throw runtime_error("Wait for setup to complete.");
-    Handle lock{CreateFileW((c.save/"lock").c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,0,nullptr)};
-    if(lock.value==INVALID_HANDLE_VALUE){c.log("Another session holds the installation lock.");return 1;}
-    auto signals=L"Local\\XIVOffline."+to_wstring(GetCurrentProcessId())+L".";
-    Handle operation;
-    if(nav||patch)operation.event(signals+(nav?L"navigation":L"patch"));
-    c.status("Checking game files",0);
-    readSettings(c);
-    int result=patchClient(c,patch);
-    if(patch)return result;
-    for(auto dir:{"log","navi","tmp","compiledscripts/cache"})fs::create_directories(c.bin/dir);
-    fs::create_directories(c.save/"party");
-    if(nav){buildNavigation(c);return 0;}
-    fs::path exe;
-    if(!refresh&&!smoke){
-        exe=c.settings["clientexe"].empty()?c.game/(c.settings["dx"]=="11"?"ffxiv_dx11.exe":"ffxiv.exe"):
-            fs::path(wide(c.settings["clientexe"]));
-        if(!exe.is_absolute()||_wcsicmp(exe.extension().c_str(),L".exe")||!fs::is_regular_file(exe))
-            throw runtime_error("Choose a valid client executable in Options.");
-        if(!navigationReady(c))throw runtime_error("Choose Options > Build navigation before playing.");
-    }
+static void play(Context& c,const fs::path& exe,const wstring& signals,bool smoke,bool refresh,
+                 uint64_t id,int rank,const Benchmark* benchmark){
     auto credentials=c.save/"keys.json";
     if(!fs::exists(credentials)){
         if(fs::exists(c.save/"database"))throw runtime_error("Missing database credentials. Existing world preserved.");
@@ -249,9 +228,62 @@ static int session(Context& c,const vector<wstring>& args){
         startDatabase(c,services.maria,services.verified);
         if(id)setRank(c,id,rank);
         c.status("Reading characters",20);saveCharacters(c);
-        if(!refresh)services.run(exe,signals,smoke);
-    }catch(...){services.close();throw;}
+        if(!refresh)services.run(exe,signals,smoke,benchmark);
+    }catch(...){
+        services.close();
+        // Keep the outcome, not gigabytes of copied navigation and credentials.
+        // Leave the instance alone if shutdown itself failed.
+        if(benchmark)benchmark->retire(c);
+        throw;
+    }
     services.close();
+}
+static int session(Context& c,const vector<wstring>& args){
+    const bool benchmarking=!args.empty()&&(args[0]==L"--benchmark"||args[0]==L"--benchmark-suite");
+    bool patch=args==vector<wstring>{L"-PatchClient"};
+    bool nav=args==vector<wstring>{L"-BuildNavigation"};
+    bool smoke=args==vector<wstring>{L"-Smoke"};
+    bool refresh=args==vector<wstring>{L"-Refresh"};
+    uint64_t id=0;int rank=0;
+    if(args.size()==4&&args[0]==L"-GmCharacterId"&&args[2]==L"-GmAccess"&&
+       (args[3]==L"Enable"||args[3]==L"Disable")&&args[1].find_first_not_of(L"0123456789")==wstring::npos){
+        id=stoull(args[1]);rank=args[3]==L"Enable"?90:0;refresh=id>0;
+    }
+    if(!args.empty()&&!patch&&!nav&&!smoke&&!refresh&&!benchmarking)throw runtime_error("Invalid session options.");
+    Handle guard{CreateMutexW(nullptr,FALSE,L"Local\\XIV_Offline_Session")};
+    Handle maintenance{OpenMutexW(SYNCHRONIZE,FALSE,L"Local\\XIV_Offline_Maintenance")};
+    if(!guard.value||maintenance.value)throw runtime_error("Wait for setup to complete.");
+    Handle lock{CreateFileW((c.save/"lock").c_str(),GENERIC_READ|GENERIC_WRITE,0,nullptr,OPEN_ALWAYS,0,nullptr)};
+    if(lock.value==INVALID_HANDLE_VALUE){c.log("Another session holds the installation lock.");return 1;}
+    auto signals=L"Local\\XIVOffline."+to_wstring(GetCurrentProcessId())+L".";
+    // Never inherit a test directive in an ordinary worker session.
+    for(auto key:{L"XIV_OFFLINE_BENCHMARK",L"XIV_OFFLINE_BENCHMARK_DIR",L"XIV_OFFLINE_BENCHMARK_ID"})
+        SetEnvironmentVariableW(key,nullptr);
+    if(benchmarking){
+        readSettings(c);
+        runBenchmarks(c,args,[&](Context& isolated,const fs::path& exe,const Benchmark& leg){
+            play(isolated,exe,signals,false,false,0,0,&leg);
+        });
+        return 0;
+    }
+    Handle operation;
+    if(nav||patch)operation.event(signals+(nav?L"navigation":L"patch"));
+    c.status("Checking game files",0);
+    readSettings(c);
+    int result=patchClient(c,patch);
+    if(patch)return result;
+    for(auto dir:{"log","navi","tmp","compiledscripts/cache"})fs::create_directories(c.bin/dir);
+    fs::create_directories(c.save/"party");
+    if(nav){buildNavigation(c);return 0;}
+    fs::path exe;
+    if(!refresh&&!smoke){
+        exe=c.settings["clientexe"].empty()?c.game/(c.settings["dx"]=="11"?"ffxiv_dx11.exe":"ffxiv.exe"):
+            fs::path(wide(c.settings["clientexe"]));
+        if(!exe.is_absolute()||_wcsicmp(exe.extension().c_str(),L".exe")||!fs::is_regular_file(exe))
+            throw runtime_error("Choose a valid client executable in Options.");
+        if(!navigationReady(c))throw runtime_error("Choose Options > Build navigation before playing.");
+    }
+    play(c,exe,signals,smoke,refresh,id,rank,nullptr);
     c.status(refresh||smoke?"Offline.":"Offline. Ready to play.");
     return 0;
 }
@@ -306,6 +338,8 @@ int wmain(int argc,wchar_t** argv){
         c.db=c.root/"runtime/mariadb";
         fs::create_directories(c.save);
         if(command==L"console")console(c);
+        if(command==L"--benchmark"||command==L"--benchmark-suite")
+            return session(c,vector<wstring>(argv+1,argv+argc));
         if(command==L"session")return session(c,vector<wstring>(argv+2,argv+argc));
         if(command==L"handoff"&&argc==6)return finishUpdate(c,utf8(argv[3]),utf8(argv[4]),stoul(argv[5]));
         if(command==L"restore"&&argc==2){maintenance(c.root,true,{});return 0;}
@@ -321,7 +355,12 @@ int wmain(int argc,wchar_t** argv){
         return 2;
     }catch(const exception& e){
         cerr<<e.what()<<endl;
-        if(command==L"session")c.status(e.what());
+        if(command.starts_with(L"--benchmark")){
+            error_code ec;
+            fs::create_directories(c.root/"benchmarks",ec);
+            ofstream(c.root/"benchmarks"/("error-"+to_string(GetCurrentProcessId())+".txt"))<<e.what()<<endl;
+        }
+        else if(command==L"session")c.status(e.what());
         else if(command!=L"backup"&&!c.save.empty()){
             ofstream(c.save/"update-error.txt")<<e.what();
             if(command==L"handoff")

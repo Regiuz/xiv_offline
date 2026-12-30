@@ -29,3 +29,54 @@ If the UI is blank or misaligned, include `local/renderer.log` with your Wine ve
 **Back up** the entire `local` folder with the game and services stopped. It contains saves and credentials.
 
 Open **Updates** to check for new releases, read the changelog or restore a backup.
+
+## Rendered benchmarks (Windows, developer builds)
+
+Build the launcher **and its pinned Sapphire server**. Use the same Options and
+navigation setup as ordinary play. Close any running session. From `cmd.exe`:
+
+```bat
+start /wait "" XIV_OFFLINE.exe --benchmark skirmish --client retail
+start /wait "" XIV_OFFLINE.exe --benchmark skirmish --client both --xiv-rev "C:\CodeBlocks\xiv_rev\build\RelWithDebInfo\xiv_rev.exe"
+start /wait "" XIV_OFFLINE.exe --benchmark-suite renderer --client both --reverse
+```
+
+`--client` accepts `retail`, `xiv_rev` or `both`. Without `--xiv-rev` the native
+executable must be set in Options. `both` runs retail first unless reversed.
+Use the same graphics settings and processor affinity for comparisons. The
+worker sends keyboard messages directly to the owned game window for login,
+movement and exit. You can use other applications while it runs. Leave the
+game window unminimized; it can be covered. Use windowed mode, default key
+bindings and a 1249×720-capable display. Windows must permit the DXGI event
+trace. No live game service is involved. Retail explicitly tries to activate
+its window on startup. A Windows CBT callback in `launcher/XIV_benchmark_window.dll`
+blocks programmatic activation on that new UI thread only during startup.
+It allows mouse activation and is removed when the menu appears. You can
+click either game or switch to it normally. Normal Play does not use this helper.
+
+Each leg uses a new local database, an ordinary level-10 test character and
+a private server directory. The regular offline character is not selected.
+The clients still use their usual Windows graphics settings and can create
+local profile files. Allow several GB of temporary space for the server and
+navigation copy. After a successful run the temporary world is removed.
+
+- `baseline`, `field`, `crowded-city`: stationary observer, then six field
+  travelers or a 24-person city crowd.
+- `skirmish`, `party-battle`, `mass-combat`: four attackers plus travelers,
+  a mixed-role group, or several simultaneous groups.
+- `traversal`, `camera-orbit`, `transition`: move through the field, rotate
+  the camera, or change territory during the measurement.
+
+The server holds the start until the observer joins and the client warms up.
+Each measured window is 30 seconds of real simulation, not a fixed number of
+game frames. `benchmarks/<run>/report.json` summarizes passing legs, workload
+differences and failures. Each leg retains its `benchmark.json`, `summary.json`
+and `frames.csv`. Frame times are intervals between DXGI Present starts for
+the game PID, including both intervals crossing the measured window edges.
+These are not GPU durations. The 3D engine samples are independent and
+may be unavailable. Compare actor, movement, action, impact and attacker
+counts before interpreting timing deltas. `presents.csv` keeps the per-PID raw
+timestamps, including warmup and intervals on failed measured legs. Completion
+checks the scenario, not performance stability. Other host activity and
+background throttling can distort timings. Equal counts do not prove equal
+visual work. A nonzero process exit means the run did not finish normally.

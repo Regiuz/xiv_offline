@@ -49,6 +49,7 @@ set_target_properties(XIV_OFFLINE PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${XIV_LAU
 
 # Portable service manager for Wine. Keep the CRT in the standalone setup helper.
 add_executable(XIV_worker launcher/native_main.cpp launcher/native_system.cpp
+  launcher/benchmark.cpp launcher/benchmark_capture.cpp launcher/benchmark_window.cpp
   launcher/native_config.cpp launcher/native_database.cpp launcher/native_navigation.cpp
   launcher/native_plan.cpp launcher/native_patch.cpp launcher/native_http.cpp launcher/native_updates.cpp
   launcher/native_signature.cpp launcher/native_maintenance.cpp)
@@ -62,9 +63,23 @@ foreach(component Modulus Exponent)
   target_compile_definitions(XIV_worker PRIVATE "XIV_KEY_${component}=\"${CMAKE_MATCH_1}\"")
 endforeach()
 target_include_directories(XIV_worker PRIVATE server/Sapphire/deps/nlohmann/include)
+# Use the bundled JSON library's symmetric comparisons in the whole worker.
+# MSVC 19.44 rejects its C++20 reversed string/JSON operator in patch preflight (C7692).
+if(MSVC)
+  target_compile_definitions(XIV_worker PRIVATE JSON_HAS_THREE_WAY_COMPARISON=0)
+endif()
 target_compile_definitions(XIV_worker PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN UNICODE _UNICODE _WIN32_WINNT=0x0601)
 target_compile_options(XIV_worker PRIVATE /utf-8 /bigobj)
-target_link_libraries(XIV_worker PRIVATE ws2_32 iphlpapi bcrypt crypt32 winhttp shell32 user32)
+target_link_libraries(XIV_worker PRIVATE ws2_32 iphlpapi bcrypt crypt32 winhttp shell32 user32 advapi32 pdh gdi32)
 set_target_properties(XIV_worker PROPERTIES MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
   RUNTIME_OUTPUT_DIRECTORY "${XIV_LAUNCHER_OUTPUT}/launcher")
+# Windows UI testing only. The standalone worker used by backup/restore
+# must not depend on this library until a retail benchmark is requested.
+add_library(XIV_benchmark_window MODULE launcher/benchmark_activation.cpp)
+target_link_libraries(XIV_benchmark_window PRIVATE user32)
+set_target_properties(XIV_benchmark_window PROPERTIES PREFIX ""
+  MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>"
+  RUNTIME_OUTPUT_DIRECTORY "${XIV_LAUNCHER_OUTPUT}/launcher"
+  LIBRARY_OUTPUT_DIRECTORY "${XIV_LAUNCHER_OUTPUT}/launcher")
+add_dependencies(XIV_worker XIV_benchmark_window)
 add_dependencies(XIV_OFFLINE XIV_worker)

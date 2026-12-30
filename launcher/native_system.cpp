@@ -95,10 +95,22 @@ void Context::status(const string& message,int percent){
     try{write(save/"status.txt",line+"\n"+to_string(GetCurrentProcessId())+" "+to_string(percent));}
     catch(...){log("Unable to publish worker status.");}
 }
-Process::~Process(){if(handle)CloseHandle(handle);}
-Process::Process(Process&& p) noexcept:handle(exchange(p.handle,nullptr)),pid(p.pid){}
+void Process::endWindowStartup(){
+    if(activationGuard&&!UnhookWindowsHookEx(activationGuard))
+        throw runtime_error("Unable to release the startup activation guard.");
+    activationGuard=nullptr;
+    if(windowModule)FreeLibrary(exchange(windowModule,nullptr));
+}
+Process::~Process(){
+    if(activationGuard)UnhookWindowsHookEx(activationGuard);
+    if(windowModule)FreeLibrary(windowModule);
+    if(handle)CloseHandle(handle);
+}
+Process::Process(Process&& p) noexcept{*this=std::move(p);}
 Process& Process::operator=(Process&& p) noexcept{
-    swap(handle,p.handle);swap(pid,p.pid);return *this;
+    swap(handle,p.handle);swap(pid,p.pid);
+    swap(windowModule,p.windowModule);swap(activationGuard,p.activationGuard);
+    return *this;
 }
 bool Process::running() const{return handle&&WaitForSingleObject(handle,0)==WAIT_TIMEOUT;}
 DWORD Process::wait(DWORD ms) const{
@@ -108,7 +120,8 @@ DWORD Process::wait(DWORD ms) const{
     return result;
 }
 void Process::stop(){if(running()){TerminateProcess(handle,1);wait(10000);}}
-Process spawn(const fs::path& exe,const wstring& args,const fs::path& cwd,const fs::path& out,const fs::path& err,bool hidden){
+Process spawn(const fs::path& exe,const wstring& args,const fs::path& cwd,const fs::path& out,const fs::path& err,
+              bool hidden,bool activate){
     STARTUPINFOW si{sizeof(si)};PROCESS_INFORMATION pi{};
     struct Handles {
         HANDLE in{},out{},err{};
@@ -126,12 +139,51 @@ Process spawn(const fs::path& exe,const wstring& args,const fs::path& cwd,const 
         si.dwFlags|=STARTF_USESTDHANDLES;
         si.hStdInput=log.in=open({},true);si.hStdOutput=log.out=open(out);si.hStdError=log.err=open(err);
     }
-    if(hidden){si.dwFlags|=STARTF_USESHOWWINDOW;si.wShowWindow=SW_HIDE;}
+    if(hidden||!activate){si.dwFlags|=STARTF_USESHOWWINDOW;si.wShowWindow=hidden?SW_HIDE:SW_SHOWNOACTIVATE;}
     wstring cmd=quote(exe.wstring())+L" "+args;
-    if(!CreateProcessW(exe.c_str(),cmd.data(),nullptr,nullptr,redirect,hidden?CREATE_NO_WINDOW:0,nullptr,cwd.c_str(),&si,&pi))
+    // xiv_rev is a console-subsystem program. Its game window is visible,
+    // but creating a second console for it would activate a terminal.
+    Process p;
+    DWORD flags=hidden||!activate?CREATE_NO_WINDOW:0;
+    HOOKPROC veto=nullptr;
+    if(!activate&&!hidden&&!_wcsicmp(exe.filename().c_str(),L"ffxiv_dx11.exe")){
+        // DX11 DCC80 -> 1A7F0 explicitly activates the window during startup,
+        // ignoring STARTUPINFO. Limit the CBT veto to our new UI thread.
+        wchar_t self[32768]{};
+        if(!GetModuleFileNameW(nullptr,self,32768))throw runtime_error("Cannot locate benchmark worker.");
+        const auto library=fs::path(self).parent_path()/L"XIV_benchmark_window.dll";
+        p.windowModule=LoadLibraryW(library.c_str());
+        if(!p.windowModule)throw runtime_error("Missing benchmark window helper.");
+        veto=reinterpret_cast<HOOKPROC>(GetProcAddress(p.windowModule,"BenchmarkActivation"));
+        if(!veto)throw runtime_error("Invalid benchmark window helper.");
+        // Suppress the initial show request while User32 creates its queue.
+        // DX11 subsequently shows the window after applying its layout.
+        si.wShowWindow=SW_HIDE;
+    }
+    if(!CreateProcessW(exe.c_str(),cmd.data(),nullptr,nullptr,redirect,flags,nullptr,cwd.c_str(),&si,&pi))
         throw runtime_error("Cannot launch "+utf8(exe.filename().wstring())+" ("+to_string(GetLastError())+").");
+    p.handle=pi.hProcess;p.pid=pi.dwProcessId;
+    if(veto){
+        // A suspended process has no GUI thread yet. Bind only once User32
+        // has initialized the new thread, before title processing begins.
+        GUITHREADINFO info{sizeof(info)};
+        auto deadline=GetTickCount64()+10000;
+        while(pi.dwThreadId&&GetTickCount64()<deadline){
+            if(GetGUIThreadInfo(pi.dwThreadId,&info)){
+                p.activationGuard=SetWindowsHookExW(WH_CBT,veto,p.windowModule,pi.dwThreadId);
+                break;
+            }
+            if(WaitForSingleObject(pi.hProcess,1)!=WAIT_TIMEOUT)break;
+        }
+        if(!p.activationGuard){
+            const auto code=GetLastError();
+            CloseHandle(pi.hThread);
+            p.stop();
+            throw runtime_error("Cannot prevent retail activation ("+to_string(code)+"). Benchmark stopped.");
+        }
+    }
     CloseHandle(pi.hThread);
-    Process p;p.handle=pi.hProcess;p.pid=pi.dwProcessId;return p;
+    return p;
 }
 // Keep PID verification when the platform exposes TCP ownership. Some Wine
 // versions return an empty table or zero PIDs. Never accept a conflicting PID.

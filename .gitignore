@@ -1,6 +1,7 @@
 /.idea/
 /cmake-build-*/
 /build/
+/benchmarks/
 /dist/
 /devdocs/
 /docs/
@@ -13,3 +14,4 @@
 /XIV_OFFLINE.exe
 /XIV_OFFLINE.pdb
 /launcher/XIV_worker.exe
+/launcher/XIV_benchmark_window.dll

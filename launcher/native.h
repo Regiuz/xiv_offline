@@ -32,6 +32,9 @@ std::string sha256(const fs::path&);
 struct Process {
     HANDLE handle=nullptr;
     DWORD pid=0;
+    HMODULE windowModule=nullptr;
+    HHOOK activationGuard=nullptr;
+    void endWindowStartup();
     Process()=default;
     ~Process();
     Process(Process&&) noexcept;
@@ -41,7 +44,7 @@ struct Process {
     void stop();
 };
 Process spawn(const fs::path& exe,const std::wstring& args,const fs::path& cwd,
-              const fs::path& out={}, const fs::path& err={},bool hidden=true);
+              const fs::path& out={}, const fs::path& err={},bool hidden=true,bool activate=true);
 std::string getSQL(Context&,const std::string&);
 void awaitPort(Context&,const Process&,int port,const std::string& name);
 void env(const std::wstring&,const std::wstring&);

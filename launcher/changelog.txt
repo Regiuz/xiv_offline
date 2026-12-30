@@ -1,3 +1,3 @@
-- Talk to NPCs to start more ARR FATEs and follow linked events through success or failure.
-- Play 36 more quest battles and continue the Heavensward main story.
-- Face updated dungeon bosses, Odin's Gungnir and Behemoth's two-stage encounter.
+- Take on Amdapor Keep (Hard), The Wanderer's Palace (Hard), Urth's Fount and Ultima's Bane.
+- Join FATEs and quest battles with improved NPC skills.
+- Use job-specific tactics in your virtual party.

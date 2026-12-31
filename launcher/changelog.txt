@@ -1,3 +1,3 @@
-- Ride the Praetorium lifts with your party and take the research transfer in Magitek armor.
-- Face revised Praetorium and Castrum Meridianum encounters, with updated boss attacks and cutscenes.
-- See arena gates close during boss fights and reopen after a victory or wipe.
+- Running can alert enemies that hunt by sound. Walking stays quiet, and patrols can spot you farther away.
+- Take on revised Hard trials with updated boss attacks and companion positioning.
+- Fight through the Praetorium with improved Magitek targeting, gates and final boss encounters.

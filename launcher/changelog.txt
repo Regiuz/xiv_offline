@@ -1,3 +1,3 @@
-- Running can alert enemies that hunt by sound. Walking stays quiet, and patrols can spot you farther away.
-- Take on revised Hard trials with updated boss attacks and companion positioning.
-- Fight through the Praetorium with improved Magitek targeting, gates and final boss encounters.
+- Duty, Honor, Country now plays the missing scenes and lets you finish the quest.
+- Fixed Simply the Hest acceptance and the victory timing in Oh Captain, My Captain.
+- Riot Blade restores MP in a combo, and collection FATEs show your hand-in count.

@@ -1,3 +1,3 @@
-- Fixed the Primal Fear crash when entering the Seat of the First Bow.
-- Restored Duty, Honor, Country, Simply the Hest and the ending of Oh Captain, My Captain.
-- Riot Blade restores MP in a combo, and collection FATEs show your hand-in count.
+- Duty Finder fills missing roles automatically and shows all three alliance parties.
+- Reworked nine Hard primal fights and improved boss damage, timing and companion movement.
+- Fixed quest progression, collection FATEs, equipment swaps and Armoury unlocks.

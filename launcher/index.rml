@@ -66,7 +66,7 @@
 <div class="visitor">Fight monsters<select id="visitorcombat"></select></div>
 <div class="visitor">Hunt in groups<select id="visitorpairs"></select></div>
 <div class="visitor">Join FATEs<select id="visitorfates"></select></div>
-<div class="hint">Use !vparty match in Say to meet adventurers through Duty Finder.</div></div>
+<div class="hint">Duty Finder fills missing roles automatically. Select Undersized Party to bring only your own group.</div></div>
 </div>
 <div id="ratehint" class="hint"></div>
 </div>

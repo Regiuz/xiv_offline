@@ -13,3 +13,7 @@
 /XIV_OFFLINE.exe
 /XIV_OFFLINE.pdb
 /launcher/XIV_worker.exe
+
+/XIV_OFFLINE.ilk
+/launcher/XIV_worker.pdb
+/server/*-probe.log_*.log

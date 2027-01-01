@@ -138,7 +138,7 @@ struct Session {
         if(id.empty()||id=="0")throw runtime_error("Missing offline account.");
         c.status("Starting the lobby",35);
         lobby=service("lobby");awaitPort(c,lobby,c.lobbyPort,"lobby");
-        c.status("Loading XIVOffline",40);
+        c.status("Loading XIVHW Offline",40);
         world=service("server");
         auto start=GetTickCount64();
         while(!ready.signaled(200)){
@@ -257,7 +257,7 @@ static int session(Context& c,const vector<wstring>& args){
 }
 
 static void console(Context& c){
-    SetConsoleTitleW(L"XIV Offline | Sapphire world console");
+    SetConsoleTitleW(L"XIVHW Offline | Sapphire world console");
     SetConsoleOutputCP(CP_UTF8);
     cout<<"Sapphire world log. Close this window to stop watching."<<endl;
     uintmax_t pos=0;bool first=true;
@@ -325,7 +325,7 @@ int wmain(int argc,wchar_t** argv){
         else if(command!=L"backup"&&!c.save.empty()){
             ofstream(c.save/"update-error.txt")<<e.what();
             if(command==L"handoff")
-                MessageBoxW(nullptr,L"Update failed. See local/update-error.txt.",L"XIV Offline",MB_ICONERROR);
+                MessageBoxW(nullptr,L"Update failed. See local/update-error.txt.",L"XIVHW Offline",MB_ICONERROR);
         }
         return 1;
     }

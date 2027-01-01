@@ -1,3 +1,5 @@
-- Duty Finder fills missing roles automatically and shows all three alliance parties.
-- Reworked nine Hard primal fights and improved boss damage, timing and companion movement.
-- Fixed quest progression, collection FATEs, equipment swaps and Armoury unlocks.
+- Reworked the Sunken Temple of Qarn, including the fleeing Facer, pressure plates, Doom tiles and Mythril Verges.
+- Improved Hard trial timing, targeting and companion movement, including Thornmarch, Garuda, Ravana and Bismarck.
+- Fixed quest progression in Highland Tea Leaves, You Have Selected Regicide and The Gifted.
+- Restored feature quest map tooltips and fixed both airship trips in The Ul'dahn Envoy.
+- Renamed the launcher to XIVHW Offline and preserved compatibility with existing installations.

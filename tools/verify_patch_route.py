@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only verifier for the XIV Offline 3.3 replay (Python 3.10)."""
+"""Read-only verifier for the XIVHW Offline 3.3 replay (Python 3.10)."""
 import fnmatch, hashlib, os, stat, sys
 
 MARKERS = (("ffxivgame.ver", "2016.07.05.0000.0001"),

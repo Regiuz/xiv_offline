@@ -16,7 +16,7 @@ if($PSBoundParameters.ContainsKey('GmCharacterId') -or $PSBoundParameters.Contai
 }
 if($BuildNavigation -and ($Smoke -or $Refresh)){throw 'Build navigation as a separate operation.'}
 $root = Split-Path $PSScriptRoot
-$worldName = 'XIVOffline'
+$worldName = 'XIVHWOffline'
 $bin = "$root\server\Sapphire\bin"
 # Match build.cmd and the launcher's navigation check in a development checkout.
 if([IO.File]::Exists("$root\build.cmd") -and [IO.File]::Exists("$root\local\use-release-server")){
@@ -34,7 +34,7 @@ $maintenance=$null
 if([Threading.Mutex]::TryOpenExisting('Local\XIV_Offline_Maintenance',[ref]$maintenance)){
     $maintenance.Dispose()
     $lock.Dispose()
-    throw 'XIV Offline is updating. Try again once setup has closed.'
+    throw 'XIVHW Offline is updating. Try again once setup has closed.'
 }
 foreach($folder in 'log','navi','tmp','compiledscripts\cache'){
     [IO.Directory]::CreateDirectory("$bin\$folder") | Out-Null
@@ -281,7 +281,7 @@ RestPort = $apiPort
     Write-Text "$bin\config\lobby.ini" "[Lobby]`nWorldName = $worldName`nAllowNoSessionConnect = false`n[Network]`nListenIp = 127.0.0.1`nListenPort = $lobbyPort`n"
     $ini = [IO.File]::ReadAllText("$bin\config\world.ini.default")
     $ini = $ini.Replace('0.0.0.0','127.0.0.1').Replace('54992',"$zonePort").Replace('SkipOpening = true',"SkipOpening = $($settings.opening)").Replace('HotSwap = true','HotSwap = false')
-    $ini = $ini -replace '(?m)^MotD = .*$', "WorldName = $worldName`nMotD = Welcome to $worldName."
+    $ini = $ini -replace '(?m)^MotD = .*$', "WorldName = $worldName`nMotD = Welcome to XIVHW Offline."
     Write-Text "$bin\config\world.ini" $ini
 }
 function Start-Database {
@@ -320,7 +320,7 @@ function Start-Database {
     }
 }
 function Start-World {
-    Status "Loading $worldName" 40
+    Status "Loading XIVHW Offline" 40
     $script:world = Start-Local "$bin\server.exe"
     $timer = [Diagnostics.Stopwatch]::StartNew()
     $stage = 40

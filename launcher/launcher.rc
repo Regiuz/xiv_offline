@@ -14,8 +14,8 @@ BEGIN
   BEGIN
     BLOCK "040904b0"
     BEGIN
-      VALUE "ProductName", "XIV Offline"
-      VALUE "FileDescription", "XIV Offline Launcher"
+      VALUE "ProductName", "XIVHW Offline"
+      VALUE "FileDescription", "XIVHW Offline Launcher"
       VALUE "FileVersion", XIV_VERSION
       VALUE "ProductVersion", XIV_VERSION
     END

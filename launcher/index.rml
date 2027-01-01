@@ -1,13 +1,13 @@
 <rml>
 <head>
-<title>XIV Offline</title>
+<title>XIVHW Offline</title>
 <link type="text/rcss" href="style.rcss"/>
 </head>
 <body>
-<div id="brand"><span>XIV</span> OFFLINE</div>
+<div id="brand"><span>XIVHW</span> OFFLINE</div>
 <div id="nav"><button id="home">Home</button><button id="rules">Rules</button><button id="party">Party</button><button id="settings">Options</button><button id="system">System</button><button id="updates">Updates</button></div>
 <div id="updatepage" class="panel">
-<div class="heading">XIV Offline updates</div>
+<div class="heading">XIVHW Offline updates</div>
 <div id="installed" class="label"></div>
 <div class="row">Check GitHub on startup<button id="autocheck"></button></div>
 <div class="row">Stable releases<button id="checknow">Check now</button></div>

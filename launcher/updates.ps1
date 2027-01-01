@@ -7,7 +7,7 @@ $root=Split-Path $PSScriptRoot
 $repo=[IO.File]::ReadAllText("$PSScriptRoot\repository.txt").Trim()
 if($repo -cnotmatch '^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_][A-Za-z0-9_.-]*$'){throw 'Invalid GitHub release repository.'}
 $releaseApi="https://api.github.com/repos/$repo/releases/latest"
-$headers=@{'User-Agent'='XIV-Offline-Launcher'; Accept='application/vnd.github+json'}
+$headers=@{'User-Agent'='XIVHW-Offline-Launcher'; Accept='application/vnd.github+json'}
 $pattern='^(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\.(0|[1-9][0-9]{0,4})\z'
 
 function Read-Version([string]$value){
@@ -134,7 +134,7 @@ try {
     [IO.File]::WriteAllText("$root\local\update-error.txt",$_.Exception.Message)
     if($Action -in 'Apply','Restore'){
         Add-Type -AssemblyName System.Windows.Forms
-        [Windows.Forms.MessageBox]::Show("$_ See local\update-error.txt. Run Restore.cmd for offline recovery.",'XIV Offline') | Out-Null
+        [Windows.Forms.MessageBox]::Show("$_ See local\update-error.txt. Run Restore.cmd for offline recovery.",'XIVHW Offline') | Out-Null
     }
     exit 1
 }

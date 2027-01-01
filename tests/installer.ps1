@@ -13,7 +13,9 @@ function Install-Test {
 }
 try {
     Install-Test
-    if((Get-Item -LiteralPath "$folder\XIV_OFFLINE.exe").VersionInfo.ProductVersion -ne $targetVersion){throw 'Launcher version mismatch.'}
+    $launcherInfo=(Get-Item -LiteralPath "$folder\XIV_OFFLINE.exe").VersionInfo
+    if($launcherInfo.ProductVersion -ne $targetVersion){throw 'Launcher version mismatch.'}
+    if($launcherInfo.ProductName -cne 'XIVHW Offline'){throw 'Launcher product name mismatch.'}
     if([IO.Directory]::Exists("$folder\local\database") -or [IO.File]::Exists("$folder\server\Sapphire\bin\xiv_offline_tests.exe")){
         throw 'Package contains developer or player data.'
     }

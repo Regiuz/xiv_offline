@@ -26,7 +26,7 @@ template<class Sink> void stream(const std::string& u,const std::string& body,ui
     if(!r.loopback&&!r.https&&(range.empty()||r.host!=L"patch-dl.ffxiv.com"))throw std::runtime_error("HTTPS required");
     if(!body.empty()&&!(r.loopback&&r.http))throw std::runtime_error("POST body requires http://127.0.0.1");
     if(body.size()>kMaxRequest)throw std::runtime_error("Request body too large");
-    Internet session{WinHttpOpen(L"XIV Offline",r.loopback?WINHTTP_ACCESS_TYPE_NO_PROXY:WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,nullptr,nullptr,0)};
+    Internet session{WinHttpOpen(L"XIVHW Offline",r.loopback?WINHTTP_ACCESS_TYPE_NO_PROXY:WINHTTP_ACCESS_TYPE_DEFAULT_PROXY,nullptr,nullptr,0)};
     if(!session.h)fail("open");
     if(!WinHttpSetTimeouts(session.h,10000,10000,30000,30000))fail("timeouts");
     Internet conn{WinHttpConnect(session.h,r.host.c_str(),r.port,0)};if(!conn.h)fail("connect");
@@ -38,7 +38,7 @@ template<class Sink> void stream(const std::string& u,const std::string& body,ui
         if(policy!=WINHTTP_OPTION_REDIRECT_POLICY_NEVER||
            !WinHttpSetOption(req.h,WINHTTP_OPTION_DISABLE_FEATURE,&flags,sizeof(flags)))fail("redirect policy");
     }
-    const wchar_t* hdr=body.empty()?L"User-Agent: XIV-Offline-Launcher\r\n":L"User-Agent: XIV-Offline-Launcher\r\nContent-Type: application/json\r\n";
+    const wchar_t* hdr=body.empty()?L"User-Agent: XIVHW-Offline-Launcher\r\n":L"User-Agent: XIVHW-Offline-Launcher\r\nContent-Type: application/json\r\n";
     if(!WinHttpAddRequestHeaders(req.h,hdr,(DWORD)-1,WINHTTP_ADDREQ_FLAG_ADD|WINHTTP_ADDREQ_FLAG_REPLACE))fail("headers");
     if(cancel&&WaitForSingleObject(cancel,0)==WAIT_OBJECT_0)throw std::runtime_error("Cancelled");
     if(!range.empty()&&!WinHttpAddRequestHeaders(req.h,range.c_str(),(DWORD)-1,WINHTTP_ADDREQ_FLAG_ADD))fail("range");

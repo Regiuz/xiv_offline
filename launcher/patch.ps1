@@ -158,7 +158,7 @@ function Install-ClientPatch($Stage,$Path,$Row,$Label) {
 
 function Confirm-ClientUpdate($Message) {
     Add-Type -AssemblyName PresentationFramework
-    [Windows.MessageBox]::Show($Message,'XIV Offline - Client update','YesNo','Question','No') -eq 'Yes'
+    [Windows.MessageBox]::Show($Message,'XIVHW Offline - Client update','YesNo','Question','No') -eq 'Yes'
 }
 function Test-ClientLocation($Directory) {
     if($Directory -notmatch '^[A-Za-z]:\\'){throw 'Choose a local client folder.'}

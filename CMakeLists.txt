@@ -4,7 +4,7 @@ file(STRINGS VERSION XIV_VERSION LIMIT_COUNT 1)
 if(NOT XIV_VERSION MATCHES "^[0-9]+[.][0-9]+[.][0-9]+$")
   message(FATAL_ERROR "VERSION must be major.minor.patch")
 endif()
-project(XIV_OFFLINE VERSION ${XIV_VERSION} LANGUAGES C CXX RC)
+project(XIVHW_OFFLINE VERSION ${XIV_VERSION} LANGUAGES C CXX RC)
 configure_file(launcher/version.h.in version.h @ONLY)
 # Windows download marks are cleared only for launcher scripts whose bytes
 # match this build. Reconfigure when scripts are added, removed or edited.

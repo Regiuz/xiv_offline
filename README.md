@@ -1,4 +1,4 @@
-# XIV Offline
+# XIVHW Offline
 
 Play **Final Fantasy XIV 3.3** solo on Windows with a local [Sapphire](https://github.com/Regiuz/Sapphire) server. Recruit up to seven AI companions, run dungeons and trials, and customize rewards. Quest and encounter coverage is partial.
 

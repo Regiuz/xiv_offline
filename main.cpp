@@ -321,7 +321,7 @@ struct Launcher : Rml::EventListener {
             L"Use the official Setup installer, or verify the portable ZIP against checksums.sha256 from the release.\n\n"
             L"If the checksum matches, right-click the ZIP, choose Properties > Unblock > Apply, "
             L"then extract it again into a fresh folder. Keep your existing local folder for your saves.";
-        MessageBoxW(GetActiveWindow(),message.c_str(),L"XIV Offline - Downloaded script",MB_OK|MB_ICONWARNING);
+        MessageBoxW(GetActiveWindow(),message.c_str(),L"XIVHW Offline - Downloaded script",MB_OK|MB_ICONWARNING);
     }
     void showConsole(){
         if(const auto blocked=blockedScript({"launcher/console.ps1"});!blocked.empty()){
@@ -1207,7 +1207,7 @@ struct Launcher : Rml::EventListener {
         packaged=fs::exists("package.txt");
         const bool automatic=!fs::exists("local/updates-off");
         label("autocheck",automatic?"On":"Off");
-        label("version","XIV OFFLINE   /   v" XIV_VERSION);
+        label("version","XIVHW OFFLINE   /   v" XIV_VERSION);
         label("installed","INSTALLED VERSION    " XIV_VERSION);
         updateNotes(snapshot("launcher/changelog.txt").str());
         label("updatemessage","Updates are optional. Playing offline is always available.");
@@ -1350,7 +1350,7 @@ struct Launcher : Rml::EventListener {
             if(id=="rollback"){
                 if(!packaged||!fs::exists("backups")){label("updatemessage","No previous release backup found.");return;}
                 if(!updater&&MessageBoxW(nullptr,L"Restore the previous release and its saved game? Your current progress will be backed up first.",
-                    L"XIV Offline",MB_YESNO|MB_DEFBUTTON2|MB_ICONWARNING)==IDYES)startUpdate(L"Restore");
+                    L"XIVHW Offline",MB_YESNO|MB_DEFBUTTON2|MB_ICONWARNING)==IDYES)startUpdate(L"Restore");
                 return;
             }
             if(id=="console"){showConsole();return;}
@@ -1518,9 +1518,9 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     ofstream renderLog("local/renderer.log");
     renderLog<<"Wine="<<onWine()<<" native worker="<<nativeWorker()<<endl;
     bool largePreview=preview&&string_view(args).find("-125")!=string_view::npos;
-    if(!Backend::Initialize("XIV Offline",largePreview?1350:1080,largePreview?880:704,false)){
+    if(!Backend::Initialize("XIVHW Offline",largePreview?1350:1080,largePreview?880:704,false)){
         renderLog<<"OpenGL context initialization failed"<<endl;
-        if(!preview)MessageBoxW(nullptr,L"Cannot initialize OpenGL. Check your graphics driver and local/renderer.log.",L"XIV Offline",MB_ICONERROR);
+        if(!preview)MessageBoxW(nullptr,L"Cannot initialize OpenGL. Check your graphics driver and local/renderer.log.",L"XIVHW Offline",MB_ICONERROR);
         return 2;
     }
     for(auto key:{GL_VENDOR,GL_RENDERER,GL_VERSION}){
@@ -1554,7 +1554,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     };
     if(!font("Segoe UI","C:/Windows/Fonts/segoeui.ttf","launcher/NotoSans-Regular.ttf",sans)||
        !font("Georgia","C:/Windows/Fonts/georgia.ttf","launcher/NotoSerif-Regular.ttf",serif)){
-        if(!preview)MessageBoxW(nullptr,L"Missing launcher fonts. Reinstall the launcher folder.",L"XIV Offline",MB_ICONERROR);
+        if(!preview)MessageBoxW(nullptr,L"Missing launcher fonts. Reinstall the launcher folder.",L"XIVHW Offline",MB_ICONERROR);
         Rml::Shutdown();Backend::Shutdown();return 5;
     }
     renderLog<<"Job icons="<<Rml::LoadFontFace("launcher/jobs.ttf")<<endl;
@@ -1588,7 +1588,7 @@ int WINAPI WinMain(HINSTANCE module,HINSTANCE,LPSTR args,int){
     renderLog<<"Client="<<client.right<<"x"<<client.bottom<<" scale="<<ctx->GetDensityIndependentPixelRatio()<<endl;
     auto doc=ctx->LoadDocument("launcher/index.rml");
     if(!doc || !doc->GetElementById("summary") || !doc->GetElementById("cancelpatch")||!doc->GetElementById("upgrade")){
-        MessageBoxW(nullptr,L"Missing or outdated launcher files. Update the launcher folder and executable together.",L"XIV Offline",MB_ICONERROR);
+        MessageBoxW(nullptr,L"Missing or outdated launcher files. Update the launcher folder and executable together.",L"XIVHW Offline",MB_ICONERROR);
         return 4;
     }
     Launcher app;app.init(doc);

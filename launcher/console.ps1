@@ -1,4 +1,4 @@
-$Host.UI.RawUI.WindowTitle = 'XIV Offline | Sapphire world console'
+$Host.UI.RawUI.WindowTitle = 'XIVHW Offline | Sapphire world console'
 $log = Join-Path $PSScriptRoot '..\local\server.out'
 Write-Host 'Sapphire world log   /   Close this window to stop watching.' -ForegroundColor Cyan
 if (!(Test-Path -LiteralPath $log)) {

@@ -132,8 +132,9 @@ def package(folder, output, version):
         raise ValueError("Invalid launcher/repository.txt")
     run(compiler(), "/Q", f"/DRepository={repository}", f"/DReleaseVersion={version}", f"/DNavigationVersion={nav}",
         f"/DStage={folder}", f"/O{output}", ROOT / "installer/XIVOffline.iss")
+    # Existing launchers require this exact installer name in the signed manifest.
     setup = output / f"XIV_Offline_Setup_{version}.exe"
-    archive = output / f"XIV_Offline_Portable_{version}.zip"
+    archive = output / f"XIVHW_Offline_Portable_{version}.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
         for path in sorted(folder.rglob("*")):
             if path.is_file():

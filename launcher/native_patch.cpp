@@ -131,7 +131,7 @@ int patchClient(Context& c,bool update){
     auto prompt=L"Update this installation to 3.3?\n\n"+c.game.wstring()+L"\n"+
         to_wstring(steps.size())+L" patches, "+to_wstring((bytes+1048575)/1048576)+L" MiB download. Allow "+
         to_wstring((needed+GiB-1)/GiB)+L" GiB free.\n\nThe original game folder will be kept as a backup. Rebuild navigation afterwards.";
-    if(MessageBoxW(nullptr,prompt.c_str(),L"XIV Offline",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES){
+    if(MessageBoxW(nullptr,prompt.c_str(),L"XIVHW Offline",MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)!=IDYES){
         c.status("Update declined. Game files unchanged.");return 0;
     }
     Guard lock{acquire()};

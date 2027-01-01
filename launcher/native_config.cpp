@@ -71,7 +71,7 @@ void writeConfig(Context& c){
         "\nLobbyHost = 127.0.0.1\nLobbyPort = "+lobby+"\nRestHost = 127.0.0.1\nRestPort = "+api+"\n");
     write(c.bin/"config"/"api.ini","[Network]\nListenIp = 127.0.0.1\nListenPort = "+api+"\n");
     write(c.bin/"config"/"lobby.ini",
-        "[Lobby]\nWorldName = XIVOffline\nAllowNoSessionConnect = false\n[Network]\nListenIp = 127.0.0.1\nListenPort = "+lobby+"\n");
+        "[Lobby]\nWorldName = XIVHWOffline\nAllowNoSessionConnect = false\n[Network]\nListenIp = 127.0.0.1\nListenPort = "+lobby+"\n");
     std::string ini=read(c.bin/"config"/"world.ini.default");
     ini=replaceAll(std::move(ini),"0.0.0.0","127.0.0.1");
     ini=replaceAll(std::move(ini),"54992",zone);
@@ -82,9 +82,9 @@ void writeConfig(Context& c){
         size_t e=ini.find('\n',i), end=e==std::string::npos?ini.size():e+1;
         std::string raw=ini.substr(i,end-i);
         if(raw.rfind("MotD = ",0)==0){
-            if(raw.size()>=2&&raw[raw.size()-2]=='\r')out+="WorldName = XIVOffline\r\nMotD = Welcome to XIVOffline.\r\n";
-            else if(!raw.empty()&&raw.back()=='\n')out+="WorldName = XIVOffline\nMotD = Welcome to XIVOffline.\n";
-            else out+="WorldName = XIVOffline\nMotD = Welcome to XIVOffline.";
+            if(raw.size()>=2&&raw[raw.size()-2]=='\r')out+="WorldName = XIVHWOffline\r\nMotD = Welcome to XIVHW Offline.\r\n";
+            else if(!raw.empty()&&raw.back()=='\n')out+="WorldName = XIVHWOffline\nMotD = Welcome to XIVHW Offline.\n";
+            else out+="WorldName = XIVHWOffline\nMotD = Welcome to XIVHW Offline.";
         }else out+=raw;
         i=end;
     }

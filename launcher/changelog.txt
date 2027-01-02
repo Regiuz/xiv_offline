@@ -1,5 +1,5 @@
-- Reworked the Sunken Temple of Qarn, including the fleeing Facer, pressure plates, Doom tiles and Mythril Verges.
-- Improved Hard trial timing, targeting and companion movement, including Thornmarch, Garuda, Ravana and Bismarck.
-- Fixed quest progression in Highland Tea Leaves, You Have Selected Regicide and The Gifted.
-- Restored feature quest map tooltips and fixed both airship trips in The Ul'dahn Envoy.
-- Renamed the launcher to XIVHW Offline and preserved compatibility with existing installations.
+- Fixed Aethernet travel in the Lavender Beds, Mist and the Goblet.
+- Restored Arcanist pet cooldowns and attacks in FATEs, and fixed missing FATE rewards.
+- Improved level and gear sync and reworked Thornmarch, Ultima's Bane and Extreme trials.
+- Smoothed movement during jumps, gap closers and enemy pulls such as Sticky Tongue.
+- Fixed quest progression in Cry Me a Liver, Fire and Brimstone and The Time Is Ripe.
